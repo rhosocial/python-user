@@ -1,0 +1,84 @@
+# tests/config.example.yaml — template only; real values stay local.
+#
+# Copy the profiles you need into tests/config/ (gitignored), one file per
+# backend, mirroring the python-activerecord backend repositories:
+#
+#   tests/config/mysql_scenarios.yaml
+#   tests/config/mariadb_scenarios.yaml
+#   tests/config/postgres_scenarios.yaml   (+ postgres_root.pem if verify-full)
+#   tests/config/firebird_scenarios.yaml
+#
+# Or point the loader at a single file / directory:
+#
+#   USER_SCENARIOS_CONFIG_PATH=D:\secrets\user_scenarios.yaml
+#   USER_SCENARIOS_CONFIG_DIR=D:\secrets\scenarios
+#
+# Each entry is passed straight to the backend's *ConnectionConfig
+# constructor. A scenario may carry an explicit `backend:` FQN (useful when
+# one file holds several backends, as in CI):
+#
+#   scenarios:
+#     postgres_ci:
+#       backend: rhosocial.activerecord.backend.impl.postgres
+#       host: db.example.internal
+#       port: 5432
+#       database: test_db
+#       username: root
+#       password: ${PG_PASSWORD}
+#       sslmode: require
+#
+# Then:
+#
+#   USER_TEST_BACKEND=rhosocial.activerecord.backend.impl.postgres
+#   USER_TEST_CONNECTION=connections.postgres_ci
+#
+# Never commit credentials. CI does not use this template: it starts GitHub
+# Actions service containers and writes its own scenario file with 127.0.0.1
+# and throwaway credentials (see .github/workflows/test.yml). This template is
+# for local runs against your own servers.
+
+scenarios:
+  # --- MySQL -------------------------------------------------------------
+  mysql_local:
+    host: db.example.internal
+    port: 3306
+    database: test_db
+    username: root
+    password: change-me
+    charset: utf8mb4
+    autocommit: true
+    ssl_disabled: false
+
+  # --- MariaDB -----------------------------------------------------------
+  mariadb_local:
+    host: db.example.internal
+    port: 3306
+    database: test_db
+    username: root
+    password: change-me
+    charset: utf8mb4
+    autocommit: true
+    ssl_disabled: false
+
+  # --- PostgreSQL --------------------------------------------------------
+  postgres_local:
+    host: db.example.internal
+    port: 5432
+    database: test_db
+    username: root
+    password: change-me
+    # verify-full also needs `sslrootcert: postgres_root.pem` in tests/config/
+    sslmode: require
+
+  # --- Firebird ----------------------------------------------------------
+  # The loader replaces the configured path with a per-session /tmp database
+  # (the servers cannot create files under /var/lib/firebird/data).
+  firebird_local:
+    host: db.example.internal
+    port: 3050
+    database: /var/lib/firebird/data/test_db
+    username: SYSDBA
+    password: change-me
+    charset: UTF8
+    autocommit: false
+    timezone: UTC

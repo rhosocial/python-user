@@ -1,0 +1,2 @@
+pydantic>=2.10.6
+rhosocial-activerecord>=1.0.0.dev30

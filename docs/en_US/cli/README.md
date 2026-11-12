@@ -1,0 +1,75 @@
+# `rar-user` CLI
+
+Two-level command grammar, and an FQN-based backend/connection contract:
+
+```text
+--backend / --connection  flags
+USER_BACKEND / USER_CONNECTION  environment variables
+```
+
+Example:
+
+```bash
+export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
+# or, for a real server:
+export USER_CONNECTION=myapp.connections.prod_db
+```
+
+## Deployment
+
+```bash
+rar-user schema show                  # registered tables, grouped by domain
+rar-user init --skip-existing         # idempotent create of the registered set
+```
+
+`init` refuses to run without `--skip-existing` (tables may already exist;
+the flag makes re-runs explicit).
+
+## Users
+
+```bash
+rar-user user create --username alice --email a@x.io [--display-name Alice] [--password secret]
+rar-user user list
+rar-user user show --id 1
+rar-user user activate --id 1
+rar-user user deactivate --id 1
+rar-user user set-password --id 1 --password new-secret
+rar-user user link --id 1 --provider github --subject alice-gh
+rar-user user unlink --id 1 --provider github --subject alice-gh
+rar-user user identities --id 1
+```
+
+`user create` inserts the identity row and the profile row in one transaction;
+`--password` additionally provisions a credential.
+
+## Roles and permissions
+
+```bash
+rar-user role create --name admin [--description "..."]
+rar-user role list
+rar-user role assign --user 1 --role 1
+rar-user role revoke --user 1 --role 1
+
+rar-user permission grant --role 1 --resource doc --action read \
+    [--instance 42] [--effect allow|deny] [--condition "status==draft"] [--name ...]
+rar-user permission list
+rar-user permission revoke --role 1 --resource doc --action read
+```
+
+## Decisions
+
+```bash
+rar-user check --user 1 --action read --resource doc [--instance 42] [--explain]
+rar-user matrix
+```
+
+`--explain` prints the roles and permissions that produced the decision.
+`matrix` prints user→role and role→permission assignments.
+
+## What the CLI registers
+
+The CLI imports: `identity` (users + user_infos), `identity.password`,
+`identity.federation`, `rbac` core and the `audit` domain. Optional modules
+(`rbac.groups`, `rbac.rebac`, `rbac.audits`) are **not** registered by the
+CLI; import them in your application before calling `create_all()` if you
+need their tables.

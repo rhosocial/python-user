@@ -1,0 +1,71 @@
+# `rar-user` 命令行
+
+两级命令文法，以及基于 FQN 的后端/连接契约：
+
+```text
+--backend / --connection  参数
+USER_BACKEND / USER_CONNECTION  环境变量
+```
+
+示例：
+
+```bash
+export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
+# 或者连真实服务器：
+export USER_CONNECTION=myapp.connections.prod_db
+```
+
+## 部署
+
+```bash
+rar-user schema show                  # 已注册表清单（按域分组）
+rar-user init --skip-existing         # 幂等创建已注册集
+```
+
+`init` 不带 `--skip-existing` 会拒绝执行（表可能已存在，flag 让重复运行显式化）。
+
+## 用户
+
+```bash
+rar-user user create --username alice --email a@x.io [--display-name Alice] [--password secret]
+rar-user user list
+rar-user user show --id 1
+rar-user user activate --id 1
+rar-user user deactivate --id 1
+rar-user user set-password --id 1 --password new-secret
+rar-user user link --id 1 --provider github --subject alice-gh
+rar-user user unlink --id 1 --provider github --subject alice-gh
+rar-user user identities --id 1
+```
+
+`user create` 在一个事务里插入身份行与信息行；`--password` 会额外写入凭据。
+
+## 角色与权限
+
+```bash
+rar-user role create --name admin [--description "..."]
+rar-user role list
+rar-user role assign --user 1 --role 1
+rar-user role revoke --user 1 --role 1
+
+rar-user permission grant --role 1 --resource doc --action read \
+    [--instance 42] [--effect allow|deny] [--condition "status==draft"] [--name ...]
+rar-user permission list
+rar-user permission revoke --role 1 --resource doc --action read
+```
+
+## 判定
+
+```bash
+rar-user check --user 1 --action read --resource doc [--instance 42] [--explain]
+rar-user matrix
+```
+
+`--explain` 会打印产生该判定的角色与权限；`matrix` 打印用户→角色、角色→权限。
+
+## CLI 会注册哪些表
+
+CLI 会 import：`identity`（users + user_infos）、`identity.password`、
+`identity.federation`、`rbac` 核心与 `audit` 域。可选模块
+（`rbac.groups`、`rbac.rebac`、`rbac.audits`）**不会**被 CLI 注册；
+需要它们的表时，请在应用中 import 后再调用 `create_all()`。

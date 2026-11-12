@@ -1,0 +1,299 @@
+# .github/workflows/test.yml
+# Test matrix: SQLite, PostgreSQL 18, MySQL 9.7, MariaDB 13.0 and Firebird 5,
+# all on Python 3.15.
+#
+# Databases run as GitHub Actions service containers. Each server-backed job
+# writes its scenario YAML into the gitignored tests/config/ right before the
+# run — the same pattern the python-activerecord backend repositories use
+# (throwaway credentials, 127.0.0.1). Nothing is committed and no secret is
+# involved.
+#
+# Backend + connection selection:
+#   USER_TEST_BACKEND    backend package FQN (classes from <fqn>.backend,
+#                        config from <fqn>.config — PEP 420 layout since dev30)
+#   USER_TEST_CONNECTION named-connection FQN built by tests/connections.py
+#                        from the local scenario files
+name: test
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: src:tests
+  # Show skip reasons: a suite that skips silently is how this repo once
+  # reported green while running nothing (see test_backend_discovery.py).
+  PYTEST_ADDOPTS: -rs
+  # Core and the backend repositories are developed on the same wave branch.
+  CORE_REF: feature/declaration-surface
+  BACKEND_REF: feature/declaration-surface
+
+jobs:
+  # ------------------------------------------------------------------
+  # SQLite (embedded, in-memory; no service container)
+  # ------------------------------------------------------------------
+  sqlite:
+    name: sqlite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.sqlite
+      USER_TEST_CONNECTION: ''
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install \
+            "git+https://github.com/rhosocial/python-activerecord@${CORE_REF}"
+          python -m pip install -e .
+          python -m pip install pytest pytest-asyncio aiosqlite pyyaml
+      - name: Test
+        run: python -m pytest tests/ -q
+
+  # ------------------------------------------------------------------
+  # PostgreSQL 18
+  # ------------------------------------------------------------------
+  postgres:
+    name: postgres-18
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.postgres
+      USER_TEST_CONNECTION: connections.postgres_18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install \
+            "git+https://github.com/rhosocial/python-activerecord@${CORE_REF}" \
+            "git+https://github.com/rhosocial/python-activerecord-postgres@${BACKEND_REF}"
+          python -m pip install -e .
+          python -m pip install pytest pytest-asyncio aiosqlite pyyaml
+      - name: Create PostgreSQL scenario config
+        run: |
+          mkdir -p tests/config
+          cat > tests/config/postgres_scenarios.yaml << 'EOF'
+          scenarios:
+            postgres_18:
+              host: 127.0.0.1
+              port: 5432
+              database: test_db
+              username: root
+              password: password
+              sslmode: disable
+          EOF
+      - name: Test
+        run: python -m pytest tests/ -q
+
+  # ------------------------------------------------------------------
+  # MySQL 9.7
+  # ------------------------------------------------------------------
+  mysql:
+    name: mysql-9.7
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:9.7
+        env:
+          MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -u root -ppassword"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.mysql
+      USER_TEST_CONNECTION: connections.mysql_97
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install \
+            "git+https://github.com/rhosocial/python-activerecord@${CORE_REF}" \
+            "git+https://github.com/rhosocial/python-activerecord-mysql@${BACKEND_REF}"
+          python -m pip install -e .
+          python -m pip install pytest pytest-asyncio aiosqlite pyyaml
+      - name: Create database
+        run: |
+          python - << 'PY'
+          import mysql.connector
+          conn = mysql.connector.connect(
+              host='127.0.0.1', port=3306, user='root', password='password',
+              ssl_disabled=True)
+          cur = conn.cursor()
+          cur.execute('CREATE DATABASE IF NOT EXISTS test_db '
+                      'CHARACTER SET utf8mb4')
+          cur.close()
+          conn.close()
+          print('test_db ready')
+          PY
+      - name: Create MySQL scenario config
+        run: |
+          mkdir -p tests/config
+          cat > tests/config/mysql_scenarios.yaml << 'EOF'
+          scenarios:
+            mysql_97:
+              host: 127.0.0.1
+              port: 3306
+              database: test_db
+              username: root
+              password: password
+              charset: utf8mb4
+              autocommit: true
+              ssl_disabled: true
+          EOF
+      - name: Test
+        run: python -m pytest tests/ -q
+
+  # ------------------------------------------------------------------
+  # MariaDB 13.0
+  # ------------------------------------------------------------------
+  mariadb:
+    name: mariadb-13.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:13.0
+        env:
+          MARIADB_ROOT_PASSWORD: password
+          MARIADB_DATABASE: test_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mariadb-admin ping -h 127.0.0.1 -u root -ppassword"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.mariadb
+      USER_TEST_CONNECTION: connections.mariadb_130
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install \
+            "git+https://github.com/rhosocial/python-activerecord@${CORE_REF}" \
+            "git+https://github.com/rhosocial/python-activerecord-mariadb@${BACKEND_REF}"
+          python -m pip install -e .
+          python -m pip install pytest pytest-asyncio aiosqlite pyyaml
+      - name: Create MariaDB scenario config
+        run: |
+          mkdir -p tests/config
+          cat > tests/config/mariadb_scenarios.yaml << 'EOF'
+          scenarios:
+            mariadb_130:
+              host: 127.0.0.1
+              port: 3306
+              database: test_db
+              username: root
+              password: password
+              charset: utf8mb4
+              autocommit: true
+              ssl_disabled: true
+          EOF
+      - name: Test
+        run: python -m pytest tests/ -q
+
+  # ------------------------------------------------------------------
+  # Firebird 5
+  # ------------------------------------------------------------------
+  firebird:
+    name: firebird-5
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      firebird:
+        image: firebirdsql/firebird:5
+        env:
+          FIREBIRD_ROOT_PASSWORD: password
+          FIREBIRD_USE_LEGACY_AUTH: 'true'
+          FIREBIRD_DATABASE: /var/lib/firebird/data/test_db
+          TZ: UTC
+        ports:
+          - 3050:3050
+        options: >-
+          --health-cmd "bash -c 'fbsvcmgr localhost:service_mgr user SYSDBA password password info_server_version 2>/dev/null | head -1' || bash -c 'echo \"select 1 from rdb\$database\" | isql -u SYSDBA -p password localhost:service_mgr 2>/dev/null | head -1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.firebird
+      USER_TEST_CONNECTION: connections.firebird_5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+          cache: pip
+      - name: Install Firebird client library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfbclient2
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install \
+            "git+https://github.com/rhosocial/python-activerecord@${CORE_REF}" \
+            "git+https://github.com/rhosocial/python-activerecord-firebird@${BACKEND_REF}"
+          python -m pip install -e .
+          python -m pip install pytest pytest-asyncio aiosqlite pyyaml
+      - name: Create Firebird scenario config
+        run: |
+          mkdir -p tests/config
+          cat > tests/config/firebird_scenarios.yaml << 'EOF'
+          scenarios:
+            firebird_5:
+              host: 127.0.0.1
+              port: 3050
+              database: /var/lib/firebird/data/test_db
+              username: SYSDBA
+              password: password
+              charset: UTF8
+              autocommit: false
+              timezone: UTC
+          EOF
+      - name: Test
+        run: python -m pytest tests/ -q

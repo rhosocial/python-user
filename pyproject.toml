@@ -1,0 +1,93 @@
+# pyproject.toml
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rhosocial-user"
+version = "1.0.0.dev1"
+description = "Identity and RBAC authorization for rhosocial-activerecord"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.8"
+authors = [
+    { name = "rhosocial", email = "dev@rhosocial.org" }
+]
+keywords = [
+    "user", "identity", "rbac", "activerecord", "permission",
+    "group-inheritance", "authentication",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "rhosocial-activerecord>=1.0.0.dev30",
+    "pydantic>=2.12.0; python_version >= '3.9'",
+    "pydantic>=2.10.6; python_version == '3.8'",
+    "typing-extensions>=4.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "aiosqlite",
+    "pyyaml",
+    "ruff>=0.1.0",
+    "mypy>=1.0.0,<1.14.0",
+    "black>=23.0.0",
+]
+
+[project.scripts]
+rar-user = "rhosocial.user.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/rhosocial/python-user"
+Repository = "https://github.com/rhosocial/python-user.git"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-m 'not benchmark'"
+markers = [
+    "benchmark: performance benchmarks, excluded from the default run",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E", "F", "B"]
+# B008: function call in argument defaults is the FastAPI Depends() idiom.
+# B024: abstract base classes without abstract methods are intentional here.
+ignore = ["B008", "B024"]
+
+[tool.mypy]
+python_version = "3.8"
+warn_return_any = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["rhosocial.activerecord.*"]
+ignore_missing_imports = true
+
+# Third-party packages whose sources use syntax newer than the 3.8 analysis
+# target; skip analyzing them entirely.
+[[tool.mypy.overrides]]
+module = ["anyio.*", "fastapi.*", "httpx.*", "starlette.*", "pydantic.*"]
