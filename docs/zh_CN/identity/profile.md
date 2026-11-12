@@ -64,42 +64,48 @@ alice = create_user("alice", "alice@acme.io",
 find_by_username("alice", model=AppUserInfo)
 ```
 
-## 替换建表 DDL
+## 替换建表
 
-通过同一个注册表建表，并跳过自带那张：
+在模型上声明列，并把它作为 source 传给 `create_all`；`base.derivation`
+按声明建表，不需要 builder 函数：
 
 ```python
-from rhosocial.activerecord.backend.expression import ColumnDefinition
+from typing import Annotated, Optional
+
+from rhosocial.activerecord.base import UseConstraint, UseSqlType
+from rhosocial.activerecord.backend.expression import ColumnUniqueConstraint
 from rhosocial.activerecord.backend.expression.types import (
-    IntegerType, TextType, TimestampType, VarCharType,
+    IntegerType, TextType, VarCharType,
 )
-from rhosocial.user._ddl import create_table, pk, not_null, unique
+from rhosocial.user.identity.models import User
+from rhosocial.user.identity.profile import UserInfo
 
 
-def build_app_user_infos(dialect, table_name="app_user_infos"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "user_id", IntegerType(dialect),
-                         constraints=pk(dialect, auto_increment=False)),
-        # 唯一列必须是有界 VARCHAR，不能用 TEXT
-        ColumnDefinition(dialect, "username", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "email", VarCharType(dialect, 255),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "phone", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "display_name", TextType(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[
-        unique(dialect, "username"),
-        unique(dialect, "email"),
-    ])
+class AppUserInfo(UserInfo):
+    @classmethod
+    def table_name(cls):
+        return "app_user_infos"
+
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    # 唯一列必须是有界 VARCHAR，不能用 TEXT
+    username: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    email: Annotated[
+        str,
+        UseSqlType(VarCharType(length=255)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    phone: Annotated[str, UseSqlType(VarCharType(length=64))]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
 
 
-create_all(backend,
-           skip=["user_infos"],
-           extra_builders={"app_user_infos": build_app_user_infos})
+create_all(backend, sources=[User, AppUserInfo])
 ```
+
+`sources` 就是精确的模型集合；不包含 `UserInfo`，因此不会建 `user_infos`。
 
 ## 为什么两张表
 

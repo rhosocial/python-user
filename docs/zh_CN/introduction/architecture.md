@@ -6,34 +6,35 @@
 ```text
 src/rhosocial/user/
 ├── identity/          users（核心）
-│   ├── models.py      User 模型 + 自带 DDL builder
-│   ├── profile.py     可选：user_infos + helper + DDL
-│   ├── password.py    可选：password_auths + DDL
-│   └── federation.py  可选：external_identities + DDL
+│   ├── models.py      User 模型 + 字段声明
+│   ├── profile.py     可选：user_infos + helper
+│   ├── password.py    可选：password_auths
+│   └── federation.py  可选：external_identities
 ├── rbac/              roles / permissions / user_roles / role_permissions
-│   ├── models.py      核心模型 + 自带 DDL builder
+│   ├── models.py      核心模型 + 字段声明
 │   ├── checker.py     PermissionChecker / AsyncPermissionChecker
 │   ├── policy.py      export_policy / import_policy
-│   ├── groups.py      可选：groups / user_groups / group_roles + DDL
-│   ├── rebac.py       可选：relation_tuples + DDL
-│   └── audits.py      可选：permission_audits + DDL
-├── audit/             可选：audit_log + DDL + 事件总线写入器
+│   ├── groups.py      可选：groups / user_groups / group_roles
+│   ├── rebac.py       可选：relation_tuples
+│   └── audits.py      可选：permission_audits
+├── audit/             可选：audit_log + 事件总线写入器
 ├── cli/               rar-user
 ├── events.py          叶子事件总线
 ├── links.py           可选关系工厂
-├── _ddl.py            表注册表 + create_all / drop_all
+├── _sources.py        模型注册表
 └── schema.py          公共聚合入口
 ```
 
-## 表注册
+## 模型注册
 
-每个模型模块自带 DDL builder 并在 import 时注册，不另设 schema 模块；
-注册表只决定 `create_all()` 建哪些表：
+每个模型模块在 import 时注册同步模型；不另设 schema 模块，也没有 per-model
+DDL builder。注册表决定 `create_all()` 把哪些模型交给
+`rhosocial.activerecord.base.derivation` 构句：
 
 ```python
 from rhosocial.user.schema import create_all, registered_domains
 
-create_all(backend)                       # 只建已注册的表
+create_all(backend)                       # 只建已注册的模型
 registered_domains()                      # {域: [表名, ...]}
 ```
 
@@ -49,8 +50,11 @@ from rhosocial.user.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log
 ```
 
-`create_all(backend, skip=[...], extra_builders={...}, on_exists="error"|"skip")`
-建注册集、跳过指定表、接受应用自建表。
+`create_all(backend, *, sources=None, skip_existing=False)` 建注册集。
+`sources` 可替换模型清单；DDL 事实来自模型声明，
+`rhosocial.activerecord.base.derivation` 负责变成语句。版本化部署用
+`rhosocial.user.migrations` 与 ActiveRecord CLI；需要只拿语句不执行时用
+`schema.create_statements(backend, sources=...)`。
 
 ## 后端与配置
 

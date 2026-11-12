@@ -17,7 +17,18 @@ Optional modules extend this core and register on import:
 
 from typing import ClassVar, Literal, Optional
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.base import (
+    IdentityAttribute,
+    UseColumnAttributes,
+    UseConstraint,
+    UseSqlType,
+)
 from rhosocial.activerecord.relation import (
     HasMany, BelongsTo,
     AsyncHasMany, AsyncBelongsTo,
@@ -27,14 +38,15 @@ from rhosocial.activerecord.base.field_proxy import FieldProxy
 from rhosocial.activerecord.field import (
     IntegerPKMixin, DefaultTimestampMixin, CompositePKMixin,
 )
-from rhosocial.activerecord.backend.expression import ColumnDefinition
+from rhosocial.activerecord.backend.expression import (
+    ColumnDefaultConstraint,
+    ColumnUniqueConstraint,
+)
 from rhosocial.activerecord.backend.expression.types import (
-    IntegerType, TextType, TimestampType, VarCharType,
+    IntegerType, TextType, VarCharType,
 )
 
-from .._ddl import (
-    create_table, register_table, pk, not_null, default, composite_pk, unique,
-)
+from .._sources import register_source
 
 _RELATION_CACHE = CacheConfig(enabled=True, ttl=300, max_size=100)
 
@@ -43,15 +55,24 @@ _RELATION_CACHE = CacheConfig(enabled=True, ttl=300, max_size=100)
 # Role / Permission
 # =========================================================================
 
+@register_source("rbac")
 class Role(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     """RBAC role (unique name)."""
     @classmethod
     def table_name(cls):
         return "roles"
 
-    id: Optional[int] = None
-    name: str
-    description: Optional[str] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    name: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    description: Annotated[Optional[str], UseSqlType(TextType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -68,9 +89,17 @@ class AsyncRole(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "roles"
 
-    id: Optional[int] = None
-    name: str
-    description: Optional[str] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    name: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    description: Annotated[Optional[str], UseSqlType(TextType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -80,6 +109,7 @@ class AsyncRole(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     )
 
 
+@register_source("rbac")
 class Permission(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     """RBAC permission (resource + action, optional instance / effect / ABAC).
 
@@ -92,13 +122,25 @@ class Permission(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "permissions"
 
-    id: Optional[int] = None
-    name: str
-    resource: str
-    action: str
-    effect: Literal["allow", "deny"] = "allow"
-    instance_id: Optional[str] = None
-    condition: Optional[str] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    name: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    resource: Annotated[str, UseSqlType(VarCharType(length=128))]
+    action: Annotated[str, UseSqlType(VarCharType(length=64))]
+    effect: Annotated[
+        Literal["allow", "deny"],
+        UseSqlType(VarCharType(length=16)),
+        UseConstraint(ColumnDefaultConstraint, value="allow"),
+    ] = "allow"
+    instance_id: Annotated[Optional[str], UseSqlType(TextType())] = None
+    condition: Annotated[Optional[str], UseSqlType(TextType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -114,13 +156,25 @@ class AsyncPermission(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "permissions"
 
-    id: Optional[int] = None
-    name: str
-    resource: str
-    action: str
-    effect: Literal["allow", "deny"] = "allow"
-    instance_id: Optional[str] = None
-    condition: Optional[str] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    name: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    resource: Annotated[str, UseSqlType(VarCharType(length=128))]
+    action: Annotated[str, UseSqlType(VarCharType(length=64))]
+    effect: Annotated[
+        Literal["allow", "deny"],
+        UseSqlType(VarCharType(length=16)),
+        UseConstraint(ColumnDefaultConstraint, value="allow"),
+    ] = "allow"
+    instance_id: Annotated[Optional[str], UseSqlType(TextType())] = None
+    condition: Annotated[Optional[str], UseSqlType(TextType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -134,6 +188,7 @@ class AsyncPermission(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
 # Join tables — composite PK prevents duplicate assignments
 # =========================================================================
 
+@register_source("rbac")
 class UserRole(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     """User <-> Role association (composite PK user_id+role_id)."""
     @classmethod
@@ -144,8 +199,8 @@ class UserRole(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     def primary_key(cls):
         return ("user_id", "role_id")
 
-    user_id: int
-    role_id: int
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    role_id: Annotated[int, UseSqlType(IntegerType())]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -165,8 +220,8 @@ class AsyncUserRole(CompositePKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def primary_key(cls):
         return ("user_id", "role_id")
 
-    user_id: int
-    role_id: int
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    role_id: Annotated[int, UseSqlType(IntegerType())]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -176,6 +231,7 @@ class AsyncUserRole(CompositePKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     )
 
 
+@register_source("rbac")
 class RolePermission(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     """Role <-> Permission association (composite PK role_id+permission_id)."""
     @classmethod
@@ -186,8 +242,8 @@ class RolePermission(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     def primary_key(cls):
         return ("role_id", "permission_id")
 
-    role_id: int
-    permission_id: int
+    role_id: Annotated[int, UseSqlType(IntegerType())]
+    permission_id: Annotated[int, UseSqlType(IntegerType())]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -207,8 +263,8 @@ class AsyncRolePermission(CompositePKMixin, DefaultTimestampMixin, AsyncActiveRe
     def primary_key(cls):
         return ("role_id", "permission_id")
 
-    role_id: int
-    permission_id: int
+    role_id: Annotated[int, UseSqlType(IntegerType())]
+    permission_id: Annotated[int, UseSqlType(IntegerType())]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -216,63 +272,3 @@ class AsyncRolePermission(CompositePKMixin, DefaultTimestampMixin, AsyncActiveRe
         foreign_key="permission_id",
         cache_config=_RELATION_CACHE,
     )
-
-
-# --- DDL ----------------------------------------------------------------------
-
-def _join_table(dialect, table_name: str, left: str, right: str):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, left, IntegerType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, right, IntegerType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[composite_pk(dialect, left, right)])
-
-
-@register_table("roles", "rbac")
-def create_roles_table(dialect, table_name: str = "roles"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "id", IntegerType(dialect),
-                         constraints=pk(dialect)),
-        ColumnDefinition(dialect, "name", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "description", TextType(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[unique(dialect, "name")])
-
-
-@register_table("permissions", "rbac")
-def create_permissions_table(dialect, table_name: str = "permissions"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "id", IntegerType(dialect),
-                         constraints=pk(dialect)),
-        ColumnDefinition(dialect, "name", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "resource", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "action", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        # VarChar (not Text) so MySQL accepts the DEFAULT — TEXT columns
-        # cannot have defaults on MySQL/MariaDB. "allow"/"deny" fit in 16.
-        ColumnDefinition(dialect, "effect", VarCharType(dialect, 16),
-                         constraints=[not_null(dialect),
-                                      default(dialect, "allow")]),
-        ColumnDefinition(dialect, "instance_id", TextType(dialect)),
-        ColumnDefinition(dialect, "condition", TextType(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[unique(dialect, "name")])
-
-
-@register_table("user_roles", "rbac")
-def create_user_roles_table(dialect, table_name: str = "user_roles"):
-    return _join_table(dialect, table_name, "user_id", "role_id")
-
-
-@register_table("role_permissions", "rbac")
-def create_role_permissions_table(dialect,
-                                  table_name: str = "role_permissions"):
-    return _join_table(dialect, table_name, "role_id", "permission_id")

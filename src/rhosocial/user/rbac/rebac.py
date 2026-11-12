@@ -13,17 +13,22 @@ granting access is sufficient at the call site.
 
 from typing import ClassVar
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.base import UseSqlType
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression import ColumnDefinition
 from rhosocial.activerecord.backend.expression.types import (
-    TimestampType, VarCharType,
+    VarCharType,
 )
 from rhosocial.activerecord.field import (
     DefaultTimestampMixin, CompositePKMixin,
 )
 
-from .._ddl import create_table, register_table, not_null, composite_pk
+from .._sources import register_source
 
 _TUPLE_FIELDS = ("resource_type", "object_id", "relation",
                  "subject_type", "subject_id")
@@ -31,6 +36,7 @@ _TUPLE_COLUMNS = ("resource_type", "object_id", "relation",
                   "subject_type", "subject_id")
 
 
+@register_source("rbac")
 class RelationTuple(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     """Direct relation between a subject and an object."""
     @classmethod
@@ -41,11 +47,11 @@ class RelationTuple(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     def primary_key(cls):
         return _TUPLE_FIELDS
 
-    resource_type: str
-    object_id: str
-    relation: str
-    subject_type: str
-    subject_id: str
+    resource_type: Annotated[str, UseSqlType(VarCharType(length=64))]
+    object_id: Annotated[str, UseSqlType(VarCharType(length=128))]
+    relation: Annotated[str, UseSqlType(VarCharType(length=64))]
+    subject_type: Annotated[str, UseSqlType(VarCharType(length=64))]
+    subject_id: Annotated[str, UseSqlType(VarCharType(length=128))]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -60,35 +66,10 @@ class AsyncRelationTuple(CompositePKMixin, DefaultTimestampMixin, AsyncActiveRec
     def primary_key(cls):
         return _TUPLE_FIELDS
 
-    resource_type: str
-    object_id: str
-    relation: str
-    subject_type: str
-    subject_id: str
+    resource_type: Annotated[str, UseSqlType(VarCharType(length=64))]
+    object_id: Annotated[str, UseSqlType(VarCharType(length=128))]
+    relation: Annotated[str, UseSqlType(VarCharType(length=64))]
+    subject_type: Annotated[str, UseSqlType(VarCharType(length=64))]
+    subject_id: Annotated[str, UseSqlType(VarCharType(length=128))]
 
     c: ClassVar[FieldProxy] = FieldProxy()
-
-
-@register_table("relation_tuples", "rbac")
-def create_relation_tuples_table(dialect,
-                                 table_name: str = "relation_tuples"):
-    # The five tuple columns form the primary key, so they are bounded
-    # VARCHARs rather than Text: MySQL/MariaDB refuse TEXT in a key without
-    # a prefix length, SQL Server refuses NVARCHAR(MAX), and Firebird refuses
-    # a BLOB -- all of which left this table uncreatable on those backends.
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "resource_type", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "object_id", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "relation", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "subject_type", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "subject_id", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[
-        composite_pk(dialect, *_TUPLE_COLUMNS),
-    ])

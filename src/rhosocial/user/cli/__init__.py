@@ -21,7 +21,7 @@ from . import rbac as _rbac_cli
 
 
 def cmd_init(args):
-    from rhosocial.user._ddl import create_all
+    from rhosocial.user.schema import create_all
 
     resolve_backend(args)
     if not args.skip_existing:
@@ -30,7 +30,7 @@ def cmd_init(args):
               file=sys.stderr)
         sys.exit(1)
     report = create_all(resolve_backend(args),
-                        on_exists="skip" if args.skip_existing else "error")
+                        skip_existing=args.skip_existing)
     print(f"created : {', '.join(report['created']) or '(none)'}")
     if report["skipped"]:
         print(f"skipped : {', '.join(report['skipped'])} (already exist)")

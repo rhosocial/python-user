@@ -6,30 +6,30 @@ and importing a module both exposes its API and registers its tables.
 ```text
 src/rhosocial/user/
 ├── identity/          users (core)
-│   ├── models.py      User model + its DDL builder
-│   ├── profile.py     optional: user_infos + helpers + DDL
-│   ├── password.py    optional: password_auths + DDL
-│   └── federation.py  optional: external_identities + DDL
+│   ├── models.py      User model + field declarations
+│   ├── profile.py     optional: user_infos + helpers
+│   ├── password.py    optional: password_auths
+│   └── federation.py  optional: external_identities
 ├── rbac/              roles / permissions / user_roles / role_permissions
-│   ├── models.py      core models + their DDL builders
+│   ├── models.py      core models + field declarations
 │   ├── checker.py     PermissionChecker / AsyncPermissionChecker
 │   ├── policy.py      export_policy / import_policy
-│   ├── groups.py      optional: groups / user_groups / group_roles + DDL
-│   ├── rebac.py       optional: relation_tuples + DDL
-│   └── audits.py      optional: permission_audits + DDL
-├── audit/             optional: audit_log + DDL + event-bus writer
+│   ├── groups.py      optional: groups / user_groups / group_roles
+│   ├── rebac.py       optional: relation_tuples
+│   └── audits.py      optional: permission_audits
+├── audit/             optional: audit_log + event-bus writer
 ├── cli/               rar-user
 ├── events.py          leaf event bus
 ├── links.py           opt-in relation factories
-├── _ddl.py            table registry + create_all / drop_all
+├── _sources.py        model registry for schema creation
 └── schema.py          public aggregation entry point
 ```
 
-## Table registry
+## Source registry
 
-Each model module carries its own DDL builder and registers it on import;
-there is no separate schema module. The registry only decides *which* tables
-`create_all()` builds:
+Each model module registers its sync model on import; there is no separate
+schema module and no per-model DDL builder. The registry decides *which*
+models `create_all()` hands to `base.derivation`, which builds the statements:
 
 ```python
 from rhosocial.user.schema import create_all, registered_domains
@@ -50,9 +50,13 @@ from rhosocial.user.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log
 ```
 
-`create_all(backend, skip=[...], extra_builders={...}, on_exists="error"|"skip")`
-builds the registered set, skips listed tables and accepts application-built
-tables.
+`create_all(backend, *, sources=None, skip_existing=False)` builds the
+registered set. Pass `sources` to choose a different model set; DDL facts come
+from the model declarations and `rhosocial.activerecord.base.derivation` turns
+them into statements. For versioned deployment use
+`rhosocial.user.migrations` and the ActiveRecord CLI; for a lower-level view,
+`schema.create_statements(backend, sources=...)` returns the statements
+without executing them.
 
 ## Backends and configuration
 

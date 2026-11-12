@@ -14,15 +14,23 @@ from claiming the same value.
 from datetime import datetime, timezone
 from typing import ClassVar, Optional
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.base import UseConstraint, UseSqlType
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression import ColumnDefinition
+from rhosocial.activerecord.backend.expression import (
+    ColumnUniqueConstraint,
+)
 from rhosocial.activerecord.backend.expression.types import (
-    IntegerType, TextType, TimestampType, VarCharType,
+    IntegerType, TextType, VarCharType,
 )
 from rhosocial.activerecord.field import DefaultTimestampMixin
 
-from .._ddl import create_table, register_table, pk, not_null, unique
+from .._sources import register_source
 
 DEFAULT_STATUS = "active"
 
@@ -33,6 +41,7 @@ def _now() -> datetime:
 
 # --- models ------------------------------------------------------------------
 
+@register_source("identity")
 class UserInfo(DefaultTimestampMixin, ActiveRecord):
     """Preset profile row: 1:1 with :class:`User` through ``user_id``."""
     @classmethod
@@ -47,11 +56,19 @@ class UserInfo(DefaultTimestampMixin, ActiveRecord):
     def pk_auto_generated(cls):
         return False
 
-    user_id: int
-    username: str
-    email: str
-    display_name: Optional[str] = None
-    status: str = DEFAULT_STATUS
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    username: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    email: Annotated[
+        str,
+        UseSqlType(VarCharType(length=255)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
+    status: Annotated[str, UseSqlType(VarCharType(length=16))] = DEFAULT_STATUS
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -70,38 +87,24 @@ class AsyncUserInfo(DefaultTimestampMixin, AsyncActiveRecord):
     def pk_auto_generated(cls):
         return False
 
-    user_id: int
-    username: str
-    email: str
-    display_name: Optional[str] = None
-    status: str = DEFAULT_STATUS
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    username: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    email: Annotated[
+        str,
+        UseSqlType(VarCharType(length=255)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
+    status: Annotated[str, UseSqlType(VarCharType(length=16))] = DEFAULT_STATUS
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
 
 # --- DDL ----------------------------------------------------------------------
-
-@register_table("user_infos", "identity")
-def create_user_infos_table(dialect, table_name: str = "user_infos"):
-    # username/email take part in UNIQUE constraints, so they are bounded
-    # VARCHARs: MySQL/MariaDB refuse TEXT as an index key without a prefix.
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "user_id", IntegerType(dialect),
-                         constraints=pk(dialect, auto_increment=False)),
-        ColumnDefinition(dialect, "username", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "email", VarCharType(dialect, 255),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "display_name", TextType(dialect)),
-        ColumnDefinition(dialect, "status", VarCharType(dialect, 16),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[
-        unique(dialect, "username"),
-        unique(dialect, "email"),
-    ])
-
 
 # --- helpers (sync + async twins) ---------------------------------------------
 

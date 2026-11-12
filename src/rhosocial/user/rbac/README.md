@@ -30,6 +30,8 @@ Optional modules register on import and add tables:
 | `rbac.audits` | `permission_audits` (decision log) |
 
 Nothing above is created by `create_all()` unless the module was imported.
+`run_migrations(backend)` targets the full library schema and imports these
+optional modules itself.
 
 ## Decision pipeline
 

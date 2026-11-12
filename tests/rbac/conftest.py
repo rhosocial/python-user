@@ -53,13 +53,14 @@ def _discover_backend(fqn: str) -> Tuple[Any, Any, Any]:
     config_mod = importlib.import_module(f"{fqn}.config")
 
     sync_candidates = [
-        obj for name, obj in vars(backend_mod).items()
-        if isinstance(obj, type) and name.endswith("Backend")
+        obj
+        for name, obj in vars(backend_mod).items()
+        if isinstance(obj, type)
+        and name.endswith("Backend")
         and not name.startswith("Async")
     ]
     sync_cls = next(
-        (obj for obj in sync_candidates
-         if obj.__name__.lower() == f"{segment}backend"),
+        (obj for obj in sync_candidates if obj.__name__.lower() == f"{segment}backend"),
         sync_candidates[0] if sync_candidates else None,
     )
     if sync_cls is None:
@@ -72,18 +73,22 @@ def _discover_backend(fqn: str) -> Tuple[Any, Any, Any]:
         async_cls = None
 
     config_candidates = [
-        obj for name, obj in vars(config_mod).items()
-        if isinstance(obj, type) and name.endswith("ConnectionConfig")
+        obj
+        for name, obj in vars(config_mod).items()
+        if isinstance(obj, type)
+        and name.endswith("ConnectionConfig")
         and name != "ConnectionConfig"
     ]
     config_cls = next(
-        (obj for obj in config_candidates
-         if obj.__name__.lower() == f"{segment}connectionconfig"),
+        (
+            obj
+            for obj in config_candidates
+            if obj.__name__.lower() == f"{segment}connectionconfig"
+        ),
         config_candidates[0] if config_candidates else None,
     )
     if config_cls is None:
-        raise RuntimeError(
-            f"backend package {fqn} exposes no *ConnectionConfig class")
+        raise RuntimeError(f"backend package {fqn} exposes no *ConnectionConfig class")
 
     return sync_cls, async_cls, config_cls
 
@@ -93,6 +98,7 @@ def _resolve_named_connection(fqn: str):
     from rhosocial.activerecord.backend.named_connection import (
         NamedConnectionResolver,
     )
+
     return NamedConnectionResolver(fqn).load().resolve({})
 
 
@@ -102,11 +108,15 @@ def _scenario_config(fqn: str, config_cls):
     backend_name = fqn.rsplit(".", 1)[-1]
     repo_root = Path(__file__).resolve().parents[2]
     yaml_path = (
-        repo_root.parent / f"python-activerecord-{backend_name}"
-        / "tests" / "config" / f"{backend_name}_scenarios.yaml"
+        repo_root.parent
+        / f"python-activerecord-{backend_name}"
+        / "tests"
+        / "config"
+        / f"{backend_name}_scenarios.yaml"
     )
     try:
         import yaml
+
         data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         scenarios = data.get("scenarios") or {}
         if not scenarios:
@@ -126,8 +136,10 @@ def _build_backends():
         from rhosocial.activerecord.backend.impl.sqlite.config import (
             SQLiteConnectionConfig,
         )
+
         return (
-            sync_cls, async_cls,
+            sync_cls,
+            async_cls,
             SQLiteConnectionConfig(database=":memory:"),
             SQLiteConnectionConfig(database=":memory:"),
             SQLiteConnectionConfig(database=":memory:", check_same_thread=False),
@@ -168,52 +180,93 @@ def _probes():
     return _BACKEND_CLASSES
 
 
-from rhosocial.user.identity.models import User, AsyncUser  # noqa: E402
-from rhosocial.user.identity.profile import (  # noqa: E402
-    UserInfo, AsyncUserInfo,
-)
-from rhosocial.user.identity import password as _pw  # noqa: E402,F401
-from rhosocial.user.identity.password import (  # noqa: E402
-    PasswordAuth, AsyncPasswordAuth,
-)
-from rhosocial.user.identity import federation as _fed  # noqa: E402,F401
-from rhosocial.user.identity.federation import (  # noqa: E402
-    ExternalIdentity, AsyncExternalIdentity,
-)
-from rhosocial.user.rbac.models import (  # noqa: E402
-    Role, AsyncRole, Permission, AsyncPermission,
-    UserRole, AsyncUserRole, RolePermission, AsyncRolePermission,
-)
-from rhosocial.user.rbac import groups as _groups  # noqa: E402,F401
-from rhosocial.user.rbac.groups import (  # noqa: E402
-    Group, AsyncGroup, UserGroup, AsyncUserGroup,
-    GroupRole, AsyncGroupRole,
-)
-from rhosocial.user.rbac import rebac as _rebac  # noqa: E402,F401
-from rhosocial.user.rbac.rebac import (  # noqa: E402
-    RelationTuple, AsyncRelationTuple,
-)
-from rhosocial.user.rbac import audits as _audits  # noqa: E402,F401
-from rhosocial.user.rbac.audits import (  # noqa: E402
-    PermissionAudit, AsyncPermissionAudit,
-)
-from rhosocial.user.audit import AuditLog, AsyncAuditLog  # noqa: E402
-from rhosocial.user import audit as _audit  # noqa: E402,F401
-from rhosocial.user.schema import (  # noqa: E402
-    create_all, drop_all, create_all_async, drop_all_async,
+from rhosocial.activerecord.backend.migration import (  # noqa: E402
+    MigrationDirection,
 )
 
+from rhosocial.user import audit as _audit  # noqa: E402,F401
+from rhosocial.user.audit import AsyncAuditLog, AuditLog  # noqa: E402
+from rhosocial.user.identity import federation as _fed  # noqa: E402,F401
+from rhosocial.user.identity import password as _pw  # noqa: E402,F401
+from rhosocial.user.identity.federation import (  # noqa: E402
+    AsyncExternalIdentity,
+    ExternalIdentity,
+)
+from rhosocial.user.identity.models import AsyncUser, User  # noqa: E402
+from rhosocial.user.identity.password import (  # noqa: E402
+    AsyncPasswordAuth,
+    PasswordAuth,
+)
+from rhosocial.user.identity.profile import (  # noqa: E402
+    AsyncUserInfo,
+    UserInfo,
+)
+from rhosocial.user.migrations import (  # noqa: E402
+    run_migrations,
+    run_migrations_async,
+)
+from rhosocial.user.rbac import audits as _audits  # noqa: E402,F401
+from rhosocial.user.rbac import groups as _groups  # noqa: E402,F401
+from rhosocial.user.rbac import rebac as _rebac  # noqa: E402,F401
+from rhosocial.user.rbac.audits import (  # noqa: E402
+    AsyncPermissionAudit,
+    PermissionAudit,
+)
+from rhosocial.user.rbac.groups import (  # noqa: E402
+    AsyncGroup,
+    AsyncGroupRole,
+    AsyncUserGroup,
+    Group,
+    GroupRole,
+    UserGroup,
+)
+from rhosocial.user.rbac.models import (  # noqa: E402
+    AsyncPermission,
+    AsyncRole,
+    AsyncRolePermission,
+    AsyncUserRole,
+    Permission,
+    Role,
+    RolePermission,
+    UserRole,
+)
+from rhosocial.user.rbac.rebac import (  # noqa: E402
+    AsyncRelationTuple,
+    RelationTuple,
+)
+from rhosocial.user.schema import drop_all, drop_all_async  # noqa: E402
+
 SYNC_MODELS: List[Type] = [
-    User, UserInfo, PasswordAuth, ExternalIdentity,
-    Role, Permission, UserRole, RolePermission,
-    Group, UserGroup, GroupRole, RelationTuple, PermissionAudit,
+    User,
+    UserInfo,
+    PasswordAuth,
+    ExternalIdentity,
+    Role,
+    Permission,
+    UserRole,
+    RolePermission,
+    Group,
+    UserGroup,
+    GroupRole,
+    RelationTuple,
+    PermissionAudit,
     AuditLog,
 ]
 ASYNC_MODELS: List[Type] = [
-    AsyncUser, AsyncUserInfo, AsyncPasswordAuth, AsyncExternalIdentity,
-    AsyncRole, AsyncPermission, AsyncUserRole, AsyncRolePermission,
-    AsyncGroup, AsyncUserGroup, AsyncGroupRole, AsyncRelationTuple,
-    AsyncPermissionAudit, AsyncAuditLog,
+    AsyncUser,
+    AsyncUserInfo,
+    AsyncPasswordAuth,
+    AsyncExternalIdentity,
+    AsyncRole,
+    AsyncPermission,
+    AsyncUserRole,
+    AsyncRolePermission,
+    AsyncGroup,
+    AsyncUserGroup,
+    AsyncGroupRole,
+    AsyncRelationTuple,
+    AsyncPermissionAudit,
+    AsyncAuditLog,
 ]
 
 
@@ -281,16 +334,16 @@ def sync_db():
     backend = _configure_sync()
     try:
         drop_all(backend)
-        create_all(backend)
+        run_migrations(backend)
     except Exception as exc:
         _reset_sync()
         _fixture_failure(exc)
         return
     yield backend
     try:
-        drop_all(backend)
+        run_migrations(backend, MigrationDirection.DOWN)
     except Exception:
-        pass
+        drop_all(backend)
     _reset_sync()
     if hasattr(backend, "disconnect"):
         try:
@@ -305,16 +358,16 @@ def sync_db_mt():
     backend = _configure_sync_multithread()
     try:
         drop_all(backend)
-        create_all(backend)
+        run_migrations(backend)
     except Exception as exc:
         _reset_sync()
         _fixture_failure(exc)
         return
     yield backend
     try:
-        drop_all(backend)
+        run_migrations(backend, MigrationDirection.DOWN)
     except Exception:
-        pass
+        drop_all(backend)
     _reset_sync()
     if hasattr(backend, "disconnect"):
         try:
@@ -329,13 +382,16 @@ async def async_db():
     backend = await _configure_async()
     try:
         await drop_all_async(backend)
-        await create_all_async(backend)
+        await run_migrations_async(backend)
     except Exception as exc:
         _reset_async()
         _fixture_failure(exc)
         return
     yield backend
-    await drop_all_async(backend)
+    try:
+        await run_migrations_async(backend, MigrationDirection.DOWN)
+    except Exception:
+        await drop_all_async(backend)
     _reset_async()
     if hasattr(backend, "disconnect"):
         try:

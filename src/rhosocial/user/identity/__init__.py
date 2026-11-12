@@ -15,7 +15,7 @@ Names from ``profile`` are available here lazily, so
 table.
 """
 
-from .models import User, AsyncUser  # registers users + its DDL
+from .models import User, AsyncUser  # registers users + its field declarations
 
 __all__ = ["User", "AsyncUser"]
 

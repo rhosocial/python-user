@@ -27,7 +27,7 @@ from .models import (
     UserRole, AsyncUserRole,
     RolePermission, AsyncRolePermission,
 )
-from .._ddl import TABLE_BUILDERS
+from .._sources import SOURCES
 
 
 def _groups_bound(is_async: bool = False) -> bool:
@@ -37,7 +37,7 @@ def _groups_bound(is_async: bool = False) -> bool:
     an async-only test/app has the sync ``UserGroup`` unbound, so the sync
     half must not try to use it (and vice versa).
     """
-    if "groups" not in TABLE_BUILDERS:
+    if "groups" not in SOURCES:
         return False
     from .groups import UserGroup, AsyncUserGroup
     model = AsyncUserGroup if is_async else UserGroup
@@ -45,7 +45,7 @@ def _groups_bound(is_async: bool = False) -> bool:
 
 
 def _rebac_bound(is_async: bool = False) -> bool:
-    if "relation_tuples" not in TABLE_BUILDERS:
+    if "relation_tuples" not in SOURCES:
         return False
     from .rebac import RelationTuple, AsyncRelationTuple
     model = AsyncRelationTuple if is_async else RelationTuple

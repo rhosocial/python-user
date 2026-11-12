@@ -12,30 +12,56 @@ module only stores and queries the link.
 
 from typing import ClassVar, Optional
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression import ColumnDefinition
+from rhosocial.activerecord.base import (
+    IdentityAttribute,
+    UseColumnAttributes,
+    UseConstraint,
+    UseSqlType,
+)
+from rhosocial.activerecord.backend.expression import (
+    ColumnUniqueConstraint,
+)
 from rhosocial.activerecord.backend.expression.types import (
-    IntegerType, TextType, TimestampType, VarCharType,
+    IntegerType, TextType, VarCharType,
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._ddl import create_table, register_table, pk, not_null, unique
+from .._sources import register_source
 
 
 # --- models -----------------------------------------------------------------
 
+@register_source("identity")
 class ExternalIdentity(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     """Link between an external provider subject and a local user."""
     @classmethod
     def table_name(cls):
         return "external_identities"
 
-    id: Optional[int] = None
-    user_id: int
-    provider: str
-    subject: str
-    display_name: Optional[str] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    provider: Annotated[
+        str,
+        UseSqlType(VarCharType(length=64)),
+        UseConstraint(
+            ColumnUniqueConstraint,
+            columns=["provider", "subject"],
+            name="uq_external_identity",
+        ),
+    ]
+    subject: Annotated[str, UseSqlType(VarCharType(length=255))]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -48,39 +74,26 @@ class AsyncExternalIdentity(
     def table_name(cls):
         return "external_identities"
 
-    id: Optional[int] = None
-    user_id: int
-    provider: str
-    subject: str
-    display_name: Optional[str] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    provider: Annotated[
+        str,
+        UseSqlType(VarCharType(length=64)),
+        UseConstraint(
+            ColumnUniqueConstraint,
+            columns=["provider", "subject"],
+            name="uq_external_identity",
+        ),
+    ]
+    subject: Annotated[str, UseSqlType(VarCharType(length=255))]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
-
-@register_table("external_identities", "identity")
-def create_external_identities_table(
-    dialect, table_name: str = "external_identities"
-):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "id", IntegerType(dialect),
-                         constraints=pk(dialect)),
-        ColumnDefinition(dialect, "user_id", IntegerType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "provider", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        # Bounded, not Text: it takes part in the UNIQUE below, and
-        # MySQL/MariaDB refuse TEXT in a key.
-        ColumnDefinition(dialect, "subject", VarCharType(dialect, 255),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "display_name", TextType(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[
-        unique(dialect, "provider", "subject"),
-    ])
-
-
-# --- helpers (DB-backed; sync + async twins) -------------------------------
 
 def _dup_exists(model, provider: str, subject: str) -> bool:
     rows = (model.query()

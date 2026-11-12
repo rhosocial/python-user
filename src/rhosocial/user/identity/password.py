@@ -22,15 +22,28 @@ import hmac
 from datetime import datetime, timezone
 from typing import ClassVar, Optional
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression import ColumnDefinition
+from rhosocial.activerecord.base import (
+    IdentityAttribute,
+    UseColumnAttributes,
+    UseConstraint,
+    UseSqlType,
+)
+from rhosocial.activerecord.backend.expression import (
+    ColumnDefaultConstraint,
+)
 from rhosocial.activerecord.backend.expression.types import (
     BooleanType, IntegerType, TextType, TimestampType,
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._ddl import create_table, register_table, pk, not_null, default
+from .._sources import register_source
 from ..events import emit, emit_async
 
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P, _DKLEN = 16384, 8, 1, 32
@@ -68,17 +81,26 @@ def verify_secret(password: str, encoded: str) -> bool:
 
 # --- models -----------------------------------------------------------------
 
+@register_source("identity")
 class PasswordAuth(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     """A password credential for one user (rotation keeps history rows)."""
     @classmethod
     def table_name(cls):
         return "password_auths"
 
-    id: Optional[int] = None
-    user_id: int
-    secret_hash: str
-    is_active: bool = True
-    last_used_at: Optional[datetime] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    secret_hash: Annotated[str, UseSqlType(TextType())]
+    is_active: Annotated[
+        bool,
+        UseSqlType(BooleanType()),
+        UseConstraint(ColumnDefaultConstraint, value=True),
+    ] = True
+    last_used_at: Annotated[Optional[datetime], UseSqlType(TimestampType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -89,34 +111,22 @@ class AsyncPasswordAuth(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord
     def table_name(cls):
         return "password_auths"
 
-    id: Optional[int] = None
-    user_id: int
-    secret_hash: str
-    is_active: bool = True
-    last_used_at: Optional[datetime] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    secret_hash: Annotated[str, UseSqlType(TextType())]
+    is_active: Annotated[
+        bool,
+        UseSqlType(BooleanType()),
+        UseConstraint(ColumnDefaultConstraint, value=True),
+    ] = True
+    last_used_at: Annotated[Optional[datetime], UseSqlType(TimestampType())] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
-
-@register_table("password_auths", "identity")
-def create_password_auths_table(dialect, table_name: str = "password_auths"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "id", IntegerType(dialect),
-                         constraints=pk(dialect)),
-        ColumnDefinition(dialect, "user_id", IntegerType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "secret_hash", TextType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "is_active", BooleanType(dialect),
-                         constraints=[not_null(dialect),
-                                      default(dialect, True)]),
-        ColumnDefinition(dialect, "last_used_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ])
-
-
-# --- helpers (DB-backed; sync + async twins) -------------------------------
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)

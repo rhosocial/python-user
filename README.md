@@ -46,12 +46,12 @@ from rhosocial.user.rbac import (
 
 from rhosocial.activerecord.backend.impl.sqlite.backend import SQLiteBackend
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
-from rhosocial.user.schema import create_all
+from rhosocial.user.migrations import run_migrations
 
 cfg = SQLiteConnectionConfig(database="app.db")
 User.configure(cfg, SQLiteBackend)
 backend = User.backend()
-create_all(backend)                     # users + user_infos + rbac core
+run_migrations(backend)                 # the library's full schema
 
 # Seed
 admin = Role(name="admin"); admin.save()
@@ -88,12 +88,36 @@ env vars):
 export USER_CONNECTION=myapp.connections.prod_db
 rar-user schema show                      # preflight: registered tables
 rar-user init --skip-existing             # idempotent table creation
+
+# Versioned schema process through the ActiveRecord CLI
+rhosocial-activerecord migrate \
+  rhosocial.user.migrations:create_identity_tables \
+  rhosocial.user.migrations:create_rbac_tables \
+  rhosocial.user.migrations:create_audit_tables \
+  --backend-class rhosocial.activerecord.backend.impl.sqlite.backend:SQLiteBackend \
+  --config-class rhosocial.activerecord.backend.impl.sqlite.config:SQLiteConnectionConfig \
+  --config database=app.db --record-store user-migrations.json
 rar-user user create --username alice --email a@x.io --password secret
 rar-user role create --name admin
 rar-user role assign --user 1 --role 1
 rar-user permission grant --role 1 --resource doc --action read
 rar-user check --user 1 --action read --resource doc --explain
 ```
+
+Migration CLI output and exit codes:
+
+- normal results go to stdout; failures go to stderr;
+- `0` success, `2` usage / bad FQN, `4` backend unavailable,
+  `7` migration state (dependency, already/not applied, version conflict),
+  `8` migration function raised;
+- `--dry-run` prints `-- <version> <statement>: <SQL>` without writing;
+- `--list` shows versions and dependencies, `--plan` shows the order for the
+  selected direction;
+- `--output json` emits one JSON object on stdout for success, dry-run,
+  list/plan, and errors (errors still use the same nonzero exit code).
+- A sync migration may declare `async_variant="module:function"`; `--async`
+  and `run_migrations_async` select the async function while keeping the sync
+  FQN as the recorded version identity.
 
 ## Optional modules (adopt-by-import)
 
@@ -109,8 +133,10 @@ from rhosocial.user.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log + event writer
 ```
 
-`create_all()` builds exactly the registered set, so import what you use
-before calling it.
+`run_migrations()` (and the CLI entry below) targets the library's full
+schema, so it imports these optional modules itself. For a custom subset,
+build the statements yourself or keep using
+`rhosocial.user.schema.create_all(backend, sources=[...])`.
 
 ## Replacing the example profile table
 
@@ -136,11 +162,11 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 find_by_username("alice", model=AppUserInfo)
 ```
 
-Build your own DDL through the same registry (`register_table` +
-`create_table`) and skip `user_infos` with `create_all(backend,
-skip=["user_infos"])`. Keep `UNIQUE` on the identifier columns — the database
-is the only place that prevents two concurrent inserts from taking the same
-username or email.
+Customize a table by declaring the columns on your own model
+(`UseSqlType` / `UseConstraint` / `UseIndex` / `UseComment`) and passing it as
+a source: `create_all(backend, sources=[AppUserInfo, ...])`. Keep `UNIQUE` on
+the identifier columns — the database is the only place that prevents two
+concurrent inserts from taking the same username or email.
 
 ## Architecture notes
 
@@ -150,10 +176,14 @@ username or email.
   optional modules.
 - Cross-module relations are opt-in factories (`rhosocial.user.links`);
   base entities ship relation-free.
-- Schema creation is registry-based: importing a capability module registers
-  its tables; `create_all()` builds exactly that set.
-- **Every model module carries its own DDL builder** (`register_table`
-  next to the model); there is no separate per-domain schema module.
+- Schema creation is source-based: importing a capability module registers
+  its model. `base.derivation` turns that declaration into statements;
+  `create_all()` executes the registered set, and
+  `rhosocial.user.migrations` layers versions, dependencies and a group
+  transaction on top.
+- Models declare **facts, not SQL**: every model module carries its field
+  annotations next to the fields; there is no separate per-domain schema
+  module and no per-model DDL builder.
 
 ## Module guides
 
@@ -182,8 +212,10 @@ USER_TEST_CONNECTION=connections.mysql_local \
 PYTHONPATH=src:tests python -m pytest tests/rbac -q
 ```
 
-Firebird is best-effort and needs the Firebird client library installed;
-Oracle, SQL Server and analytical engines are out of scope.
+Firebird needs the native client library installed (`fbclient.dll` on Windows);
+it is part of the tested five-backend matrix (SQLite, PostgreSQL, MySQL,
+MariaDB, Firebird), not best-effort. Oracle, SQL Server and analytical engines
+remain out of scope.
 
 ## Documentation
 

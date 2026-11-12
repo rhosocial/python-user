@@ -20,8 +20,9 @@ rhosocial-activerecord.
 - **CLI** `rar-user`: two-level grammar, FQN backend/connection contract,
   deployment preflight (`schema show`) and user/role/permission/check
   commands.
-- **Backends**: SQLite, PostgreSQL, MySQL 8.0.19+, MariaDB 10.6+; Firebird
-  best-effort.
+- **Backends**: SQLite, PostgreSQL, MySQL 8.0.19+, MariaDB 10.6+ and
+  Firebird 5; the schema migration contract is exercised sync and async on
+  all five. Oracle, SQL Server and analytical engines are out of scope.
 - **Sync/async symmetry**: every API has an `Async` twin.
 
 ### Notes
@@ -29,10 +30,10 @@ rhosocial-activerecord.
 - Requires `rhosocial-activerecord >= 1.0.0.dev30`. Models declare table
   facts by overriding accessors (`table_name()`, `primary_key()`, …) and mix
   in `DefaultTimestampMixin`.
-- The DDL layer targets `CreateTableStatement` / `DropTableStatement` with
-  dialect-carrying nodes; `pk` / `not_null` / `default` / `composite_pk` take
-  the dialect first, and `unique` / `create_table` are public exports of
-  `rhosocial.user.schema`.
+- The DDL layer targets `base.derivation`: models declare field facts,
+  `schema.create_statements()` turns them into `CREATE` / `DROP` statements,
+  and `rhosocial.user.migrations` adds versions, dependencies and a group
+  transaction.
 - Backend FQNs are PEP 420 packages: classes come from `<fqn>.backend`, the
   connection config from `<fqn>.config`.
 - Columns that take part in a primary key, `UNIQUE` constraint or index are

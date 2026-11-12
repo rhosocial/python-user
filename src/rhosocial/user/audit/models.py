@@ -10,36 +10,49 @@ import json
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Optional
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.base import (
+    IdentityAttribute,
+    UseColumnAttributes,
+    UseSqlType,
+)
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression import ColumnDefinition
 from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, TimestampType,
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._ddl import create_table, register_table, pk, not_null
+from .._sources import register_source
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+@register_source("audit")
 class AuditLog(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     """Immutable audit row for one entity change."""
     @classmethod
     def table_name(cls):
         return "audit_log"
 
-    id: Optional[int] = None
-    entity_type: str                     # e.g. 'user' | 'credential'
-    entity_id: str                       # stringified PK of the entity
-    action: str                          # e.g. 'created' | 'updated' |
-                                         # 'deleted' | 'password.rotated'
-    before_json: Optional[str] = None
-    after_json: Optional[str] = None
-    actor_user_id: Optional[int] = None  # who performed the change
-    occurred_at: datetime
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    entity_type: Annotated[str, UseSqlType(TextType())]  # 'user' | 'credential'
+    entity_id: Annotated[str, UseSqlType(TextType())]  # stringified PK
+    action: Annotated[str, UseSqlType(TextType())]  # 'created' | 'updated' | ...
+    before_json: Annotated[Optional[str], UseSqlType(TextType())] = None
+    after_json: Annotated[Optional[str], UseSqlType(TextType())] = None
+    actor_user_id: Annotated[Optional[int], UseSqlType(IntegerType())] = None
+    occurred_at: Annotated[datetime, UseSqlType(TimestampType())]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -69,14 +82,18 @@ class AsyncAuditLog(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "audit_log"
 
-    id: Optional[int] = None
-    entity_type: str
-    entity_id: str
-    action: str
-    before_json: Optional[str] = None
-    after_json: Optional[str] = None
-    actor_user_id: Optional[int] = None
-    occurred_at: datetime
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
+    entity_type: Annotated[str, UseSqlType(TextType())]
+    entity_id: Annotated[str, UseSqlType(TextType())]
+    action: Annotated[str, UseSqlType(TextType())]
+    before_json: Annotated[Optional[str], UseSqlType(TextType())] = None
+    after_json: Annotated[Optional[str], UseSqlType(TextType())] = None
+    actor_user_id: Annotated[Optional[int], UseSqlType(IntegerType())] = None
+    occurred_at: Annotated[datetime, UseSqlType(TimestampType())]
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -97,24 +114,3 @@ class AsyncAuditLog(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
                   actor_user_id=actor_user_id, occurred_at=_now())
         await row.save()
         return row
-
-
-@register_table("audit_log", "audit")
-def create_audit_log_table(dialect, table_name: str = "audit_log"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "id", IntegerType(dialect),
-                         constraints=pk(dialect)),
-        ColumnDefinition(dialect, "entity_type", TextType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "entity_id", TextType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "action", TextType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "before_json", TextType(dialect)),
-        ColumnDefinition(dialect, "after_json", TextType(dialect)),
-        ColumnDefinition(dialect, "actor_user_id", IntegerType(dialect)),
-        ColumnDefinition(dialect, "occurred_at", TimestampType(dialect),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ])

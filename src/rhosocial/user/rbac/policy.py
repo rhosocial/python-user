@@ -27,7 +27,7 @@ lines, enabling interop with the Casbin ecosystem::
 from typing import Any, Dict
 
 from ..identity.models import User
-from .._ddl import TABLE_BUILDERS
+from .._sources import SOURCES
 from .models import Role, Permission, UserRole, RolePermission
 
 
@@ -38,7 +38,7 @@ def _bind(backend, models) -> None:
 
 def _usernames() -> Dict[int, str]:
     """User id -> username when the example profile table is registered."""
-    if "user_infos" not in TABLE_BUILDERS:
+    if "user_infos" not in SOURCES:
         return {}
     from ..identity.profile import UserInfo
     return {i.user_id: i.username for i in UserInfo.query().all()}
@@ -78,7 +78,7 @@ def export_policy(backend) -> Dict[str, Any]:
         ],
     }
 
-    if "groups" in TABLE_BUILDERS:
+    if "groups" in SOURCES:
         from .groups import Group, UserGroup, GroupRole
         _bind(backend, [Group, UserGroup, GroupRole])
         groups = Group.query().all()
@@ -98,7 +98,7 @@ def export_policy(backend) -> Dict[str, Any]:
             for gr in GroupRole.query().all()
         ]
 
-    if "relation_tuples" in TABLE_BUILDERS:
+    if "relation_tuples" in SOURCES:
         from .rebac import RelationTuple
         _bind(backend, [RelationTuple])
         policy["relation_tuples"] = [
@@ -168,7 +168,7 @@ def import_policy(
                 counts["role_permissions"] += 1
 
     user_map: Dict[str, int] = {}
-    if "user_infos" in TABLE_BUILDERS:
+    if "user_infos" in SOURCES:
         from ..identity.profile import UserInfo
         UserInfo.__backend__ = backend
         user_map = {i.username: i.user_id for i in UserInfo.query().all()}
@@ -176,7 +176,7 @@ def import_policy(
     for assign in policy.get("user_roles", []):
         username = assign["user"]
         if username not in user_map:
-            if not create_missing_users or "user_infos" not in TABLE_BUILDERS:
+            if not create_missing_users or "user_infos" not in SOURCES:
                 continue
             from ..identity.profile import create_user
             user = create_user(username, f"{username}@imported.local")
@@ -192,7 +192,7 @@ def import_policy(
                 UserRole(user_id=uid, role_id=rid).save()
                 counts["user_roles"] += 1
 
-    if "groups" in TABLE_BUILDERS:
+    if "groups" in SOURCES:
         from .groups import Group, UserGroup, GroupRole
         _bind(backend, [Group, UserGroup, GroupRole])
         group_map = {g.name: g.id for g in Group.query().all()}
@@ -224,7 +224,7 @@ def import_policy(
                     UserGroup(user_id=uid, group_id=gid).save()
                     counts["user_groups"] += 1
 
-    if "relation_tuples" in TABLE_BUILDERS:
+    if "relation_tuples" in SOURCES:
         from .rebac import RelationTuple
         RelationTuple.__backend__ = backend
         for tup in policy.get("relation_tuples", []):

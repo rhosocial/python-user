@@ -68,9 +68,11 @@ class TestPolicyExportImport:
         self._seed(sync_db)
         policy = export_policy(sync_db)
 
-        from rhosocial.user.schema import drop_all, create_all
-        drop_all(sync_db)
-        create_all(sync_db)
+        from rhosocial.user.migrations import run_migrations
+        from rhosocial.activerecord.backend.migration import MigrationDirection
+
+        run_migrations(sync_db, MigrationDirection.DOWN)
+        run_migrations(sync_db)
 
         counts = import_policy(sync_db, policy, create_missing_users=True)
         assert counts["roles"] == 1

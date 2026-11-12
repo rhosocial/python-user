@@ -8,24 +8,38 @@ display name and status live in the optional example profile
 
 from typing import ClassVar, Optional
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.base import (
+    IdentityAttribute,
+    UseColumnAttributes,
+    UseSqlType,
+)
 from rhosocial.activerecord.base.field_proxy import FieldProxy
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
-from rhosocial.activerecord.backend.expression import ColumnDefinition
 from rhosocial.activerecord.backend.expression.types import (
-    IntegerType, TimestampType,
+    IntegerType,
 )
 
-from .._ddl import create_table, register_table, pk
+from .._sources import register_source
 
 
+@register_source("identity")
 class User(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     """A person. Carries nothing but identity and timestamps."""
     @classmethod
     def table_name(cls):
         return "users"
 
-    id: Optional[int] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -36,18 +50,13 @@ class AsyncUser(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "users"
 
-    id: Optional[int] = None
+    id: Annotated[
+        Optional[int],
+        UseSqlType(IntegerType()),
+        UseColumnAttributes(IdentityAttribute()),
+    ] = None
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
 
 # --- DDL ----------------------------------------------------------------------
-
-@register_table("users", "identity")
-def create_users_table(dialect, table_name: str = "users"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "id", IntegerType(dialect),
-                         constraints=pk(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ])

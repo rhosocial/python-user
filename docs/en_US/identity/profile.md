@@ -64,42 +64,49 @@ alice = create_user("alice", "alice@acme.io",
 find_by_username("alice", model=AppUserInfo)
 ```
 
-## Replace its DDL
+## Replace its table
 
-Build the table through the same registry and skip the bundled one:
+Declare the columns on your model and pass it as a source; `base.derivation`
+builds the table from those declarations, so no builder function is needed:
 
 ```python
-from rhosocial.activerecord.backend.expression import ColumnDefinition
+from typing import Annotated, Optional
+
+from rhosocial.activerecord.base import UseConstraint, UseSqlType
+from rhosocial.activerecord.backend.expression import ColumnUniqueConstraint
 from rhosocial.activerecord.backend.expression.types import (
-    IntegerType, TextType, TimestampType, VarCharType,
+    IntegerType, TextType, VarCharType,
 )
-from rhosocial.user._ddl import create_table, pk, not_null, unique
+from rhosocial.user.identity.models import User
+from rhosocial.user.identity.profile import UserInfo
 
 
-def build_app_user_infos(dialect, table_name="app_user_infos"):
-    return create_table(dialect, table_name, [
-        ColumnDefinition(dialect, "user_id", IntegerType(dialect),
-                         constraints=pk(dialect, auto_increment=False)),
-        # unique columns must be bounded VARCHAR, never TEXT
-        ColumnDefinition(dialect, "username", VarCharType(dialect, 128),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "email", VarCharType(dialect, 255),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "phone", VarCharType(dialect, 64),
-                         constraints=[not_null(dialect)]),
-        ColumnDefinition(dialect, "display_name", TextType(dialect)),
-        ColumnDefinition(dialect, "created_at", TimestampType(dialect)),
-        ColumnDefinition(dialect, "updated_at", TimestampType(dialect)),
-    ], table_constraints=[
-        unique(dialect, "username"),
-        unique(dialect, "email"),
-    ])
+class AppUserInfo(UserInfo):
+    @classmethod
+    def table_name(cls):
+        return "app_user_infos"
+
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    # unique columns must be bounded VARCHAR, never TEXT
+    username: Annotated[
+        str,
+        UseSqlType(VarCharType(length=128)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    email: Annotated[
+        str,
+        UseSqlType(VarCharType(length=255)),
+        UseConstraint(ColumnUniqueConstraint),
+    ]
+    phone: Annotated[str, UseSqlType(VarCharType(length=64))]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
 
 
-create_all(backend,
-           skip=["user_infos"],
-           extra_builders={"app_user_infos": build_app_user_infos})
+create_all(backend, sources=[User, AppUserInfo])
 ```
+
+`sources` is the exact model set; `UserInfo` is not included, so its table is
+not built.
 
 ## Why two tables
 

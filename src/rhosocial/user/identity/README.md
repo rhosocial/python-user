@@ -91,4 +91,5 @@ user.info()          # -> UserInfo
 | `rhosocial.user.identity.password` | `password_auths` |
 | `rhosocial.user.identity.federation` | `external_identities` |
 
-`create_all(backend)` builds exactly the registered set.
+`create_all(backend)` builds exactly the registered set. `run_migrations(backend)`
+targets the library's full schema and imports the optional modules itself.
