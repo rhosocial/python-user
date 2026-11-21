@@ -8,7 +8,7 @@
 - **发行名**: `rhosocial-user`（PyPI），仓库名 `python-user`
 - **版本**: 仅定义于 `pyproject.toml`
 - **Python**: >= 3.8
-- **上游依赖**: `rhosocial-activerecord>=1.0.0.dev30`
+- **上游依赖**: `rhosocial-activerecord` git 分支 `release/v1.0.0.dev30`（见 `pyproject.toml`）
 - **支持后端**: SQLite / PostgreSQL / MySQL / MariaDB；Firebird 尽力而为；
   Oracle、SQL Server 与 ClickHouse/BigQuery/Snowflake 明确不支持
 

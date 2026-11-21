@@ -27,9 +27,14 @@ rhosocial-activerecord.
 
 ### Notes
 
-- Requires `rhosocial-activerecord >= 1.0.0.dev30`. Models declare table
-  facts by overriding accessors (`table_name()`, `primary_key()`, …) and mix
-  in `DefaultTimestampMixin`.
+- Requires `rhosocial-activerecord` from the `release/v1.0.0.dev30` branch
+  (git-pinned in `pyproject.toml`). Models declare table facts by overriding
+  accessors (`table_name()`, `primary_key()`, …) and mix in
+  `DefaultTimestampMixin`; the integer PK comes from `IntegerPKMixin`, so
+  models do not redeclare `id`.
+- Backend packages are available as extras (`postgres`, `mysql`, `mariadb`,
+  `firebird`, `sqlserver`, `oracle`, or `all-backends`), pinned to their
+  respective release branches.
 - The DDL layer targets `base.derivation`: models declare field facts,
   `schema.create_statements()` turns them into `CREATE` / `DROP` statements,
   and `rhosocial.user.migrations` adds versions, dependencies and a group

@@ -25,6 +25,62 @@ src/rhosocial/user/
 └── schema.py          公共聚合入口
 ```
 
+## 模型关系
+
+表按注册它们的域分组。实线是库提供辅助方法的导航关系；虚线是由应用解析的
+逻辑关联（ReBAC 主体、审计操作者）。**任何一条边都不是数据库外键**——schema
+不声明外键，删除顺序与跨表不变量都由事务保证（见
+[事务边界](#事务边界)）。
+
+```mermaid
+flowchart LR
+    subgraph ID_CORE["identity · 核心"]
+        users["users<br/>id, created_at, updated_at"]
+    end
+
+    subgraph ID_OPT["identity · 可选"]
+        user_infos["user_infos<br/>user_id PK/UK"]
+        password_auths["password_auths<br/>user_id"]
+        external_identities["external_identities<br/>user_id, (provider, subject) UK"]
+    end
+
+    subgraph RBAC_CORE["rbac · 核心"]
+        roles["roles<br/>name UK"]
+        permissions["permissions<br/>name UK"]
+        user_roles["user_roles<br/>(user_id, role_id) PK"]
+        role_permissions["role_permissions<br/>(role_id, permission_id) PK"]
+    end
+
+    subgraph RBAC_OPT["rbac · 可选"]
+        groups["groups<br/>name UK, parent_id → self"]
+        user_groups["user_groups<br/>(user_id, group_id) PK"]
+        group_roles["group_roles<br/>(group_id, role_id) PK"]
+        relation_tuples["relation_tuples<br/>5 列复合 PK"]
+        permission_audits["permission_audits<br/>user_id（可空）"]
+    end
+
+    subgraph AUDIT_OPT["audit · 可选"]
+        audit_log["audit_log<br/>entity_type + entity_id, actor_user_id"]
+    end
+
+    users -->|"user_id · 1:1"| user_infos
+    users -->|"user_id · 1:N"| password_auths
+    users -->|"user_id · 1:N"| external_identities
+    users -->|"user_id"| user_roles
+    user_roles -->|"role_id"| roles
+    roles -->|"role_id"| role_permissions
+    role_permissions -->|"permission_id"| permissions
+    users -->|"user_id"| user_groups
+    user_groups -->|"group_id"| groups
+    groups -->|"group_id"| group_roles
+    group_roles -->|"role_id"| roles
+    users -.->|"subject_type + subject_id"| relation_tuples
+    users -.->|"user_id"| permission_audits
+    users -.->|"actor_user_id"| audit_log
+```
+
+可选表只有在导入对应模块后才出现，见[模型注册](#模型注册)。
+
 ## 模型注册
 
 每个模型模块在 import 时注册同步模型；不另设 schema 模块，也没有 per-model

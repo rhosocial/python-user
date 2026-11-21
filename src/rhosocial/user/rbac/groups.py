@@ -19,8 +19,6 @@ except ImportError:  # Python 3.8
 
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base import (
-    IdentityAttribute,
-    UseColumnAttributes,
     UseConstraint,
     UseSqlType,
 )
@@ -52,11 +50,6 @@ class Group(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "groups"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     name: Annotated[
         str,
         UseSqlType(VarCharType(length=128)),
@@ -80,11 +73,6 @@ class AsyncGroup(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "groups"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     name: Annotated[
         str,
         UseSqlType(VarCharType(length=128)),

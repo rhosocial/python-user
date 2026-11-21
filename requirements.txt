@@ -1,2 +1,2 @@
 pydantic>=2.10.6
-rhosocial-activerecord>=1.0.0.dev30
+git+https://github.com/rhosocial/python-activerecord.git@release/v1.0.0.dev30

@@ -24,8 +24,6 @@ except ImportError:  # Python 3.8
 
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base import (
-    IdentityAttribute,
-    UseColumnAttributes,
     UseConstraint,
     UseSqlType,
 )
@@ -62,11 +60,6 @@ class Role(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "roles"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     name: Annotated[
         str,
         UseSqlType(VarCharType(length=128)),
@@ -89,11 +82,6 @@ class AsyncRole(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "roles"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     name: Annotated[
         str,
         UseSqlType(VarCharType(length=128)),
@@ -122,11 +110,6 @@ class Permission(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "permissions"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     name: Annotated[
         str,
         UseSqlType(VarCharType(length=128)),
@@ -156,11 +139,6 @@ class AsyncPermission(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "permissions"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     name: Annotated[
         str,
         UseSqlType(VarCharType(length=128)),

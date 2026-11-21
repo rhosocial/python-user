@@ -19,8 +19,6 @@ except ImportError:  # Python 3.8
 
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base import (
-    IdentityAttribute,
-    UseColumnAttributes,
     UseSqlType,
 )
 from rhosocial.activerecord.base.field_proxy import FieldProxy
@@ -39,11 +37,6 @@ class PermissionAudit(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "permission_audits"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     user_id: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     action: Annotated[str, UseSqlType(VarCharType(length=64))]
     resource: Annotated[str, UseSqlType(VarCharType(length=128))]
@@ -60,11 +53,6 @@ class AsyncPermissionAudit(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRec
     def table_name(cls):
         return "permission_audits"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     user_id: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     action: Annotated[str, UseSqlType(VarCharType(length=64))]
     resource: Annotated[str, UseSqlType(VarCharType(length=128))]

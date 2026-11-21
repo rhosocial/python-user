@@ -17,8 +17,6 @@ except ImportError:  # Python 3.8
 
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base import (
-    IdentityAttribute,
-    UseColumnAttributes,
     UseSqlType,
 )
 from rhosocial.activerecord.base.field_proxy import FieldProxy
@@ -41,11 +39,6 @@ class AuditLog(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "audit_log"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     entity_type: Annotated[str, UseSqlType(TextType())]  # 'user' | 'credential'
     entity_id: Annotated[str, UseSqlType(TextType())]  # stringified PK
     action: Annotated[str, UseSqlType(TextType())]  # 'created' | 'updated' | ...
@@ -82,11 +75,6 @@ class AsyncAuditLog(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     def table_name(cls):
         return "audit_log"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     entity_type: Annotated[str, UseSqlType(TextType())]
     entity_id: Annotated[str, UseSqlType(TextType())]
     action: Annotated[str, UseSqlType(TextType())]

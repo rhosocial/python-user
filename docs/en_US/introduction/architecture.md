@@ -25,6 +25,65 @@ src/rhosocial/user/
 └── schema.py          public aggregation entry point
 ```
 
+## Model relationships
+
+Tables are grouped by the domain that registers them. Solid edges are the
+navigation relations the library builds helpers for; dotted edges are logical
+links resolved by the application (ReBAC subjects, audit actors). **No edge is
+a database foreign key** — the schema declares none, so delete order and
+cross-table invariants are enforced in transactions (see
+[Transaction boundaries](#transaction-boundaries)).
+
+```mermaid
+flowchart LR
+    subgraph ID_CORE["identity · core"]
+        users["users<br/>id, created_at, updated_at"]
+    end
+
+    subgraph ID_OPT["identity · optional"]
+        user_infos["user_infos<br/>user_id PK/UK"]
+        password_auths["password_auths<br/>user_id"]
+        external_identities["external_identities<br/>user_id, (provider, subject) UK"]
+    end
+
+    subgraph RBAC_CORE["rbac · core"]
+        roles["roles<br/>name UK"]
+        permissions["permissions<br/>name UK"]
+        user_roles["user_roles<br/>(user_id, role_id) PK"]
+        role_permissions["role_permissions<br/>(role_id, permission_id) PK"]
+    end
+
+    subgraph RBAC_OPT["rbac · optional"]
+        groups["groups<br/>name UK, parent_id → self"]
+        user_groups["user_groups<br/>(user_id, group_id) PK"]
+        group_roles["group_roles<br/>(group_id, role_id) PK"]
+        relation_tuples["relation_tuples<br/>5-column PK"]
+        permission_audits["permission_audits<br/>user_id (nullable)"]
+    end
+
+    subgraph AUDIT_OPT["audit · optional"]
+        audit_log["audit_log<br/>entity_type + entity_id, actor_user_id"]
+    end
+
+    users -->|"user_id · 1:1"| user_infos
+    users -->|"user_id · 1:N"| password_auths
+    users -->|"user_id · 1:N"| external_identities
+    users -->|"user_id"| user_roles
+    user_roles -->|"role_id"| roles
+    roles -->|"role_id"| role_permissions
+    role_permissions -->|"permission_id"| permissions
+    users -->|"user_id"| user_groups
+    user_groups -->|"group_id"| groups
+    groups -->|"group_id"| group_roles
+    group_roles -->|"role_id"| roles
+    users -.->|"subject_type + subject_id"| relation_tuples
+    users -.->|"user_id"| permission_audits
+    users -.->|"actor_user_id"| audit_log
+```
+
+Optional tables appear only when their module is imported; see
+[Source registry](#source-registry).
+
 ## Source registry
 
 Each model module registers its sync model on import; there is no separate

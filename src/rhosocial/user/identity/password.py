@@ -30,8 +30,6 @@ except ImportError:  # Python 3.8
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base.field_proxy import FieldProxy
 from rhosocial.activerecord.base import (
-    IdentityAttribute,
-    UseColumnAttributes,
     UseConstraint,
     UseSqlType,
 )
@@ -88,11 +86,6 @@ class PasswordAuth(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     def table_name(cls):
         return "password_auths"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     user_id: Annotated[int, UseSqlType(IntegerType())]
     secret_hash: Annotated[str, UseSqlType(TextType())]
     is_active: Annotated[
@@ -111,11 +104,6 @@ class AsyncPasswordAuth(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord
     def table_name(cls):
         return "password_auths"
 
-    id: Annotated[
-        Optional[int],
-        UseSqlType(IntegerType()),
-        UseColumnAttributes(IdentityAttribute()),
-    ] = None
     user_id: Annotated[int, UseSqlType(IntegerType())]
     secret_hash: Annotated[str, UseSqlType(TextType())]
     is_active: Annotated[
