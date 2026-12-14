@@ -33,6 +33,10 @@ from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
 from .._sources import register_source
 
+#: Provider name for the Keycloak-issued subject (``sub``). The application
+#: layer performs the OAuth flow; this module only stores the link.
+PROVIDER_KEYCLOAK = "keycloak"
+
 
 # --- models -----------------------------------------------------------------
 

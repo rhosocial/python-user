@@ -9,8 +9,7 @@
 - **版本**: 仅定义于 `pyproject.toml`
 - **Python**: >= 3.8
 - **上游依赖**: `rhosocial-activerecord` git 分支 `release/v1.0.0.dev30`（见 `pyproject.toml`）
-- **支持后端**: SQLite / PostgreSQL / MySQL / MariaDB；Firebird 尽力而为；
-  Oracle、SQL Server 与 ClickHouse/BigQuery/Snowflake 明确不支持
+- **支持后端**: PostgreSQL（唯一受支持后端；多租户将来用 schema 隔离）
 
 ## 命名空间与公共 API
 

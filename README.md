@@ -3,8 +3,8 @@
 Identity and RBAC authorization for
 [rhosocial-activerecord](https://github.com/rhosocial/python-activerecord):
 a `users` table, an optional example profile you can replace, and a
-role/permission decision engine. Sync/async symmetric; SQLite / PostgreSQL /
-MySQL / MariaDB supported (Firebird best-effort).
+role/permission decision engine. Sync/async symmetric; PostgreSQL is the only
+supported backend.
 
 ## Features
 
@@ -31,9 +31,8 @@ MySQL / MariaDB supported (Firebird best-effort).
   entity-change log (`audit_log`) fed by the event bus.
 - **FastAPI integration** (optional) — `require_permission()` dependency.
 - **CLI** — `rar-user` for init / user / role / permission / check / matrix.
-- **Cross-backend** — SQLite, PostgreSQL, MySQL 8.0+, MariaDB 10.6+
-  (Firebird best-effort). Analytical engines (ClickHouse / BigQuery /
-  Snowflake) and Oracle / SQL Server are out of scope.
+- **Backend** — PostgreSQL only. Other engines are out of scope; the ORM's
+  expression layer keeps the code free of hand-written SQL.
 
 ## Quick start
 
