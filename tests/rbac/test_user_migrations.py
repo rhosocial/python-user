@@ -35,6 +35,8 @@ EXPECTED_TABLES = {
     "relation_tuples",
     "permission_audits",
     "audit_log",
+    "deletion_requests",
+    "identity_tombstones",
 }
 
 

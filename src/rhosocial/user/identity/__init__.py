@@ -8,7 +8,10 @@ imported:
 - :mod:`rhosocial.user.identity.profile` — the example ``user_infos`` profile
   (username, email, display name, status) and the create/lookup helpers;
 - :mod:`rhosocial.user.identity.password` — ``password_auths``;
-- :mod:`rhosocial.user.identity.federation` — ``external_identities``.
+- :mod:`rhosocial.user.identity.federation` — ``external_identities``;
+- :mod:`rhosocial.user.identity.deletion` — ``deletion_requests`` and
+  ``identity_tombstones`` (the erasure workflow; a tombstone refuses a later
+  re-link of a deleted external identity).
 
 Names from ``profile`` are available here lazily, so
 ``from rhosocial.user.identity import UserInfo`` also registers the example

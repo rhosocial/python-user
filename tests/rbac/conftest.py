@@ -186,8 +186,15 @@ from rhosocial.activerecord.backend.migration import (  # noqa: E402
 
 from rhosocial.user import audit as _audit  # noqa: E402,F401
 from rhosocial.user.audit import AsyncAuditLog, AuditLog  # noqa: E402
+from rhosocial.user.identity import deletion as _deletion  # noqa: E402,F401
 from rhosocial.user.identity import federation as _fed  # noqa: E402,F401
 from rhosocial.user.identity import password as _pw  # noqa: E402,F401
+from rhosocial.user.identity.deletion import (  # noqa: E402
+    AsyncDeletionRequest,
+    AsyncIdentityTombstone,
+    DeletionRequest,
+    IdentityTombstone,
+)
 from rhosocial.user.identity.federation import (  # noqa: E402
     AsyncExternalIdentity,
     ExternalIdentity,
@@ -241,6 +248,8 @@ SYNC_MODELS: List[Type] = [
     UserInfo,
     PasswordAuth,
     ExternalIdentity,
+    DeletionRequest,
+    IdentityTombstone,
     Role,
     Permission,
     UserRole,
@@ -257,6 +266,8 @@ ASYNC_MODELS: List[Type] = [
     AsyncUserInfo,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
+    AsyncDeletionRequest,
+    AsyncIdentityTombstone,
     AsyncRole,
     AsyncPermission,
     AsyncUserRole,

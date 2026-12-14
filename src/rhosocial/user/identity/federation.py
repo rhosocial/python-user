@@ -8,6 +8,12 @@ maps to at most one local user, enforced by
 
 OAuth token exchange / redirect flows belong to the application layer; this
 module only stores and queries the link.
+
+Linking is refused for an identity that a completed deletion tombstoned
+(:mod:`rhosocial.user.identity.deletion`): a later OAuth callback must not
+silently recreate an account the user asked to have erased. The tombstone check
+only runs when the deletion module was adopted (its table is registered), so
+this module keeps working on its own.
 """
 
 from typing import ClassVar, Optional
@@ -87,6 +93,23 @@ class AsyncExternalIdentity(
     c: ClassVar[FieldProxy] = FieldProxy()
 
 
+def _refuse_tombstoned(provider: str, subject: str) -> None:
+    """Refuse a deleted identity, when the deletion module is adopted."""
+    from .._sources import SOURCES
+    if "identity_tombstones" not in SOURCES:
+        return
+    from .deletion import raise_if_tombstoned
+    raise_if_tombstoned(provider, subject)
+
+
+async def _refuse_tombstoned_async(provider: str, subject: str) -> None:
+    from .._sources import SOURCES
+    if "identity_tombstones" not in SOURCES:
+        return
+    from .deletion import raise_if_tombstoned_async
+    await raise_if_tombstoned_async(provider, subject)
+
+
 def _dup_exists(model, provider: str, subject: str) -> bool:
     rows = (model.query()
             .where(model.c.provider == provider)
@@ -99,6 +122,7 @@ def link_external_identity(user, provider: str, subject: str,
                            display_name: Optional[str] = None,
                            ) -> ExternalIdentity:
     """Link *provider/subject* to *user*. Raises ValueError on duplicates."""
+    _refuse_tombstoned(provider, subject)
     if _dup_exists(ExternalIdentity, provider, subject):
         raise ValueError(
             f"external identity already linked: {provider}/{subject}")
@@ -111,6 +135,7 @@ def link_external_identity(user, provider: str, subject: str,
 async def link_external_identity_async(user, provider: str, subject: str,
                                        display_name: Optional[str] = None,
                                        ) -> AsyncExternalIdentity:
+    await _refuse_tombstoned_async(provider, subject)
     if await _dup_exists_async(AsyncExternalIdentity, provider, subject):
         raise ValueError(
             f"external identity already linked: {provider}/{subject}")
