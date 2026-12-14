@@ -11,13 +11,13 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from rhosocial.activerecord.backend.options import ExecutionOptions
 from rhosocial.activerecord.backend.schema import StatementType
-from rhosocial.activerecord.base.derivation import (
-    build_comment_statements,
-    build_create_index_statements,
-    build_create_table_statement,
-    build_drop_table_statement,
-)
 
+from ._ddl import (
+    comment_statements,
+    create_index_statements,
+    create_table_statement,
+    drop_table_statement,
+)
 from ._sources import (
     SOURCES,
     all_sources,
@@ -36,7 +36,7 @@ def _inline_indexes(backend) -> bool:
 
 
 def _inline_comments(backend) -> bool:
-    return backend.dialect.supports_table_comment()
+    return backend.dialect.supports_column_comment()
 
 
 def _if_exists(backend) -> bool:
@@ -45,21 +45,27 @@ def _if_exists(backend) -> bool:
 
 def _create_model_statements(backend, model):
     """Every statement that creates *model*'s table and extras."""
+    dialect = backend.dialect
     inline_indexes = _inline_indexes(backend)
     inline_comments = _inline_comments(backend)
     statements = [
-        build_create_table_statement(
+        create_table_statement(
             model,
-            backend.dialect,
+            dialect,
             include_indexes=inline_indexes,
             include_comments=inline_comments,
         )
     ]
     if not inline_indexes:
-        statements.extend(build_create_index_statements(model, backend.dialect))
+        statements.extend(create_index_statements(model, dialect))
     if not inline_comments:
-        statements.extend(build_comment_statements(model, backend.dialect))
+        statements.extend(comment_statements(model, dialect))
     return statements
+
+
+def _drop_model_statements(backend, model):
+    """Every statement that removes *model*'s table."""
+    return [drop_table_statement(model, backend.dialect, if_exists=_if_exists(backend))]
 
 
 def create_statements(backend, *, sources=None):
@@ -78,11 +84,10 @@ def create_statements(backend, *, sources=None):
 def drop_statements(backend, *, sources=None):
     """Return DROP TABLE statements, newest registration first."""
     models = list(sources) if sources is not None else all_sources()
-    if_exists = _if_exists(backend)
-    return [
-        build_drop_table_statement(model, backend.dialect, if_exists=if_exists)
-        for model in reversed(models)
-    ]
+    statements = []
+    for model in reversed(models):
+        statements.extend(_drop_model_statements(backend, model))
+    return statements
 
 
 def create_all(
@@ -125,17 +130,14 @@ def drop_all(
     """Drop every registered table, newest registration first."""
     models = list(sources) if sources is not None else all_sources()
     options = _execution_options()
-    if_exists = _if_exists(backend)
     for model in reversed(models):
-        statement = build_drop_table_statement(
-            model, backend.dialect, if_exists=if_exists
-        )
-        try:
-            sql, params = statement.to_sql()
-            backend.execute(sql, params, options=options)
-        except Exception:
-            if not ignore_missing:
-                raise
+        for statement in _drop_model_statements(backend, model):
+            try:
+                sql, params = statement.to_sql()
+                backend.execute(sql, params, options=options)
+            except Exception:
+                if not ignore_missing:
+                    raise
 
 
 async def create_all_async(
@@ -172,17 +174,14 @@ async def drop_all_async(
     """Asynchronous counterpart of :func:`drop_all`."""
     models = list(sources) if sources is not None else all_sources()
     options = _execution_options()
-    if_exists = _if_exists(backend)
     for model in reversed(models):
-        statement = build_drop_table_statement(
-            model, backend.dialect, if_exists=if_exists
-        )
-        try:
-            sql, params = statement.to_sql()
-            await backend.execute(sql, params, options=options)
-        except Exception:
-            if not ignore_missing:
-                raise
+        for statement in _drop_model_statements(backend, model):
+            try:
+                sql, params = statement.to_sql()
+                await backend.execute(sql, params, options=options)
+            except Exception:
+                if not ignore_missing:
+                    raise
 
 
 def registered_domains() -> Dict[str, List[str]]:

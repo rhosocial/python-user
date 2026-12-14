@@ -47,7 +47,8 @@ src/rhosocial/user/
 ├── events.py          # 叶子事件总线（audit/SIEM/webhook 同源分流）
 ├── links.py           # 可选关系工厂（跨模块关联的官方姿势）
 ├── _sources.py        # 模型注册表（schema 聚合的输入）
-├── schema.py          # 语句构造与批量执行（create_all / create_statements）
+├── _ddl.py            # 声明 → 后端 DDL 表达式（CREATE/DROP/INDEX/COMMENT）
+├── schema.py          # 语句聚合与批量执行（create_all / create_statements）
 └── migrations.py      # @migration 函数：版本、依赖、组事务
 ```
 
@@ -71,9 +72,9 @@ src/rhosocial/user/
    - 可选模块（profile / password / federation / groups / rebac / audits / audit）
      只在被 import 时注册模型
 10. **模块注册制 schema**：模块被 import 时向 `_sources.SOURCES` 注册同步模型；
-    `schema.create_statements` 只把已注册模型经 `base.derivation` 变成语句
+    `schema.create_statements` 只把已注册模型经 `_ddl` 变成语句
 11. **模型只给声明，不给 SQL**：字段级事实用注记（`UseSqlType` / `UseConstraint` /
-    `UseIndex` / `UseComment`）写在模型旁；`base.derivation` 负责语句构造，
+    `UseIndex` / `UseComment`）写在模型旁；`_ddl.py` 负责语句构造，
     `migrations.py` 负责版本、依赖与组事务，`schema.py` 负责聚合与执行
 12. **示例可替换**：`user_infos` 是可选示例模块，应用可用自己的 1:1 模型替代；
     helper 支持 `model=` 参数，不写死
