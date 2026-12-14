@@ -48,6 +48,15 @@ dev = [
     "mypy>=1.0.0,<1.14.0",
     "black>=23.0.0",
 ]
+# The default application (rhosocial.user_app): agentplane shells + REST/CLI.
+# Sibling rhosocial packages are installed from local paths in dev, so the
+# bare name is declared here as the org convention does.
+app = [
+    "rhosocial-agentplane",
+    "fastapi",
+    "jinja2",
+    "uvicorn",
+]
 
 # 可选后端驱动：直接引用各后端仓库的最新 release 分支。
 mysql = [
