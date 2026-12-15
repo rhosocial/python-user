@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title }}{% endblock %} · rhosocial user</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="/">rhosocial <span>user</span></a>
+      {% if actor %}
+      <nav class="nav" aria-label="Main">
+        <a class="nav__link{% if section == 'home' %} is-active{% endif %}" href="/">Overview</a>
+        <a class="nav__link{% if section == 'users' %} is-active{% endif %}" href="/admin/users">Users</a>
+        <a class="nav__link{% if section == 'groups' %} is-active{% endif %}" href="/admin/groups">Groups</a>
+        <a class="nav__link{% if section == 'roles' %} is-active{% endif %}" href="/admin/roles">Roles</a>
+        <a class="nav__link{% if section == 'audits' %} is-active{% endif %}" href="/admin/audits">Audits</a>
+      </nav>
+      <div class="account">
+        <span class="account__id" title="Local user id">
+          {{ account.email if account and account.email else 'user ' ~ actor.id }}
+        </span>
+        <a class="button button--ghost button--small" href="/auth/logout">Sign out</a>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+  <main id="main" class="container">
+    <div class="page-head">
+      <div>
+        <h1>{{ title }}</h1>
+        {% block subtitle %}{% endblock %}
+      </div>
+      {% block actions %}{% endblock %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

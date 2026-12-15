@@ -1,0 +1,22 @@
+{% macro csrf_input(field, token) -%}
+<input type="hidden" name="{{ field }}" value="{{ token }}">
+{%- endmacro %}
+
+{% macro status_badge(value) -%}
+{%- set state = (value or '')|string|lower -%}
+<span class="badge{% if state == 'active' %} badge--ok{% elif state == 'disabled' %} badge--danger{% else %} badge--muted{% endif %}">{{ value or '—' }}</span>
+{%- endmacro %}
+
+{% macro decision_badge(allowed) -%}
+<span class="badge{% if allowed %} badge--ok{% else %} badge--danger{% endif %}">{{ 'allow' if allowed else 'deny' }}</span>
+{%- endmacro %}
+
+{% macro chip_list(items, attribute='name') -%}
+{%- if items -%}
+  {%- for item in items -%}
+    <span class="badge badge--muted">{{ item[attribute] }}</span>
+  {%- endfor -%}
+{%- else -%}
+  <span class="muted">—</span>
+{%- endif -%}
+{%- endmacro %}

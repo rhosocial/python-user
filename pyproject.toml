@@ -78,6 +78,9 @@ Repository = "https://github.com/rhosocial/python-user.git"
 where = ["src"]
 namespaces = true
 
+[tool.setuptools.package-data]
+"rhosocial.user_app" = ["templates/*.html", "static/*"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]

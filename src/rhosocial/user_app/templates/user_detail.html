@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input, status_badge %}
+
+{% block subtitle %}
+<p class="page-subtitle">
+  <a href="/admin/users">← All users</a>
+  <span class="muted"> · local id {{ data.id }}</span>
+</p>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid--two">
+  <div class="stack">
+    {% if can_write %}
+    <section class="card">
+      <h2>Profile</h2>
+      <form method="post" action="/admin/users/{{ data.id }}/profile" class="form-grid">
+        {{ csrf_input(csrf_field, token) }}
+        <label class="field">
+          <span>Username</span>
+          <input name="username" value="{{ data.username or '' }}" required>
+        </label>
+        <label class="field">
+          <span>E-mail</span>
+          <input name="email" type="email" value="{{ data.email or '' }}">
+        </label>
+        <label class="field">
+          <span>Display name</span>
+          <input name="display_name" value="{{ data.display_name or '' }}">
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="status">
+            <option value="active"{% if data.status == 'active' %} selected{% endif %}>active</option>
+            <option value="disabled"{% if data.status == 'disabled' %} selected{% endif %}>disabled</option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button class="button" type="submit">Save profile</button>
+        </div>
+      </form>
+    </section>
+    {% else %}
+    <section class="card">
+      <h2>Profile</h2>
+      <dl class="facts">
+        <div><dt>Username</dt><dd>{{ data.username or '—' }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ data.email or '—' }}</dd></div>
+        <div><dt>Display name</dt><dd>{{ data.display_name or '—' }}</dd></div>
+        <div><dt>Status</dt><dd>{{ status_badge(data.status) }}</dd></div>
+      </dl>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Roles</h2>
+      {% if roles %}
+      <ul class="plain-list">
+        {% for role in roles %}
+        <li><strong>{{ role.name }}</strong> <span class="muted mono">id={{ role.id }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No roles assigned.</p>
+      {% endif %}
+
+      {% if can_assign_roles %}
+      <h3>Assign a role</h3>
+      <form method="post" action="/admin/users/{{ data.id }}/roles" class="toolbar">
+        {{ csrf_input(csrf_field, token) }}
+        <select name="role_id" aria-label="Role">
+          {% for role in assignable %}
+          <option value="{{ role.id }}">{{ role.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="button" type="submit">Assign</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Groups</h2>
+      {% if groups %}
+      <ul class="plain-list">
+        {% for group in groups %}
+        <li><a href="/admin/groups/{{ group.id }}">{{ group.name }}</a> <span class="muted mono">id={{ group.id }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No group memberships.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>External identities</h2>
+      {% if identities %}
+      <ul class="plain-list">
+        {% for identity in identities %}
+        <li><span class="mono">{{ identity.provider }}</span> / {{ identity.subject }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No external identity linked.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block subtitle %}
+<p class="page-subtitle">Signed in through Keycloak. Roles are read from the local graph on every request.</p>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid--two">
+  <section class="card">
+    <h2>Account</h2>
+    <dl class="facts">
+      <div><dt>Subject</dt><dd class="mono">{{ account.sub if account else '—' }}</dd></div>
+      <div><dt>E-mail</dt><dd>{{ account.email if account and account.email else '—' }}</dd></div>
+      <div><dt>Name</dt><dd>{{ account.name if account and account.name else '—' }}</dd></div>
+      <div><dt>Session expires</dt><dd>{{ expires_at or '—' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Management</h2>
+    <p class="muted">User, group, role and audit pages are guarded by the local RBAC graph.</p>
+    <div class="link-grid">
+      <a class="link-tile" href="/admin/users"><strong>Users</strong><span>Profiles, status and role assignments</span></a>
+      <a class="link-tile" href="/admin/groups"><strong>Groups</strong><span>Memberships and inherited roles</span></a>
+      <a class="link-tile" href="/admin/roles"><strong>Roles</strong><span>Permissions bundled per role</span></a>
+      <a class="link-tile" href="/admin/audits"><strong>Audits</strong><span>Allow and deny decisions</span></a>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -190,6 +190,10 @@ CLI 输出去向与返回码：
 - `web.py`：Keycloak authorization code + PKCE、签名会话 cookie、首登 JIT（本地用户 +
   `external_identities`）；REST 壳挂同一个 ASGI app；`/admin/*` 的
   用户/组/角色/审计页由 `AsyncPermissionChecker` 守护，角色授予是 CSRF 保护的 POST。
+  页面用 Jinja2 渲染，模板与静态资源随包分发。
+- `templates/` + `static/`：一份共享基础模板、设计 token 样式表（含暗色模式）与
+  本地 vendored HTMX 2.0.4。页面在没有 JS 时仍可用；HTMX 只做用户列表搜索的
+  渐进增强（`/admin/users?q=` 在 `HX-Request` 下返回表格片段）。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
 - `serve.py`：`USER_*` 环境变量 → `Settings`。
 

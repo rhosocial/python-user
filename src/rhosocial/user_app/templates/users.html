@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block subtitle %}
+<p class="page-subtitle">Accounts created by first login (JIT) or by the CLI.</p>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <form class="toolbar" method="get" action="/admin/users" role="search">
+    <label class="search">
+      <span class="search__label">Search</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="Username or e-mail"
+             autocomplete="off"
+             hx-get="/admin/users" hx-target="#users-table" hx-swap="innerHTML"
+             hx-trigger="input changed delay:300ms, search" hx-push-url="true">
+    </label>
+    <button class="button button--ghost" type="submit">Search</button>
+  </form>
+
+  <div id="users-table">
+    {% include "_users_table.html" %}
+  </div>
+</section>
+{% endblock %}

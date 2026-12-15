@@ -194,3 +194,54 @@ async def test_group_create_member_add_remove_and_profile_edit(db):
     assert data["username"] == "target-renamed"
     assert data["status"] == "disabled"
     assert groups_page.status_code == 200
+
+
+async def test_pages_ship_one_stylesheet_and_a_vendored_htmx(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+        page = client.get("/admin/users")
+        assert page.status_code == 200
+        assert "/static/app.css" in page.text
+        assert "/static/htmx.min.js" in page.text
+
+        css = client.get("/static/app.css")
+        assert css.status_code == 200
+        assert "--accent" in css.text
+
+        htmx = client.get("/static/htmx.min.js")
+        assert htmx.status_code == 200
+        assert "htmx" in htmx.text
+
+
+async def test_user_search_filters_and_renders_a_partial_for_htmx(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    await create_user_async("target-user", "target@example.io")
+    await create_user_async("nobody-user", "nobody@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+
+        full = client.get("/admin/users", params={"q": "target"})
+        assert full.status_code == 200
+        assert "target@example.io" in full.text
+        assert "nobody@example.io" not in full.text
+        assert "<html" in full.text.lower()
+
+        partial = client.get(
+            "/admin/users", params={"q": "target"}, headers={"HX-Request": "true"}
+        )
+        assert partial.status_code == 200
+        assert "target@example.io" in partial.text
+        assert "nobody@example.io" not in partial.text
+        assert "<html" not in partial.text.lower()
+        assert "<nav" not in partial.text.lower()

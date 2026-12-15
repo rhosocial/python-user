@@ -17,15 +17,18 @@ and the login/logout routes so the session contract is testable on its own.
 from __future__ import annotations
 
 import asyncio
-import html
 import os
 import sys
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping, Optional
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from rhosocial.agentplane.security.csrf.base import CsrfConfig, check, cookie_header
 
 from rhosocial.user.identity import federation
@@ -70,6 +73,10 @@ from .settings import Settings
 
 FLOW_COOKIE_SUFFIX = "_flow"
 FLOW_TTL_SECONDS = 600
+
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 #: Injected in tests: ``claims -> local user``.
 UserSync = Callable[[Mapping[str, Any]], Awaitable[Any]]
@@ -157,41 +164,6 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
     return await _refuse_if_disabled(user)
 
 
-def _layout(title: str, body: str, *, user: Any = None) -> str:
-    """One small SSR frame; pages are server-rendered tables and forms."""
-    who = ""
-    if user is not None:
-        who = (
-            "<span class=\"who\">"
-            f"{html.escape(str(getattr(user, 'id', '')))}"
-            "</span> <a href=\"/auth/logout\">Sign out</a>"
-        )
-    return (
-        "<!doctype html><html><head><meta charset=\"utf-8\">"
-        f"<title>{html.escape(title)}</title>"
-        "<style>"
-        "body{font:14px system-ui,sans-serif;margin:2rem;max-width:60rem}"
-        "table{border-collapse:collapse;width:100%;margin:1rem 0}"
-        "th,td{border-bottom:1px solid #ddd;padding:.35rem .5rem;text-align:left}"
-        "nav a{margin-right:.8rem}code{background:#f4f4f4;padding:0 .2rem}"
-        ".who{color:#666;margin-right:.8rem}"
-        "</style></head><body>"
-        "<nav><a href=\"/\">Home</a><a href=\"/admin/users\">Users</a>"
-        "<a href=\"/admin/groups\">Groups</a><a href=\"/admin/roles\">Roles</a>"
-        "<a href=\"/admin/audits\">Audits</a>"
-        f"<span style=\"float:right\">{who}</span></nav>"
-        f"<h1>{html.escape(title)}</h1>{body}</body></html>"
-    )
-
-
-def _table(headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
-    head = "".join(f"<th>{html.escape(name)}</th>" for name in headers)
-    body = "".join(
-        "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows
-    )
-    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
-
-
 def create_web_app(
     settings: Settings,
     *,
@@ -215,6 +187,7 @@ def create_web_app(
                 await oidc.aclose()
 
     app = FastAPI(title="rhosocial-user", lifespan=lifespan)
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     # Probes are useful for a deployment and do not depend on a session.
     application.mount_rest(app)
 
@@ -223,10 +196,17 @@ def create_web_app(
             request.cookies.get(settings.session_cookie, ""), settings.session_secret
         )
 
-    def _error(message: str, status: int = 401) -> HTMLResponse:
-        return HTMLResponse(
-            "<!doctype html><title>rhosocial user</title>"
-            f"<h1>Sign-in failed</h1><p>{html.escape(message)}</p>",
+    def _error(
+        request: Request,
+        message: str,
+        status: int = 401,
+        *,
+        title: str = "Sign-in failed",
+    ) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request=request,
+            name="error.html",
+            context={"title": title, "message": message, "actor": None, "section": ""},
             status_code=status,
         )
 
@@ -241,25 +221,41 @@ def create_web_app(
             federation.PROVIDER_KEYCLOAK, str(payload["sub"])
         )
 
-    def _forbidden(message: str) -> HTMLResponse:
-        return HTMLResponse(
-            _layout("Forbidden", f"<p>{html.escape(message)}</p>"),
-            status_code=403,
-        )
+    def _forbidden(request: Request, message: str) -> HTMLResponse:
+        return _error(request, message, status=403, title="Forbidden")
 
     async def _guard(request: Request, action: str, resource: str):
         user = await _current_user(request)
         if user is None:
             return None, RedirectResponse("/auth/login", status_code=303)
         if not await checker.can(user, action, resource):
-            return None, _forbidden(f"missing permission {resource}:{action}")
+            return None, _forbidden(request, f"missing permission {resource}:{action}")
         return user, None
 
     def _page(
-        title: str, body: str, actor: Any, *, token: Optional[str] = None
+        request: Request,
+        title: str,
+        template: str,
+        actor: Any,
+        *,
+        section: str = "",
+        token: Optional[str] = None,
+        **context: Any,
     ) -> HTMLResponse:
-        headers = {"set-cookie": cookie_header(csrf, token)} if token else {}
-        return HTMLResponse(_layout(title, body, user=actor), headers=headers)
+        context.update(
+            title=title,
+            actor=actor,
+            section=section,
+            account=_session(request),
+        )
+        headers = None
+        if token is not None:
+            context["token"] = token
+            context["csrf_field"] = csrf.form_field
+            headers = {"set-cookie": cookie_header(csrf, token)}
+        return templates.TemplateResponse(
+            request=request, name=template, context=context, headers=headers
+        )
 
     async def _can_manage_group(actor: Any, group_id: int) -> bool:
         if await checker.can(actor, "write", "user.groups"):
@@ -279,13 +275,20 @@ def create_web_app(
             user = await _current_user(request)
         except Exception:  # noqa: BLE001 - a missing local link must not 500 the page
             user = None
-        name = html.escape(str(payload.get("name") or payload.get("sub") or ""))
-        email = html.escape(str(payload.get("email") or ""))
-        body = (
-            f"<p>Signed in as <strong>{name}</strong> ({email}).</p>"
-            "<p><a href=\"/admin/users\">Manage users, groups, roles and audits</a></p>"
+        expires_at = ""
+        exp = payload.get("exp")
+        if isinstance(exp, (int, float)):
+            expires_at = datetime.fromtimestamp(int(exp), tz=timezone.utc).strftime(
+                "%Y-%m-%d %H:%M UTC"
+            )
+        return _page(
+            request,
+            "Overview",
+            "dashboard.html",
+            user,
+            section="home",
+            expires_at=expires_at,
         )
-        return HTMLResponse(_layout("rhosocial user", body, user=user))
 
     @app.get("/me")
     async def me(request: Request) -> Response:
@@ -306,24 +309,34 @@ def create_web_app(
         return RedirectResponse("/admin/users", status_code=303)
 
     @app.get("/admin/users", response_class=HTMLResponse)
-    async def admin_users(request: Request) -> Response:
+    async def admin_users(request: Request, q: str = "") -> Response:
         actor, denied = await _guard(request, "read", "user.users")
         if denied is not None:
             return denied
         rows = await list_users_async(limit=200)
-        body = _table(
-            ("id", "username", "email", "status"),
-            tuple(
-                (
-                    str(row["id"]),
-                    f'<a href="/admin/users/{row["id"]}">{html.escape(str(row["username"]))}</a>',
-                    html.escape(str(row["email"] or "")),
-                    html.escape(str(row["status"] or "")),
-                )
+        if q:
+            needle = q.casefold()
+            rows = [
+                row
                 for row in rows
-            ),
+                if needle in str(row["username"] or "").casefold()
+                or needle in str(row["email"] or "").casefold()
+            ]
+        if request.headers.get("HX-Request") == "true":
+            return templates.TemplateResponse(
+                request=request,
+                name="_users_table.html",
+                context={"rows": rows, "q": q},
+            )
+        return _page(
+            request,
+            "Users",
+            "users.html",
+            actor,
+            section="users",
+            rows=rows,
+            q=q,
         )
-        return HTMLResponse(_layout("Users", body, user=actor))
 
     @app.get("/admin/users/{user_id}", response_class=HTMLResponse)
     async def admin_user(request: Request, user_id: int) -> Response:
@@ -332,65 +345,29 @@ def create_web_app(
             return denied
         data = await get_user_async(user_id)
         if data is None:
-            return HTMLResponse(
-                _layout("Not found", f"<p>user {user_id} not found</p>"),
-                status_code=404,
-            )
+            return _error(request, f"user {user_id} not found", status=404, title="Not found")
         roles = await list_user_roles_async(user_id)
         groups = await list_user_groups_async(user_id)
         identities = await list_user_identities_async(user_id)
         assignable = await list_roles_async(limit=200)
-
-        role_rows = "".join(
-            f"<li>{html.escape(str(role['name']))} (id={role['id']})</li>" for role in roles
-        ) or "<li>(none)</li>"
-        group_rows = "".join(
-            f"<li>{html.escape(str(group['name']))} (id={group['id']})</li>"
-            for group in groups
-        ) or "<li>(none)</li>"
-        identity_rows = "".join(
-            f"<li>{html.escape(str(item['provider']))}/"
-            f"{html.escape(str(item['subject']))}</li>"
-            for item in identities
-        ) or "<li>(none)</li>"
-        options = "".join(
-            f'<option value="{role["id"]}">{html.escape(str(role["name"]))}</option>'
-            for role in assignable
-        )
         token = csrf.issue()
         can_write = await checker.can(actor, "write", "user.users")
-        profile_form = ""
-        if can_write:
-            status = str(data["status"] or "active")
-            active = " selected" if status == "active" else ""
-            disabled = " selected" if status == "disabled" else ""
-            profile_form = (
-                "<h2>Profile</h2>"
-                f"<form method=\"post\" action=\"/admin/users/{user_id}/profile\">"
-                f"<input type=\"hidden\" name=\"{csrf.form_field}\" value=\"{token}\">"
-                "username <input name=\"username\" "
-                f"value=\"{html.escape(str(data['username'] or ''))}\"> "
-                "email <input name=\"email\" "
-                f"value=\"{html.escape(str(data['email'] or ''))}\"> "
-                "display name <input name=\"display_name\" "
-                f"value=\"{html.escape(str(data['display_name'] or ''))}\"> "
-                "status <select name=\"status\">"
-                f"<option value=\"active\"{active}>active</option>"
-                f"<option value=\"disabled\"{disabled}>disabled</option>"
-                "</select> <button type=\"submit\">Save</button></form>"
-            )
-        body = (
-            profile_form
-            + f"<h2>Roles</h2><ul>{role_rows}</ul>"
-            "<h2>Assign a role</h2>"
-            f"<form method=\"post\" action=\"/admin/users/{user_id}/roles\">"
-            f"<input type=\"hidden\" name=\"{csrf.form_field}\" value=\"{token}\">"
-            f"<select name=\"role_id\">{options}</select> "
-            "<button type=\"submit\">Assign</button></form>"
-            f"<h2>Groups</h2><ul>{group_rows}</ul>"
-            f"<h2>External identities</h2><ul>{identity_rows}</ul>"
+        can_assign_roles = await checker.can(actor, "write", "user.roles")
+        return _page(
+            request,
+            f"User {user_id}",
+            "user_detail.html",
+            actor,
+            section="users",
+            token=token,
+            data=data,
+            roles=roles,
+            groups=groups,
+            identities=identities,
+            assignable=assignable,
+            can_write=can_write,
+            can_assign_roles=can_assign_roles,
         )
-        return _page(f"User {user_id}", body, actor, token=token)
 
     @app.post("/admin/users/{user_id}/roles")
     async def admin_assign_role(request: Request, user_id: int) -> Response:
@@ -404,15 +381,15 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden("the CSRF token is missing or mismatched")
+            return _forbidden(request, "the CSRF token is missing or mismatched")
         try:
             role_id = int(form.get("role_id", ""))
         except ValueError:
-            return _forbidden("role_id must be an integer")
+            return _forbidden(request, "role_id must be an integer")
         try:
             await assign_role_async(user_id, role_id)
         except LookupError as exc:
-            return _forbidden(str(exc))
+            return _forbidden(request, str(exc))
         return RedirectResponse(f"/admin/users/{user_id}", status_code=303)
 
     @app.post("/admin/users/{user_id}/profile")
@@ -427,7 +404,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden("the CSRF token is missing or mismatched")
+            return _forbidden(request, "the CSRF token is missing or mismatched")
         try:
             await update_user_profile_async(
                 user_id,
@@ -437,7 +414,7 @@ def create_web_app(
                 status=form.get("status") or None,
             )
         except (LookupError, ValueError) as exc:
-            return _forbidden(str(exc))
+            return _forbidden(request, str(exc))
         return RedirectResponse(f"/admin/users/{user_id}", status_code=303)
 
     @app.get("/admin/groups", response_class=HTMLResponse)
@@ -446,28 +423,18 @@ def create_web_app(
         if denied is not None:
             return denied
         rows = await list_groups_async(limit=200)
-        body = _table(
-            ("id", "name", "parent_id"),
-            tuple(
-                (
-                    str(row["id"]),
-                    f'<a href="/admin/groups/{row["id"]}">{html.escape(str(row["name"]))}</a>',
-                    str(row["parent_id"] if row["parent_id"] is not None else ""),
-                )
-                for row in rows
-            ),
-        )
         token = csrf.issue()
-        if await checker.can(actor, "write", "user.groups"):
-            body += (
-                "<h2>Create a group</h2>"
-                "<form method=\"post\" action=\"/admin/groups\">"
-                f"<input type=\"hidden\" name=\"{csrf.form_field}\" value=\"{token}\">"
-                "name <input name=\"name\"> parent id "
-                "<input name=\"parent_id\" size=\"6\"> "
-                "<button type=\"submit\">Create</button></form>"
-            )
-        return _page("Groups", body, actor, token=token)
+        can_write = await checker.can(actor, "write", "user.groups")
+        return _page(
+            request,
+            "Groups",
+            "groups.html",
+            actor,
+            section="groups",
+            token=token,
+            rows=rows,
+            can_write=can_write,
+        )
 
     @app.post("/admin/groups")
     async def admin_create_group(request: Request) -> Response:
@@ -481,7 +448,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden("the CSRF token is missing or mismatched")
+            return _forbidden(request, "the CSRF token is missing or mismatched")
         parent = form.get("parent_id") or None
         try:
             await create_group_async(
@@ -489,7 +456,7 @@ def create_web_app(
                 int(parent) if parent else None,
             )
         except (LookupError, ValueError) as exc:
-            return _forbidden(str(exc))
+            return _forbidden(request, str(exc))
         return RedirectResponse("/admin/groups", status_code=303)
 
     @app.get("/admin/groups/{group_id}", response_class=HTMLResponse)
@@ -499,50 +466,24 @@ def create_web_app(
             return denied
         members = await list_group_members_async(group_id)
         roles = await list_group_roles_async(group_id)
-        member_rows = _table(
-            ("id", "username", "email"),
-            tuple(
-                (
-                    str(row["id"]),
-                    html.escape(str(row["username"])),
-                    html.escape(str(row["email"] or "")),
-                )
-                for row in members
-            ),
-        )
-        role_rows = "".join(
-            f"<li>{html.escape(str(role['name']))} (id={role['id']})</li>" for role in roles
-        ) or "<li>(none)</li>"
         token = csrf.issue()
         manageable = await _can_manage_group(actor, group_id)
-        manage_block = ""
+        users: list[dict[str, Any]] = []
         if manageable:
             users = await list_users_async(limit=500)
-            options = "".join(
-                f'<option value="{row["id"]}">'
-                f'{html.escape(str(row["username"] or row["id"]))}</option>'
-                for row in users
-            )
-            remove_forms = "".join(
-                f"<form method=\"post\" style=\"display:inline\" "
-                f"action=\"/admin/groups/{group_id}/members/{row['id']}/remove\">"
-                f"<input type=\"hidden\" name=\"{csrf.form_field}\" value=\"{token}\">"
-                "<button type=\"submit\">remove</button></form> "
-                for row in members
-            )
-            manage_block = (
-                "<h2>Add a member</h2>"
-                f"<form method=\"post\" action=\"/admin/groups/{group_id}/members\">"
-                f"<input type=\"hidden\" name=\"{csrf.form_field}\" value=\"{token}\">"
-                f"<select name=\"user_id\">{options}</select> "
-                "<button type=\"submit\">Add</button></form>"
-                f"<p>Remove: {remove_forms or '(no members)'}</p>"
-            )
-        body = (
-            f"<h2>Members</h2>{member_rows}{manage_block}"
-            f"<h2>Roles</h2><ul>{role_rows}</ul>"
+        return _page(
+            request,
+            f"Group {group_id}",
+            "group_detail.html",
+            actor,
+            section="groups",
+            token=token,
+            group_id=group_id,
+            members=members,
+            roles=roles,
+            manageable=manageable,
+            users=users,
         )
-        return _page(f"Group {group_id}", body, actor, token=token)
 
     @app.post("/admin/groups/{group_id}/members")
     async def admin_add_member(request: Request, group_id: int) -> Response:
@@ -550,7 +491,7 @@ def create_web_app(
         if denied is not None:
             return denied
         if not await _can_manage_group(actor, group_id):
-            return _forbidden("missing permission to administer this group")
+            return _forbidden(request, "missing permission to administer this group")
         form = {key: str(value) for key, value in (await request.form()).items()}
         if not check(
             csrf,
@@ -558,12 +499,12 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden("the CSRF token is missing or mismatched")
+            return _forbidden(request, "the CSRF token is missing or mismatched")
         try:
             user_id = int(form.get("user_id", ""))
             await add_group_member_async(user_id, group_id)
         except (LookupError, ValueError) as exc:
-            return _forbidden(str(exc))
+            return _forbidden(request, str(exc))
         return RedirectResponse(f"/admin/groups/{group_id}", status_code=303)
 
     @app.post("/admin/groups/{group_id}/members/{user_id}/remove")
@@ -574,7 +515,7 @@ def create_web_app(
         if denied is not None:
             return denied
         if not await _can_manage_group(actor, group_id):
-            return _forbidden("missing permission to administer this group")
+            return _forbidden(request, "missing permission to administer this group")
         form = {key: str(value) for key, value in (await request.form()).items()}
         if not check(
             csrf,
@@ -582,7 +523,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden("the CSRF token is missing or mismatched")
+            return _forbidden(request, "the CSRF token is missing or mismatched")
         await remove_group_member_async(user_id, group_id)
         return RedirectResponse(f"/admin/groups/{group_id}", status_code=303)
 
@@ -592,17 +533,14 @@ def create_web_app(
         if denied is not None:
             return denied
         roles = await list_roles_async(limit=200)
-        rows = tuple(
-            (
-                str(role["id"]),
-                html.escape(str(role["name"])),
-                html.escape(str(role["description"] or "")),
-                html.escape(", ".join(str(p["name"]) for p in role["permissions"])),
-            )
-            for role in roles
+        return _page(
+            request,
+            "Roles",
+            "roles.html",
+            actor,
+            section="roles",
+            roles=roles,
         )
-        body = _table(("id", "name", "description", "permissions"), rows)
-        return HTMLResponse(_layout("Roles", body, user=actor))
 
     @app.get("/admin/audits", response_class=HTMLResponse)
     async def admin_audits(request: Request) -> Response:
@@ -610,24 +548,19 @@ def create_web_app(
         if denied is not None:
             return denied
         audits = await list_permission_audits_async(limit=200)
-        rows = tuple(
-            (
-                str(item["id"]),
-                str(item["user_id"]),
-                html.escape(str(item["action"])),
-                html.escape(str(item["resource"])),
-                "allow" if item["allowed"] else "deny",
-                html.escape(str(item["reason"] or "")),
-            )
-            for item in audits
+        return _page(
+            request,
+            "Audits",
+            "audits.html",
+            actor,
+            section="audits",
+            audits=audits,
         )
-        body = _table(("id", "user", "action", "resource", "decision", "reason"), rows)
-        return HTMLResponse(_layout("Audits", body, user=actor))
 
     @app.get("/auth/login")
-    async def login() -> Response:
+    async def login(request: Request) -> Response:
         if oidc is None:
-            return _error("OIDC login is not configured", status=503)
+            return _error(request, "OIDC login is not configured", status=503)
         state, nonce, verifier = new_state(), new_nonce(), new_code_verifier()
         url = await oidc.authorization_url(
             state=state, nonce=nonce, code_verifier=verifier
@@ -658,32 +591,32 @@ def create_web_app(
         error: Optional[str] = None,
     ) -> Response:
         if error:
-            return _error(f"the provider refused the login: {error}")
+            return _error(request, f"the provider refused the login: {error}")
         if not code or not state:
-            return _error("the callback is missing code or state", status=400)
+            return _error(request, "the callback is missing code or state", status=400)
         flow = decode_flow(
             request.cookies.get(settings.session_cookie + FLOW_COOKIE_SUFFIX, ""),
             settings.session_secret,
         )
         if flow is None or flow.get("state") != state:
-            return _error("the login state is invalid or expired", status=400)
+            return _error(request, "the login state is invalid or expired", status=400)
         if oidc is None:
-            return _error("OIDC login is not configured", status=503)
+            return _error(request, "OIDC login is not configured", status=503)
         try:
             result = await oidc.exchange(
                 code=code, code_verifier=str(flow["verifier"])
             )
         except OidcError as exc:
-            return _error(str(exc))
+            return _error(request, str(exc))
         if result.claims.get("nonce") != flow.get("nonce"):
-            return _error("the ID token nonce does not match this login")
+            return _error(request, "the ID token nonce does not match this login")
 
         try:
             await ensure_user(result.claims)
         except LoginRefused as exc:
-            return _error(str(exc), status=403)
+            return _error(request, str(exc), status=403)
         except Exception as exc:  # noqa: BLE001 - a failed JIT must not 500
-            return _error(f"could not create the local user: {exc}", status=500)
+            return _error(request, f"could not create the local user: {exc}", status=500)
 
         response = RedirectResponse("/", status_code=303)
         response.delete_cookie(

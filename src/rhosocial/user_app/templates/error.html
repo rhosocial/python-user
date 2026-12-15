@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card card--narrow">
+  <p class="error-text">{{ message }}</p>
+  {% if action_url %}
+  <p><a class="button" href="{{ action_url }}">{{ action_label or 'Continue' }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}
