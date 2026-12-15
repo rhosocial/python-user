@@ -214,7 +214,9 @@ uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 
 ```
 
 关键环境变量：`USER_CONNECTION`、`USER_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI`、
-`USER_SESSION_SECRET/COOKIE/SECURE`、`USER_STATIC_BEARER`（REST/CLI 开发用）。
+`USER_SESSION_SECRET/COOKIE/SECURE`、`USER_STATIC_BEARER`（REST/CLI 开发用）、
+`USER_BOOTSTRAP_ADMIN_SUB` / `USER_BOOTSTRAP_ADMIN_EMAIL`（首次登录授予
+`identity_admin`，留空则不自动授权）。
 本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
 `USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
 本地开发用一个固定主机名（例如 `<local-host>`）：user-app 8081、Keycloak 8082、
