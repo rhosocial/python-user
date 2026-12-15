@@ -188,6 +188,10 @@ places, and the differences are not a reason to widen the contract yet:
   feedback. A success banner is a future addition.
 - **A local copy of the templates and stylesheet.** The tracker does not depend
   on `rhosocial.user_app`; the shared copy is vendored until extraction.
+- **Framework-rendered completion and error pages stay English.** The tracker
+  localises its own view/manage/invalid/forbidden pages; the framework's
+  post-submit page still renders with the default environment until the
+  framework accepts a locale.
 
 ## 12. Adoption checklist
 
