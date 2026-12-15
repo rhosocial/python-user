@@ -46,7 +46,7 @@ class TestGrammar:
             if a.choices:
                 choices.update(a.choices.keys())
         assert {"init", "schema", "user", "role", "permission",
-                "check", "matrix"} <= choices
+                "sample", "check", "matrix"} <= choices
 
     def test_bare_group_requires_subcommand(self):
         with pytest.raises(SystemExit) as e:
@@ -123,3 +123,17 @@ class TestDeploymentFlow:
         out = run(capsys, "init", "--skip-existing", "--no-seed")
         assert "seeded" not in out
         assert "(no roles)" in run(capsys, "role", "list")
+
+    def test_sample_seed_populates_the_demo_organisation(self, cli_db, capsys):
+        run(capsys, "init", "--skip-existing")
+
+        out = run(capsys, "sample", "seed")
+        assert "users=10" in out
+        assert "groups=7" in out
+        assert "relations=2" in out
+
+        users = run(capsys, "user", "list")
+        assert "platform.lead" in users and "alice" in users
+
+        out = run(capsys, "sample", "seed")
+        assert "users=0" in out and "groups=0" in out
