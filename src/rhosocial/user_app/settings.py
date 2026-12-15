@@ -37,6 +37,12 @@ class Settings:
     oidc_redirect_uri: str = ""
     oidc_scopes: Tuple[str, ...] = ("openid", "profile", "email")
 
+    #: Optional first administrator: a Keycloak subject or e-mail that receives
+    #: ``identity_admin`` on first login. Empty means no automatic grant; an
+    #: operator must assign the role explicitly.
+    bootstrap_admin_sub: str = ""
+    bootstrap_admin_email: str = ""
+
     # --- session cookie -----------------------------------------------------
     session_secret: str = ""
     session_cookie: str = "RHOSOCIAL_SESSION"

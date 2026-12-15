@@ -59,6 +59,7 @@ from rhosocial.user.management import (
     update_user_profile_async,
 )
 from rhosocial.user.rbac.checker import AsyncPermissionChecker
+from rhosocial.user.rbac.models import AsyncRole
 
 from .app import build_application
 from .bootstrap import configure_async_models
@@ -153,6 +154,29 @@ async def _refuse_if_disabled(user: Any) -> Any:
     if info is not None and info.status == "disabled":
         raise LoginRefused(f"user {user.id} is disabled")
     return user
+
+
+async def _grant_bootstrap_admin(settings: Settings, user: Any, claims: Mapping[str, Any]) -> None:
+    """Give the configured first administrator the identity_admin role.
+
+    The grant is idempotent and runs after every successful login; an empty
+    configuration changes nothing. This is the deployment's only automatic role
+    assignment -- all other roles are explicit operator actions.
+    """
+    subject = str(claims.get("sub") or "")
+    email = str(claims.get("email") or "")
+    matches = bool(
+        (settings.bootstrap_admin_sub and subject == settings.bootstrap_admin_sub)
+        or (settings.bootstrap_admin_email and email == settings.bootstrap_admin_email)
+    )
+    if not matches or user is None or getattr(user, "id", None) is None:
+        return
+    role = await AsyncRole.find_one(AsyncRole.c.name == "identity_admin")
+    if role is None:
+        logger.warning("bootstrap admin configured, but identity_admin role is missing")
+        return
+    await assign_role_async(user.id, role.id)
+    logger.info("bootstrap admin granted identity_admin to user %s", user.id)
 
 
 async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
@@ -686,7 +710,8 @@ def create_web_app(
             return _error(request, "auth.nonce_mismatch")
 
         try:
-            await ensure_user(result.claims)
+            user = await ensure_user(result.claims)
+            await _grant_bootstrap_admin(settings, user, result.claims)
         except LoginRefused as exc:
             logger.info("login refused: %s", exc)
             return _error(request, "auth.user_disabled")

@@ -93,6 +93,8 @@ def settings_from_environment() -> Settings:
         oidc_client_secret=os.environ.get("USER_OIDC_CLIENT_SECRET", ""),
         oidc_redirect_uri=os.environ.get("USER_OIDC_REDIRECT_URI", "").strip(),
         oidc_scopes=_scopes(),
+        bootstrap_admin_sub=os.environ.get("USER_BOOTSTRAP_ADMIN_SUB", "").strip(),
+        bootstrap_admin_email=os.environ.get("USER_BOOTSTRAP_ADMIN_EMAIL", "").strip(),
         session_secret=os.environ.get("USER_SESSION_SECRET", ""),
         session_cookie=os.environ.get("USER_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
         access_cookie=os.environ.get("USER_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
