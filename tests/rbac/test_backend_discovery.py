@@ -11,7 +11,7 @@ instead of skipping.
 
 import pytest
 
-from rhosocial.user.cli._common import DEFAULT_BACKEND, _discover_backend
+from rhosocial.user_app.cli._common import DEFAULT_BACKEND, _discover_backend
 
 
 def test_default_backend_resolves():

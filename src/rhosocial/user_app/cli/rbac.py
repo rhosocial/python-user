@@ -1,4 +1,4 @@
-# src/rhosocial/user/cli/rbac.py
+# src/rhosocial/user_app/cli/rbac.py
 """RBAC commands: roles, permissions, check, matrix."""
 
 import sys

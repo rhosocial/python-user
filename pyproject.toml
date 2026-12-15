@@ -70,7 +70,7 @@ postgres = [
 ]
 
 [project.scripts]
-rar-user = "rhosocial.user.cli:main"
+rar-user = "rhosocial.user_app.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/rhosocial/python-user"

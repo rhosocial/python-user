@@ -1,4 +1,4 @@
-# src/rhosocial/user/cli/_common.py
+# src/rhosocial/user_app/cli/_common.py
 """Shared CLI plumbing: FQN-based backend/connection resolution.
 
 Resolution precedence:

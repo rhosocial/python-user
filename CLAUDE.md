@@ -144,8 +144,9 @@ Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
 
 ## CLI（rar-user）
 
-两级命令 + FQN 契约（`--backend/--connection` > `USER_BACKEND/`
-`USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
+`rar-user` 是**应用层**命令（源码在 `rhosocial.user_app.cli`，入口名保留）；框架
+`rhosocial.user` 不提供 CLI。两级命令 + FQN 契约（`--backend/--connection` >
+`USER_BACKEND/` `USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
 
 ```
 rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表）

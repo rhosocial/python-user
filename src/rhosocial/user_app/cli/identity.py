@@ -1,4 +1,4 @@
-# src/rhosocial/user/cli/identity.py
+# src/rhosocial/user_app/cli/identity.py
 """User identity commands."""
 
 import sys

@@ -1,4 +1,4 @@
-# src/rhosocial/user/cli/__init__.py
+# src/rhosocial/user_app/cli/__init__.py
 """rar-user — global management CLI (composition root).
 
 Two-level command grammar; every domain module exposes ``register(parser)``
