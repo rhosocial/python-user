@@ -11,8 +11,13 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="topbar__inner">
-      <a class="brand" href="/">rhosocial <span>user</span></a>
+      <a class="brand" href="/" aria-label="rhosocial user, home">
+        {# Replace this provisional mark with <img class="brand__logo" src="/static/logo.svg" alt=""> when the logo is ready. #}
+        <span class="brand__mark" aria-hidden="true">r</span>
+        <span class="brand__name">rhosocial <span>user</span></span>
+      </a>
       {% if actor %}
+      {% set account_label = account.email if account and account.email else 'user ' ~ actor.id %}
       <nav class="nav" aria-label="Main">
         <a class="nav__link{% if section == 'home' %} is-active{% endif %}" href="/">Overview</a>
         <a class="nav__link{% if section == 'users' %} is-active{% endif %}" href="/admin/users">Users</a>
@@ -21,10 +26,21 @@
         <a class="nav__link{% if section == 'audits' %} is-active{% endif %}" href="/admin/audits">Audits</a>
       </nav>
       <div class="account">
-        <span class="account__id" title="Local user id">
-          {{ account.email if account and account.email else 'user ' ~ actor.id }}
-        </span>
-        <a class="button button--ghost button--small" href="/auth/logout">Sign out</a>
+        <details class="menu">
+          <summary class="menu__trigger" aria-label="Account menu">
+            <span class="avatar" aria-hidden="true">{{ account_label[0]|upper }}</span>
+            <span class="menu__label">{{ account_label }}</span>
+            <span class="menu__caret" aria-hidden="true"></span>
+          </summary>
+          <div class="menu__panel">
+            <p class="menu__heading">Signed in as</p>
+            <p class="menu__email">{{ account_label }}</p>
+            <a class="menu__item" href="/">Overview</a>
+            <a class="menu__item" href="/admin/users">Users</a>
+            <hr class="menu__sep">
+            <a class="menu__item" href="/auth/logout">Sign out</a>
+          </div>
+        </details>
       </div>
       {% endif %}
     </div>
@@ -39,5 +55,14 @@
     </div>
     {% block content %}{% endblock %}
   </main>
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>
+        <strong>rhosocial user</strong>
+        <span class="muted">Identity and RBAC for rhosocial-activerecord</span>
+      </p>
+      <p class="muted">Keycloak session · roles resolved on every request</p>
+    </div>
+  </footer>
 </body>
 </html>
