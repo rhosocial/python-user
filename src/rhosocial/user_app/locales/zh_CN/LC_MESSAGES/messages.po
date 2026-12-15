@@ -390,3 +390,63 @@ msgstr "禁止访问"
 msgid "Not found"
 msgstr "未找到"
 
+msgid "OIDC login is not configured."
+msgstr "未配置 OIDC 登录。"
+
+msgid "The identity provider refused the login."
+msgstr "身份提供方拒绝了本次登录。"
+
+msgid "The identity provider could not complete the login."
+msgstr "身份提供方无法完成本次登录。"
+
+msgid "The callback is missing code or state."
+msgstr "回调缺少 code 或 state。"
+
+msgid "The login state is invalid or expired."
+msgstr "登录状态无效或已过期。"
+
+msgid "The ID token does not match this login."
+msgstr "ID 令牌与本次登录不匹配。"
+
+msgid "This account is disabled."
+msgstr "该账户已被禁用。"
+
+msgid "The CSRF token is missing or mismatched."
+msgstr "CSRF 令牌缺失或不匹配。"
+
+#, python-format
+msgid "Missing permission %(resource)s:%(action)s."
+msgstr "缺少权限 %(resource)s:%(action)s。"
+
+msgid "You cannot administer this group."
+msgstr "你无权管理该组。"
+
+msgid "The selected role is not available."
+msgstr "所选角色不可用。"
+
+msgid "The profile change was rejected."
+msgstr "资料修改被拒绝。"
+
+msgid "The group change was rejected."
+msgstr "组修改被拒绝。"
+
+#, python-format
+msgid "User %(user_id)s was not found."
+msgstr "未找到用户 %(user_id)s。"
+
+msgid "Unsupported language."
+msgstr "不支持的语言。"
+
+msgid "This action requires a POST request."
+msgstr "此操作需要 POST 请求。"
+
+#, python-format
+msgid "An internal error occurred. Reference: %(request_id)s."
+msgstr "发生内部错误。参考编号：%(request_id)s。"
+
+msgid "Request rejected"
+msgstr "请求被拒绝"
+
+msgid "Method not allowed"
+msgstr "不允许的方法"
+

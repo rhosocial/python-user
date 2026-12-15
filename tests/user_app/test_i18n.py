@@ -108,3 +108,14 @@ def test_switching_language_sets_the_cookie_and_keeps_relative_redirects() -> No
     assert final_cookie == "en"  # the later switch wins
     assert unsafe.headers["location"] == "/"
     assert unknown.status_code == 400
+
+
+async def test_not_found_is_localized_and_carries_a_code(db):
+    client = await _admin_client()
+    with client:
+        client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
+        page = client.get("/admin/users/999")
+
+    assert page.status_code == 404
+    assert "未找到用户 999。" in page.text
+    assert "user.not_found" in page.text

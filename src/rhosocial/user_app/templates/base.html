@@ -43,7 +43,7 @@
             <p class="menu__heading">{{ gettext("Language") }}</p>
             <div class="menu__lang">
               <a class="menu__item{% if locale == 'en' %} is-active{% endif %}" href="/locale/en?next={{ request.url.path }}">English</a>
-              <a class="menu__item{% if locale == 'zh_CN' %} is-active{% endif %}" href="/locale/zh_CN?next={{ request.url.path }}">简体中文</a>
+              <a class="menu__item{% if locale == 'zh_CN' %} is-active{% endif %}" href="/locale/zh-CN?next={{ request.url.path }}">简体中文</a>
             </div>
             <hr class="menu__sep">
             <form method="post" action="/auth/logout" class="menu__form">

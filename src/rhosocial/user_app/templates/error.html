@@ -3,6 +3,7 @@
 {% block content %}
 <section class="card card--narrow">
   <p class="error-text">{{ message }}</p>
+  {% if error_code %}<p class="muted mono">{{ error_code }}</p>{% endif %}
   {% if action_url %}
   <p><a class="button" href="{{ action_url }}">{{ action_label or 'Continue' }}</a></p>
   {% endif %}

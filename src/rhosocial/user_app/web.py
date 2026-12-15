@@ -17,9 +17,11 @@ and the login/logout routes so the session contract is testable on its own.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sys
 import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -60,9 +62,11 @@ from rhosocial.user.rbac.checker import AsyncPermissionChecker
 
 from .app import build_application
 from .bootstrap import configure_async_models
+from .errors import DEFAULT_ERROR, ERROR_SPECS
 from .i18n import (
     DEFAULT_LOCALE,
     LOCALE_COOKIE,
+    locale_tag,
     normalize_locale,
     resolve_locale,
     translations,
@@ -78,12 +82,15 @@ from .oidc import (
 from .serve import settings_from_environment
 from .session import decode_flow, decode_session, encode_flow, encode_session
 from .settings import Settings
+from .presentation import format_datetime_value
 
 FLOW_COOKIE_SUFFIX = "_flow"
 FLOW_TTL_SECONDS = 600
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+logger = logging.getLogger(__name__)
 
 #: One Jinja environment per locale: the i18n extension keeps the translation
 #: functions in the environment, so sharing one environment across requests
@@ -97,6 +104,9 @@ def _templates_for(locale: str) -> Jinja2Templates:
         template_set = Jinja2Templates(directory=str(TEMPLATES_DIR))
         template_set.env.add_extension("jinja2.ext.i18n")
         template_set.env.install_gettext_translations(translations(locale), newstyle=True)
+        template_set.env.filters["format_datetime"] = (
+            lambda value: format_datetime_value(value, locale=locale)
+        )
         _TEMPLATES[locale] = template_set
     return template_set
 
@@ -245,23 +255,31 @@ def create_web_app(
 
     def _error(
         request: Request,
-        message: str,
-        status: int = 401,
+        code: str,
         *,
-        title: str = "Sign-in failed",
+        status: int | None = None,
+        **params: Any,
     ) -> HTMLResponse:
         locale = getattr(request.state, "locale", DEFAULT_LOCALE)
+        spec = ERROR_SPECS.get(code, ERROR_SPECS[DEFAULT_ERROR])
+        if code == DEFAULT_ERROR or code not in ERROR_SPECS:
+            params.setdefault("request_id", uuid.uuid4().hex[:8])
+        gettext = translations(locale).gettext
+        message = gettext(spec.message)
+        if params:
+            message = message % params
         return _templates_for(locale).TemplateResponse(
             request=request,
             name="error.html",
             context={
-                "title": translations(locale).gettext(title),
+                "title": gettext(spec.title),
                 "message": message,
+                "error_code": code,
                 "actor": None,
                 "section": "",
                 "locale": locale,
             },
-            status_code=status,
+            status_code=status or spec.status,
         )
 
     csrf = CsrfConfig(secure=settings.session_secure)
@@ -275,15 +293,14 @@ def create_web_app(
             federation.PROVIDER_KEYCLOAK, str(payload["sub"])
         )
 
-    def _forbidden(request: Request, message: str) -> HTMLResponse:
-        return _error(request, message, status=403, title="Forbidden")
-
     async def _guard(request: Request, action: str, resource: str):
         user = await _current_user(request)
         if user is None:
             return None, RedirectResponse("/auth/login", status_code=303)
         if not await checker.can(user, action, resource):
-            return None, _forbidden(request, f"missing permission {resource}:{action}")
+            return None, _error(
+                request, "permission.missing", resource=resource, action=action
+            )
         return user, None
 
     def _page(
@@ -333,12 +350,10 @@ def create_web_app(
             user = await _current_user(request)
         except Exception:  # noqa: BLE001 - a missing local link must not 500 the page
             user = None
-        expires_at = ""
+        expires_at = None
         exp = payload.get("exp")
         if isinstance(exp, (int, float)):
-            expires_at = datetime.fromtimestamp(int(exp), tz=timezone.utc).strftime(
-                "%Y-%m-%d %H:%M UTC"
-            )
+            expires_at = datetime.fromtimestamp(int(exp), tz=timezone.utc)
         return _page(
             request,
             _t(request, "Overview"),
@@ -404,7 +419,7 @@ def create_web_app(
             return denied
         data = await get_user_async(user_id)
         if data is None:
-            return _error(request, f"user {user_id} not found", status=404, title="Not found")
+            return _error(request, "user.not_found", user_id=user_id)
         roles = await list_user_roles_async(user_id)
         groups = await list_user_groups_async(user_id)
         identities = await list_user_identities_async(user_id)
@@ -438,15 +453,16 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden(request, "the CSRF token is missing or mismatched")
+            return _error(request, "auth.csrf_invalid")
         try:
             role_id = int(form.get("role_id", ""))
         except ValueError:
-            return _forbidden(request, "role_id must be an integer")
+            return _error(request, "role.unknown")
         try:
             await assign_role_async(user_id, role_id)
         except LookupError as exc:
-            return _forbidden(request, str(exc))
+            logger.info("role assignment rejected: %s", exc)
+            return _error(request, "role.unknown")
         return RedirectResponse(f"/admin/users/{user_id}", status_code=303)
 
     @app.post("/admin/users/{user_id}/profile")
@@ -461,7 +477,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden(request, "the CSRF token is missing or mismatched")
+            return _error(request, "auth.csrf_invalid")
         try:
             await update_user_profile_async(
                 user_id,
@@ -471,7 +487,8 @@ def create_web_app(
                 status=form.get("status") or None,
             )
         except (LookupError, ValueError) as exc:
-            return _forbidden(request, str(exc))
+            logger.info("profile update rejected: %s", exc)
+            return _error(request, "profile.invalid")
         return RedirectResponse(f"/admin/users/{user_id}", status_code=303)
 
     @app.get("/admin/groups", response_class=HTMLResponse)
@@ -503,7 +520,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden(request, "the CSRF token is missing or mismatched")
+            return _error(request, "auth.csrf_invalid")
         parent = form.get("parent_id") or None
         try:
             await create_group_async(
@@ -511,7 +528,8 @@ def create_web_app(
                 int(parent) if parent else None,
             )
         except (LookupError, ValueError) as exc:
-            return _forbidden(request, str(exc))
+            logger.info("group creation rejected: %s", exc)
+            return _error(request, "group.invalid")
         return RedirectResponse("/admin/groups", status_code=303)
 
     @app.get("/admin/groups/{group_id}", response_class=HTMLResponse)
@@ -544,7 +562,7 @@ def create_web_app(
         if denied is not None:
             return denied
         if not await _can_manage_group(actor, group_id):
-            return _forbidden(request, "missing permission to administer this group")
+            return _error(request, "group.forbidden")
         form = {key: str(value) for key, value in (await request.form()).items()}
         if not check(
             csrf,
@@ -552,12 +570,13 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden(request, "the CSRF token is missing or mismatched")
+            return _error(request, "auth.csrf_invalid")
         try:
             user_id = int(form.get("user_id", ""))
             await add_group_member_async(user_id, group_id)
         except (LookupError, ValueError) as exc:
-            return _forbidden(request, str(exc))
+            logger.info("group membership rejected: %s", exc)
+            return _error(request, "group.invalid")
         return RedirectResponse(f"/admin/groups/{group_id}", status_code=303)
 
     @app.post("/admin/groups/{group_id}/members/{user_id}/remove")
@@ -568,7 +587,7 @@ def create_web_app(
         if denied is not None:
             return denied
         if not await _can_manage_group(actor, group_id):
-            return _forbidden(request, "missing permission to administer this group")
+            return _error(request, "group.forbidden")
         form = {key: str(value) for key, value in (await request.form()).items()}
         if not check(
             csrf,
@@ -576,7 +595,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden(request, "the CSRF token is missing or mismatched")
+            return _error(request, "auth.csrf_invalid")
         await remove_group_member_async(user_id, group_id)
         return RedirectResponse(f"/admin/groups/{group_id}", status_code=303)
 
@@ -613,7 +632,7 @@ def create_web_app(
     @app.get("/auth/login")
     async def login(request: Request) -> Response:
         if oidc is None:
-            return _error(request, "OIDC login is not configured", status=503)
+            return _error(request, "auth.oidc_not_configured")
         state, nonce, verifier = new_state(), new_nonce(), new_code_verifier()
         url = await oidc.authorization_url(
             state=state, nonce=nonce, code_verifier=verifier
@@ -644,32 +663,36 @@ def create_web_app(
         error: Optional[str] = None,
     ) -> Response:
         if error:
-            return _error(request, f"the provider refused the login: {error}")
+            logger.info("the provider refused the login: %s", error)
+            return _error(request, "auth.provider_refused")
         if not code or not state:
-            return _error(request, "the callback is missing code or state", status=400)
+            return _error(request, "auth.callback_incomplete")
         flow = decode_flow(
             request.cookies.get(settings.session_cookie + FLOW_COOKIE_SUFFIX, ""),
             settings.session_secret,
         )
         if flow is None or flow.get("state") != state:
-            return _error(request, "the login state is invalid or expired", status=400)
+            return _error(request, "auth.state_invalid")
         if oidc is None:
-            return _error(request, "OIDC login is not configured", status=503)
+            return _error(request, "auth.oidc_not_configured")
         try:
             result = await oidc.exchange(
                 code=code, code_verifier=str(flow["verifier"])
             )
         except OidcError as exc:
-            return _error(request, str(exc))
+            logger.warning("OIDC exchange failed: %s", exc)
+            return _error(request, "auth.provider_error")
         if result.claims.get("nonce") != flow.get("nonce"):
-            return _error(request, "the ID token nonce does not match this login")
+            return _error(request, "auth.nonce_mismatch")
 
         try:
             await ensure_user(result.claims)
         except LoginRefused as exc:
-            return _error(request, str(exc), status=403)
-        except Exception as exc:  # noqa: BLE001 - a failed JIT must not 500
-            return _error(request, f"could not create the local user: {exc}", status=500)
+            logger.info("login refused: %s", exc)
+            return _error(request, "auth.user_disabled")
+        except Exception:  # noqa: BLE001 - a failed JIT must not 500
+            logger.exception("first-login user sync failed")
+            return _error(request, "common.internal_error")
 
         response = RedirectResponse("/", status_code=303)
         response.delete_cookie(
@@ -714,12 +737,12 @@ def create_web_app(
         """Remember an explicit language choice for this browser."""
         locale = normalize_locale(lang)
         if locale is None:
-            return _error(request, "unsupported language", status=400, title="Unsupported language")
+            return _error(request, "language.unsupported")
         target = next if next.startswith("/") and not next.startswith("//") else "/"
         response = RedirectResponse(target, status_code=303)
         response.set_cookie(
             LOCALE_COOKIE,
-            locale,
+            locale_tag(locale),
             max_age=365 * 24 * 3600,
             httponly=True,
             secure=settings.session_secure,
@@ -744,12 +767,7 @@ def create_web_app(
 
     @app.get("/auth/logout")
     async def logout_without_post(request: Request) -> Response:
-        return _error(
-            request,
-            "signing out requires a POST request",
-            status=405,
-            title="Method not allowed",
-        )
+        return _error(request, "http.post_required")
 
     @app.post("/auth/logout")
     async def logout(request: Request) -> Response:
@@ -760,7 +778,7 @@ def create_web_app(
             cookie=request.cookies.get(csrf.cookie_name),
             form=form,
         ):
-            return _forbidden(request, "the CSRF token is missing or mismatched")
+            return _error(request, "auth.csrf_invalid")
         target = "/auth/signed-out"
         if oidc is not None:
             try:

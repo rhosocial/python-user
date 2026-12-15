@@ -178,6 +178,33 @@ without forking the rest. Static assets are mounted by the application at
 - Shared-shell strings move to the shared UI package with the shell when it is
   extracted; application strings stay with the application.
 
+### Canonical values versus presentation
+
+The backend is i18n-ready, not localised. It stores and returns international
+standards and lets the presentation layer turn them into text:
+
+| Data | Backend value | Presentation |
+|---|---|---|
+| locale | BCP 47 (`zh-CN`) | catalogue name (`zh_CN`), language name |
+| timezone | IANA (`Asia/Shanghai`) | offset / local label |
+| currency | ISO 4217 (`CNY`) | symbol, placement, grouping |
+| instant | RFC 3339 UTC (`2026-12-15T10:00:00Z`) | date/time in the user's zone |
+| amount | decimal string + currency | formatted decimal |
+| duration | seconds / nanoseconds | localised duration |
+
+Preferences are stored as those standard codes and validated for syntax or an
+allowlist; they are not interpreted by the domain. Controllers never call
+`strftime` or format money. A missing preference falls back to the browser or to
+UTC/English.
+
+### Errors
+
+The backend returns a stable `code` and typed `params`, never a translated
+sentence. HTML templates map the code through the catalogue; JSON responses
+carry the same code/params and an English diagnostic message only as a fallback.
+An unknown failure becomes `common.internal_error` with a short reference; the
+exception text is logged, never rendered.
+
 ## 11. Known deviations in the second implementation
 
 The tracker is the second implementation. It deliberately differs in these

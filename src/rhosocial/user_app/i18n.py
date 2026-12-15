@@ -47,6 +47,11 @@ def normalize_locale(value: str | None) -> str | None:
     return None
 
 
+def locale_tag(locale: str) -> str:
+    """The wire/profile form of an internal catalogue name."""
+    return "zh-CN" if locale == "zh_CN" else locale
+
+
 def _quality(part: str) -> float:
     """The q-value of one ``Accept-Language`` entry."""
     for parameter in part.split(";")[1:]:
@@ -105,6 +110,7 @@ __all__ = [
     "LOCALES_DIR",
     "LOCALE_COOKIE",
     "SUPPORTED_LOCALES",
+    "locale_tag",
     "normalize_locale",
     "preferred_locale",
     "resolve_locale",

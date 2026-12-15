@@ -12,7 +12,7 @@
       <div><dt>{{ gettext("Subject") }}</dt><dd class="mono">{{ account.sub if account else '—' }}</dd></div>
       <div><dt>{{ gettext("E-mail") }}</dt><dd>{{ account.email if account and account.email else '—' }}</dd></div>
       <div><dt>{{ gettext("Name") }}</dt><dd>{{ account.name if account and account.name else '—' }}</dd></div>
-      <div><dt>{{ gettext("Session expires") }}</dt><dd>{{ expires_at or '—' }}</dd></div>
+      <div><dt>{{ gettext("Session expires") }}</dt><dd>{{ expires_at|format_datetime if expires_at else '—' }}</dd></div>
     </dl>
   </section>
 
