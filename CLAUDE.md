@@ -203,6 +203,8 @@ CLI 输出去向与返回码：
   并更新 `zh_CN` 目录。
 - 退出是 CSRF 保护的 POST；`GET /auth/logout` 返回 405。清空两枚会话 cookie 后优先
   跳到 Keycloak 的 end-session，再回到 `/auth/signed-out`。
+- Web 错误以稳定 `code` + `params` 传递（`errors.py`），模板按当前语言翻译；异常原文
+  只进日志，不渲染到页面。时间等规范值由表现层格式化。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
 - `serve.py`：`USER_*` 环境变量 → `Settings`。
 
