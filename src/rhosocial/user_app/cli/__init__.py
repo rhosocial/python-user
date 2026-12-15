@@ -19,26 +19,44 @@ from ._common import add_connection_args, resolve_backend
 from . import identity as _identity_cli
 from . import rbac as _rbac_cli
 from . import sample as _sample_cli
+from . import epoch as _epoch_cli
 from . import sync as _sync_cli
 
 
 
-def cmd_break_glass(args):
+def cmd_break_glass_request(args):
     resolve_backend(args)
-    from rhosocial.user_app.break_glass import BreakGlassError, grant_super_admin
+    from rhosocial.user_app.break_glass import BreakGlassError, request_super_admin
 
     try:
-        result = grant_super_admin(
+        result = request_super_admin(
             args.user,
-            token=args.token,
             reason=args.reason,
+            token=args.token,
+            ttl_minutes=args.ttl_minutes,
         )
     except BreakGlassError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
     print(
-        f"break-glass: user={result['user_id']} role={result['role']} "
-        f"created={int(result['created'])}; rotate USER_BREAK_GLASS_TOKEN"
+        f"break-glass request id={result['request_id']} "
+        f"expires_at={result['expires_at']} status={result['status']}"
+    )
+
+
+def cmd_break_glass_approve(args):
+    resolve_backend(args)
+    from rhosocial.user_app.break_glass import BreakGlassError, approve_request
+
+    try:
+        result = approve_request(args.request, token=args.token)
+    except BreakGlassError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(
+        f"break-glass approved request={result['request_id']} "
+        f"user={result['user_id']} role={result['role']} "
+        f"created={int(result['created'])}; rotate both break-glass tokens"
     )
 
 
@@ -139,16 +157,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _sample_cli.register(group("sample", "Sample organisation (demo data)"))
     _sync_cli.register(group("sync", "Directory sync outbox"))
+    _epoch_cli.register(group("epoch", "Shared RBAC version"))
 
     # flat high-frequency verbs ----------------------------------------------
-    p = sub.add_parser(
+    bg = sub.add_parser(
         "break-glass",
-        help="Grant super_admin with USER_BREAK_GLASS_TOKEN (recovery only)",
+        help="Two-person, short-lived super_admin recovery",
     )
-    p.add_argument("--user", type=int, required=True)
-    p.add_argument("--reason", required=True)
-    p.add_argument("--token", default=None, help="Defaults to USER_BREAK_GLASS_TOKEN")
-    leaf(p, cmd_break_glass, "break-glass")
+    bg_sub = bg.add_subparsers()
+    req = bg_sub.add_parser("request", help="Create a pending recovery request")
+    req.add_argument("--user", type=int, required=True)
+    req.add_argument("--reason", required=True)
+    req.add_argument("--ttl-minutes", type=int, default=15)
+    req.add_argument(
+        "--token", default=None, help="Defaults to USER_BREAK_GLASS_REQUEST_TOKEN"
+    )
+    leaf(req, cmd_break_glass_request, "break-glass.request")
+    approve = bg_sub.add_parser("approve", help="Approve a pending request")
+    approve.add_argument("--request", type=int, required=True)
+    approve.add_argument(
+        "--token", default=None, help="Defaults to USER_BREAK_GLASS_APPROVE_TOKEN"
+    )
+    leaf(approve, cmd_break_glass_approve, "break-glass.approve")
 
     p = sub.add_parser("check", help="Check user permission")
     p.add_argument("--user", type=int, required=True)

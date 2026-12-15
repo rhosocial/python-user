@@ -212,6 +212,14 @@ from rhosocial.user_app.contacts import (  # noqa: E402
     UserSensitive,
     UserSocialAccount,
 )
+from rhosocial.user_app.epoch import (  # noqa: E402
+    AsyncRbacEpoch,
+    RbacEpoch,
+)
+from rhosocial.user_app.break_glass import (  # noqa: E402
+    AsyncBreakGlassRequest,
+    BreakGlassRequest,
+)
 from rhosocial.user_app.sync_outbox import (  # noqa: E402
     AsyncSyncEvent,
     SyncEvent,
@@ -267,6 +275,8 @@ SYNC_MODELS: List[Type] = [
     UserSensitive,
     UserSocialAccount,
     SyncEvent,
+    BreakGlassRequest,
+    RbacEpoch,
     PasswordAuth,
     ExternalIdentity,
     DeletionRequest,
@@ -290,6 +300,8 @@ ASYNC_MODELS: List[Type] = [
     AsyncUserSensitive,
     AsyncUserSocialAccount,
     AsyncSyncEvent,
+    AsyncBreakGlassRequest,
+    AsyncRbacEpoch,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,

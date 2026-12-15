@@ -44,6 +44,8 @@ from .contacts import (
 )
 from .preferences import UserPreferences
 from .profile import UserInfo
+from .break_glass import BreakGlassRequest
+from .epoch import RbacEpoch
 from .sync_outbox import SyncEvent
 
 __all__ = [
@@ -53,6 +55,10 @@ __all__ = [
     "create_contact_tables_async",
     "create_sync_tables",
     "create_sync_tables_async",
+    "create_break_glass_tables",
+    "create_break_glass_tables_async",
+    "create_epoch_table",
+    "create_epoch_table_async",
     "SYNC_MIGRATIONS",
     "ASYNC_MIGRATIONS",
     "run_migrations",
@@ -62,10 +68,14 @@ __all__ = [
 V004 = "v004_user_app_tables"
 V005 = "v005_user_app_contact_tables"
 V006 = "v006_user_app_sync_tables"
+V007 = "v007_user_app_break_glass"
+V008 = "v008_user_app_epoch"
 
 V004_MODELS = (UserInfo, UserPreferences)
 V005_MODELS = (UserContact, UserSensitive, UserSocialAccount)
 V006_MODELS = (SyncEvent,)
+V007_MODELS = (BreakGlassRequest,)
+V008_MODELS = (RbacEpoch,)
 
 
 def _model_statements(ctx, models):
@@ -122,15 +132,51 @@ async def create_sync_tables_async(ctx):
     await ctx.apply(*_model_statements(ctx, V006_MODELS))
 
 
+@migration(
+    V007,
+    dependencies=(V006,),
+    async_variant="rhosocial.user_app.migrations:create_break_glass_tables_async",
+)
+def create_break_glass_tables(ctx):
+    """Two-person break-glass request records."""
+    ctx.apply(*_model_statements(ctx, V007_MODELS))
+
+
+@migration(V007, dependencies=(V006,))
+async def create_break_glass_tables_async(ctx):
+    """Asynchronous counterpart of :func:`create_break_glass_tables`."""
+    await ctx.apply(*_model_statements(ctx, V007_MODELS))
+
+
+@migration(
+    V008,
+    dependencies=(V007,),
+    async_variant="rhosocial.user_app.migrations:create_epoch_table_async",
+)
+def create_epoch_table(ctx):
+    """Singleton RBAC epoch row."""
+    ctx.apply(*_model_statements(ctx, V008_MODELS))
+
+
+@migration(V008, dependencies=(V007,))
+async def create_epoch_table_async(ctx):
+    """Asynchronous counterpart of :func:`create_epoch_table`."""
+    await ctx.apply(*_model_statements(ctx, V008_MODELS))
+
+
 SYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_user_app_tables,
     create_contact_tables,
     create_sync_tables,
+    create_break_glass_tables,
+    create_epoch_table,
 )
 ASYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_user_app_tables,
     create_contact_tables,
     create_sync_tables,
+    create_break_glass_tables,
+    create_epoch_table,
 )
 
 

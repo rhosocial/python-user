@@ -267,6 +267,19 @@ async def _sync_tracker_status_async(user_id: int, status: str) -> None:
         logger.warning("tracker directory sync failed: %s", exc)
 
 
+
+def _bump_epoch() -> None:
+    from .epoch import bump_epoch
+
+    bump_epoch()
+
+
+async def _bump_epoch_async() -> None:
+    from .epoch import bump_epoch_async
+
+    await bump_epoch_async()
+
+
 def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     """Set a user's profile status (``active`` / ``disabled``)."""
     from rhosocial.user.identity.models import User
@@ -282,6 +295,7 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     _sync_keycloak_status(user_id, status)
     update_identity(user, status=status)
     _sync_tracker_status(user_id, status)
+    _bump_epoch()
     return get_user(user_id)  # type: ignore[return-value]
 
 
@@ -300,6 +314,7 @@ async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
     await _sync_keycloak_status_async(user_id, status)
     await update_identity_async(user, status=status)
     await _sync_tracker_status_async(user_id, status)
+    await _bump_epoch_async()
     return await get_user_async(user_id)  # type: ignore[return-value]
 
 
@@ -350,6 +365,7 @@ def create_group(name: str, parent_id: Optional[int] = None) -> Dict[str, Any]:
         raise LookupError(f"parent group {parent_id} not found")
     group = Group(name=name, parent_id=parent_id)
     group.save()
+    _bump_epoch()
     return _group_payload(group)
 
 
@@ -365,6 +381,7 @@ async def create_group_async(name: str, parent_id: Optional[int] = None) -> Dict
         raise LookupError(f"parent group {parent_id} not found")
     group = AsyncGroup(name=name, parent_id=parent_id)
     await group.save()
+    await _bump_epoch_async()
     return _group_payload(group)
 
 
@@ -384,6 +401,7 @@ def assign_role(user_id: int, role_id: int) -> Dict[str, Any]:
     if Role.find_one(role_id) is None:
         raise LookupError(f"role {role_id} not found")
     created = PermissionChecker().assign_roles_to_users([user_id], [role_id])
+    _bump_epoch()
     return {"user_id": user_id, "role_id": role_id, "created": created}
 
 
@@ -398,6 +416,7 @@ async def assign_role_async(user_id: int, role_id: int) -> Dict[str, Any]:
     if await AsyncRole.find_one(role_id) is None:
         raise LookupError(f"role {role_id} not found")
     created = await AsyncPermissionChecker().assign_roles_to_users([user_id], [role_id])
+    await _bump_epoch_async()
     return {"user_id": user_id, "role_id": role_id, "created": created}
 
 
@@ -407,6 +426,7 @@ def revoke_role(user_id: int, role_id: int) -> Dict[str, Any]:
 
     _ensure_not_last_super_admin(user_id, role_id)
     removed = PermissionChecker().revoke_role(user_id, role_id)
+    _bump_epoch()
     return {"user_id": user_id, "role_id": role_id, "removed": removed}
 
 
@@ -416,6 +436,7 @@ async def revoke_role_async(user_id: int, role_id: int) -> Dict[str, Any]:
 
     await _ensure_not_last_super_admin_async(user_id, role_id)
     removed = await AsyncPermissionChecker().revoke_role(user_id, role_id)
+    await _bump_epoch_async()
     return {"user_id": user_id, "role_id": role_id, "removed": removed}
 
 
@@ -755,6 +776,7 @@ def update_user_profile(
     )
     if status is not None:
         _sync_tracker_status(user_id, status)
+    _bump_epoch()
     return get_user(user_id)  # type: ignore[return-value]
 
 
@@ -788,6 +810,7 @@ async def update_user_profile_async(
     )
     if status is not None:
         await _sync_tracker_status_async(user_id, status)
+    await _bump_epoch_async()
     return await get_user_async(user_id)  # type: ignore[return-value]
 
 
@@ -809,6 +832,7 @@ def add_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
     if existing:
         return {"user_id": user_id, "group_id": group_id, "created": 0}
     UserGroup(user_id=user_id, group_id=group_id).save()
+    _bump_epoch()
     return {"user_id": user_id, "group_id": group_id, "created": 1}
 
 
@@ -830,6 +854,7 @@ async def add_group_member_async(user_id: int, group_id: int) -> Dict[str, Any]:
     if existing:
         return {"user_id": user_id, "group_id": group_id, "created": 0}
     await AsyncUserGroup(user_id=user_id, group_id=group_id).save()
+    await _bump_epoch_async()
     return {"user_id": user_id, "group_id": group_id, "created": 1}
 
 
@@ -845,6 +870,7 @@ def remove_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
     )
     for row in rows:
         row.delete()
+    _bump_epoch()
     return {"user_id": user_id, "group_id": group_id, "removed": len(rows)}
 
 
@@ -860,6 +886,7 @@ async def remove_group_member_async(user_id: int, group_id: int) -> Dict[str, An
     )
     for row in rows:
         await row.delete()
+    await _bump_epoch_async()
     return {"user_id": user_id, "group_id": group_id, "removed": len(rows)}
 
 
@@ -882,6 +909,7 @@ def delete_role(role_id: int) -> Dict[str, Any]:
         users = UserRole.query().where(UserRole.c.role_id == role_id).delete_all()
         groups = GroupRole.query().where(GroupRole.c.role_id == role_id).delete_all()
         role.delete()
+    _bump_epoch()
     return {
         "role_id": role_id,
         "role_permissions": permissions,
@@ -918,6 +946,7 @@ async def delete_role_async(role_id: int) -> Dict[str, Any]:
             AsyncGroupRole.query().where(AsyncGroupRole.c.role_id == role_id).delete_all()
         )
         await role.delete()
+    await _bump_epoch_async()
     return {
         "role_id": role_id,
         "role_permissions": permissions,
@@ -947,6 +976,7 @@ def delete_group(group_id: int) -> Dict[str, Any]:
             .delete_all()
         )
         group.delete()
+    _bump_epoch()
     return {
         "group_id": group_id,
         "user_groups": members,
@@ -980,6 +1010,7 @@ async def delete_group_async(group_id: int) -> Dict[str, Any]:
             .delete_all()
         )
         await group.delete()
+    await _bump_epoch_async()
     return {
         "group_id": group_id,
         "user_groups": members,

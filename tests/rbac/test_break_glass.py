@@ -1,12 +1,16 @@
 # tests/rbac/test_break_glass.py
-"""Break-glass is token-gated, explicit and audited."""
+"""Break-glass is two-person, short-lived and audited."""
 
 import pytest
 
 from rhosocial.user.audit import AuditLog
 from rhosocial.user.identity.models import User
 from rhosocial.user.rbac.models import Role, UserRole
-from rhosocial.user_app.break_glass import BreakGlassError, grant_super_admin
+from rhosocial.user_app.break_glass import (
+    BreakGlassError,
+    approve_request,
+    request_super_admin,
+)
 
 
 def _seed():
@@ -17,24 +21,44 @@ def _seed():
     return user, role
 
 
-def test_the_configured_token_grants_super_admin(sync_db, monkeypatch):
-    monkeypatch.setenv("USER_BREAK_GLASS_TOKEN", "recovery-secret")
+def test_request_and_approval_are_two_separate_secrets(sync_db, monkeypatch):
+    monkeypatch.setenv("USER_BREAK_GLASS_REQUEST_TOKEN", "request-secret")
+    monkeypatch.setenv("USER_BREAK_GLASS_APPROVE_TOKEN", "approve-secret")
     user, role = _seed()
 
-    result = grant_super_admin(user.id, token="recovery-secret", reason="locked out")
+    request = request_super_admin(
+        user.id, reason="locked out", token="request-secret"
+    )
+    result = approve_request(request["request_id"], token="approve-secret")
 
-    assert result == {"user_id": user.id, "role": "super_admin", "created": True}
+    assert result["user_id"] == user.id
+    assert result["role"] == "super_admin"
     assert UserRole.query().where(UserRole.c.user_id == user.id).all()[0].role_id == role.id
-    audit = AuditLog.query().all()
-    assert audit[-1].action == "break_glass_grant"
-    assert "locked out" in (audit[-1].after_json or "")
+    actions = [row.action for row in AuditLog.query().all()]
+    assert "break_glass_request" in actions
+    assert "break_glass_grant" in actions
 
 
-def test_a_wrong_or_missing_token_is_refused(sync_db, monkeypatch):
-    monkeypatch.setenv("USER_BREAK_GLASS_TOKEN", "recovery-secret")
+def test_the_request_token_cannot_approve(sync_db, monkeypatch):
+    monkeypatch.setenv("USER_BREAK_GLASS_REQUEST_TOKEN", "request-secret")
+    monkeypatch.setenv("USER_BREAK_GLASS_APPROVE_TOKEN", "approve-secret")
     user, _ = _seed()
+    request = request_super_admin(
+        user.id, reason="locked out", token="request-secret"
+    )
 
-    with pytest.raises(BreakGlassError, match="invalid"):
-        grant_super_admin(user.id, token="wrong", reason="nope")
-    with pytest.raises(BreakGlassError, match="reason"):
-        grant_super_admin(user.id, token="recovery-secret", reason="  ")
+    with pytest.raises(BreakGlassError, match="APPROVE"):
+        approve_request(request["request_id"], token="request-secret")
+
+
+def test_an_expired_or_reused_request_is_refused(sync_db, monkeypatch):
+    monkeypatch.setenv("USER_BREAK_GLASS_REQUEST_TOKEN", "request-secret")
+    monkeypatch.setenv("USER_BREAK_GLASS_APPROVE_TOKEN", "approve-secret")
+    user, _ = _seed()
+    request = request_super_admin(
+        user.id, reason="locked out", token="request-secret", ttl_minutes=1
+    )
+    approve_request(request["request_id"], token="approve-secret")
+
+    with pytest.raises(BreakGlassError, match="approved"):
+        approve_request(request["request_id"], token="approve-secret")

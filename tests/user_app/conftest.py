@@ -35,6 +35,8 @@ from rhosocial.user_app.contacts import (
     AsyncUserSocialAccount,
 )
 from rhosocial.user_app.preferences import AsyncUserPreferences
+from rhosocial.user_app.break_glass import AsyncBreakGlassRequest
+from rhosocial.user_app.epoch import AsyncRbacEpoch
 from rhosocial.user_app.sync_outbox import AsyncSyncEvent
 from rhosocial.user_app.profile import AsyncUserInfo
 from rhosocial.user_app.migrations import run_migrations_async
@@ -63,6 +65,8 @@ ASYNC_MODELS = [
     AsyncUserSensitive,
     AsyncUserSocialAccount,
     AsyncSyncEvent,
+    AsyncBreakGlassRequest,
+    AsyncRbacEpoch,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,
