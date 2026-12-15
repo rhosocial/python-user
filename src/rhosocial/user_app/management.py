@@ -863,6 +863,131 @@ async def remove_group_member_async(user_id: int, group_id: int) -> Dict[str, An
     return {"user_id": user_id, "group_id": group_id, "removed": len(rows)}
 
 
+
+def delete_role(role_id: int) -> Dict[str, Any]:
+    """Delete a role and every link that points at it, in one transaction."""
+    from rhosocial.user.rbac.groups import GroupRole
+    from rhosocial.user.rbac.models import Role, RolePermission, UserRole
+
+    role = Role.find_one(role_id)
+    if role is None:
+        raise LookupError(f"role {role_id} not found")
+    if role.name == SUPER_ADMIN_ROLE:
+        raise ValueError("the super_admin role is protected")
+    backend = Role.backend()
+    with backend.transaction():
+        permissions = RolePermission.query().where(
+            RolePermission.c.role_id == role_id
+        ).delete_all()
+        users = UserRole.query().where(UserRole.c.role_id == role_id).delete_all()
+        groups = GroupRole.query().where(GroupRole.c.role_id == role_id).delete_all()
+        role.delete()
+    return {
+        "role_id": role_id,
+        "role_permissions": permissions,
+        "user_roles": users,
+        "group_roles": groups,
+    }
+
+
+async def delete_role_async(role_id: int) -> Dict[str, Any]:
+    """Asynchronous counterpart of :func:`delete_role`."""
+    from rhosocial.user.rbac.groups import AsyncGroupRole
+    from rhosocial.user.rbac.models import (
+        AsyncRole,
+        AsyncRolePermission,
+        AsyncUserRole,
+    )
+
+    role = await AsyncRole.find_one(role_id)
+    if role is None:
+        raise LookupError(f"role {role_id} not found")
+    if role.name == SUPER_ADMIN_ROLE:
+        raise ValueError("the super_admin role is protected")
+    backend = AsyncRole.backend()
+    async with backend.transaction():
+        permissions = await (
+            AsyncRolePermission.query()
+            .where(AsyncRolePermission.c.role_id == role_id)
+            .delete_all()
+        )
+        users = await (
+            AsyncUserRole.query().where(AsyncUserRole.c.role_id == role_id).delete_all()
+        )
+        groups = await (
+            AsyncGroupRole.query().where(AsyncGroupRole.c.role_id == role_id).delete_all()
+        )
+        await role.delete()
+    return {
+        "role_id": role_id,
+        "role_permissions": permissions,
+        "user_roles": users,
+        "group_roles": groups,
+    }
+
+
+def delete_group(group_id: int) -> Dict[str, Any]:
+    """Delete an empty group and its links; refuse when it has children."""
+    from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
+    from rhosocial.user.rbac.rebac import RelationTuple
+
+    group = Group.find_one(group_id)
+    if group is None:
+        raise LookupError(f"group {group_id} not found")
+    if Group.query().where(Group.c.parent_id == group_id).all():
+        raise ValueError("group has children; delete or move them first")
+    backend = Group.backend()
+    with backend.transaction():
+        members = UserGroup.query().where(UserGroup.c.group_id == group_id).delete_all()
+        roles = GroupRole.query().where(GroupRole.c.group_id == group_id).delete_all()
+        tuples = (
+            RelationTuple.query()
+            .where(RelationTuple.c.resource_type == "group")
+            .where(RelationTuple.c.object_id == str(group_id))
+            .delete_all()
+        )
+        group.delete()
+    return {
+        "group_id": group_id,
+        "user_groups": members,
+        "group_roles": roles,
+        "relation_tuples": tuples,
+    }
+
+
+async def delete_group_async(group_id: int) -> Dict[str, Any]:
+    """Asynchronous counterpart of :func:`delete_group`."""
+    from rhosocial.user.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
+    from rhosocial.user.rbac.rebac import AsyncRelationTuple
+
+    group = await AsyncGroup.find_one(group_id)
+    if group is None:
+        raise LookupError(f"group {group_id} not found")
+    if await AsyncGroup.query().where(AsyncGroup.c.parent_id == group_id).all():
+        raise ValueError("group has children; delete or move them first")
+    backend = AsyncGroup.backend()
+    async with backend.transaction():
+        members = await (
+            AsyncUserGroup.query().where(AsyncUserGroup.c.group_id == group_id).delete_all()
+        )
+        roles = await (
+            AsyncGroupRole.query().where(AsyncGroupRole.c.group_id == group_id).delete_all()
+        )
+        tuples = await (
+            AsyncRelationTuple.query()
+            .where(AsyncRelationTuple.c.resource_type == "group")
+            .where(AsyncRelationTuple.c.object_id == str(group_id))
+            .delete_all()
+        )
+        await group.delete()
+    return {
+        "group_id": group_id,
+        "user_groups": members,
+        "group_roles": roles,
+        "relation_tuples": tuples,
+    }
+
+
 __all__ = [
     "ACTIVE_STATUS",
     "DISABLED_STATUS",
@@ -898,6 +1023,10 @@ __all__ = [
     "assign_role_async",
     "revoke_role",
     "revoke_role_async",
+    "delete_role",
+    "delete_role_async",
+    "delete_group",
+    "delete_group_async",
     "list_permissions",
     "list_permissions_async",
     "list_permission_audits",

@@ -28,6 +28,22 @@ def cmd_role_create(args):
     print(f"Created role id={r.id} name={r.name}")
 
 
+def cmd_role_delete(args):
+    resolve_backend(args)
+    from rhosocial.user_app.management import delete_role
+
+    try:
+        result = delete_role(args.id)
+    except (LookupError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(
+        f"Deleted role id={args.id}: user_roles={result['user_roles']} "
+        f"group_roles={result['group_roles']} "
+        f"role_permissions={result['role_permissions']}"
+    )
+
+
 def cmd_role_list(args):
     resolve_backend(args)
     roles = Role.query().all()
@@ -163,6 +179,22 @@ def cmd_check(args):
             print(f"  {line}")
 
 
+def cmd_group_delete(args):
+    resolve_backend(args)
+    from rhosocial.user_app.management import delete_group
+
+    try:
+        result = delete_group(args.id)
+    except (LookupError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(
+        f"Deleted group id={args.id}: user_groups={result['user_groups']} "
+        f"group_roles={result['group_roles']} "
+        f"relation_tuples={result['relation_tuples']}"
+    )
+
+
 def cmd_matrix(args):
     resolve_backend(args)
     users = UserInfo.query().all()
@@ -188,7 +220,7 @@ def cmd_matrix(args):
     print()
 
 
-def register(role_group, permission_group):
+def register(role_group, permission_group, group_group):
     # role -------------------------------------------------------------
     sub = role_group.add_subparsers()
 
@@ -200,6 +232,10 @@ def register(role_group, permission_group):
     sp = sub.add_parser("list", help="List roles")
     sp.set_defaults(func=cmd_role_list)
 
+    sp = sub.add_parser("delete", help="Delete a role and its links")
+    sp.add_argument("--id", type=int, required=True)
+    sp.set_defaults(func=cmd_role_delete)
+
     sp = sub.add_parser("assign", help="Assign a role to a user")
     sp.add_argument("--user", type=int, required=True)
     sp.add_argument("--role", type=int, required=True)
@@ -209,6 +245,12 @@ def register(role_group, permission_group):
     sp.add_argument("--user", type=int, required=True)
     sp.add_argument("--role", type=int, required=True)
     sp.set_defaults(func=cmd_role_revoke)
+
+    # group ------------------------------------------------------------
+    sub = group_group.add_subparsers()
+    sp = sub.add_parser("delete", help="Delete an empty group and its links")
+    sp.add_argument("--id", type=int, required=True)
+    sp.set_defaults(func=cmd_group_delete)
 
     # permission -------------------------------------------------------
     sub = permission_group.add_subparsers()

@@ -19,6 +19,27 @@ from ._common import add_connection_args, resolve_backend
 from . import identity as _identity_cli
 from . import rbac as _rbac_cli
 from . import sample as _sample_cli
+from . import sync as _sync_cli
+
+
+
+def cmd_break_glass(args):
+    resolve_backend(args)
+    from rhosocial.user_app.break_glass import BreakGlassError, grant_super_admin
+
+    try:
+        result = grant_super_admin(
+            args.user,
+            token=args.token,
+            reason=args.reason,
+        )
+    except BreakGlassError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(
+        f"break-glass: user={result['user_id']} role={result['role']} "
+        f"created={int(result['created'])}; rotate USER_BREAK_GLASS_TOKEN"
+    )
 
 
 def cmd_init(args):
@@ -28,6 +49,7 @@ def cmd_init(args):
     from rhosocial.user.identity import federation as _federation  # noqa: F401
     from rhosocial.user.identity import password as _password  # noqa: F401
     from rhosocial.user_app import contacts as _contacts  # noqa: F401
+    from rhosocial.user_app import sync_outbox as _sync_outbox  # noqa: F401
     from rhosocial.user_app import preferences as _preferences  # noqa: F401
     from rhosocial.user_app import profile as _profile  # noqa: F401
     from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
@@ -110,11 +132,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     # domain groups (each module wires its own verbs) -----------------------
     _identity_cli.register(group("user", "User identity management"))
-    _rbac_cli.register(group("role", "Role management"),
-                       group("permission", "Permission management"))
+    _rbac_cli.register(
+        group("role", "Role management"),
+        group("permission", "Permission management"),
+        group("group", "Group management"),
+    )
     _sample_cli.register(group("sample", "Sample organisation (demo data)"))
+    _sync_cli.register(group("sync", "Directory sync outbox"))
 
     # flat high-frequency verbs ----------------------------------------------
+    p = sub.add_parser(
+        "break-glass",
+        help="Grant super_admin with USER_BREAK_GLASS_TOKEN (recovery only)",
+    )
+    p.add_argument("--user", type=int, required=True)
+    p.add_argument("--reason", required=True)
+    p.add_argument("--token", default=None, help="Defaults to USER_BREAK_GLASS_TOKEN")
+    leaf(p, cmd_break_glass, "break-glass")
+
     p = sub.add_parser("check", help="Check user permission")
     p.add_argument("--user", type=int, required=True)
     p.add_argument("--action", required=True)

@@ -44,12 +44,15 @@ from .contacts import (
 )
 from .preferences import UserPreferences
 from .profile import UserInfo
+from .sync_outbox import SyncEvent
 
 __all__ = [
     "create_user_app_tables",
     "create_user_app_tables_async",
     "create_contact_tables",
     "create_contact_tables_async",
+    "create_sync_tables",
+    "create_sync_tables_async",
     "SYNC_MIGRATIONS",
     "ASYNC_MIGRATIONS",
     "run_migrations",
@@ -58,9 +61,11 @@ __all__ = [
 
 V004 = "v004_user_app_tables"
 V005 = "v005_user_app_contact_tables"
+V006 = "v006_user_app_sync_tables"
 
 V004_MODELS = (UserInfo, UserPreferences)
 V005_MODELS = (UserContact, UserSensitive, UserSocialAccount)
+V006_MODELS = (SyncEvent,)
 
 
 def _model_statements(ctx, models):
@@ -101,13 +106,31 @@ async def create_contact_tables_async(ctx):
     await ctx.apply(*_model_statements(ctx, V005_MODELS))
 
 
+@migration(
+    V006,
+    dependencies=(V005,),
+    async_variant="rhosocial.user_app.migrations:create_sync_tables_async",
+)
+def create_sync_tables(ctx):
+    """Durable outbox for tracker directory status changes."""
+    ctx.apply(*_model_statements(ctx, V006_MODELS))
+
+
+@migration(V006, dependencies=(V005,))
+async def create_sync_tables_async(ctx):
+    """Asynchronous counterpart of :func:`create_sync_tables`."""
+    await ctx.apply(*_model_statements(ctx, V006_MODELS))
+
+
 SYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_user_app_tables,
     create_contact_tables,
+    create_sync_tables,
 )
 ASYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_user_app_tables,
     create_contact_tables,
+    create_sync_tables,
 )
 
 

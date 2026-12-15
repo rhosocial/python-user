@@ -359,9 +359,25 @@ def create_web_app(
     async def lifespan(app: FastAPI):
         if configure_models:
             await configure_async_models(settings.connection)
+
+        async def flush_sync_queue() -> None:
+            from .directory_sync import flush_pending_async
+
+            while True:
+                try:
+                    await flush_pending_async()
+                except Exception:  # noqa: BLE001 - a retry loop must keep running
+                    logger.exception("tracker directory retry flush failed")
+                await asyncio.sleep(60)
+
+        retry_task = None
+        if settings.tracker_sync_url and settings.tracker_sync_token:
+            retry_task = asyncio.create_task(flush_sync_queue())
         try:
             yield
         finally:
+            if retry_task is not None:
+                retry_task.cancel()
             if oidc is not None:
                 await oidc.aclose()
 

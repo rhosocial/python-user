@@ -13,6 +13,7 @@ import sys
 
 from rhosocial.user.identity.models import User
 from rhosocial.user_app.contacts import UserContact, UserSensitive, UserSocialAccount
+from rhosocial.user_app.sync_outbox import SyncEvent
 from rhosocial.user_app.profile import UserInfo
 from rhosocial.user.identity import password as _password  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
@@ -25,7 +26,7 @@ from rhosocial.user.audit import AuditLog
 from rhosocial.user import audit as _audit  # noqa: F401  (subscribes writer)
 
 SYNC_MODELS = [
-    User, UserInfo, UserContact, UserSensitive, UserSocialAccount,
+    User, UserInfo, UserContact, UserSensitive, UserSocialAccount, SyncEvent,
     PasswordAuth, ExternalIdentity,
     Role, Permission, UserRole, RolePermission,
     AuditLog,

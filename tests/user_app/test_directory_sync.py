@@ -6,6 +6,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from rhosocial.user_app import directory_sync as sync
+from rhosocial.user_app.sync_outbox import AsyncSyncEvent, enqueue_async
 
 
 class _Response:
@@ -76,3 +77,47 @@ async def test_sync_is_a_noop_without_configuration(monkeypatch) -> None:
     sync.configure_tracker_sync(None)
 
     assert await sync.sync_status_async(1, True) is False
+
+
+async def test_the_outbox_marks_a_successful_delivery(db, monkeypatch) -> None:
+    sync.configure_tracker_sync(
+        sync.TrackerSyncConfig(url="http://tracker/status", token="sync-secret")
+    )
+    await enqueue_async(
+        user_id=1,
+        issuer="https://issuer",
+        subject="alice",
+        disabled=True,
+        reason=None,
+    )
+
+    async def deliver(*args):
+        return None
+
+    monkeypatch.setattr(sync, "_deliver_async", deliver)
+    assert await sync.flush_pending_async() == 1
+    rows = await AsyncSyncEvent.query().all()
+    assert rows[0].sent_at is not None
+
+
+async def test_a_failed_delivery_stays_pending_with_backoff(db, monkeypatch) -> None:
+    sync.configure_tracker_sync(
+        sync.TrackerSyncConfig(url="http://tracker/status", token="sync-secret")
+    )
+    await enqueue_async(
+        user_id=1,
+        issuer="https://issuer",
+        subject="alice",
+        disabled=True,
+        reason="offboarding",
+    )
+
+    async def fail(*args):
+        raise sync.TrackerSyncError("down")
+
+    monkeypatch.setattr(sync, "_deliver_async", fail)
+    assert await sync.flush_pending_async() == 0
+    rows = await AsyncSyncEvent.query().all()
+    assert rows[0].sent_at is None
+    assert rows[0].attempts == 1
+    assert rows[0].last_error == "down"

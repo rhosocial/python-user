@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -93,15 +94,9 @@ def _subject_sync(user_id: int) -> Optional[str]:
     return rows[0].subject if rows else None
 
 
-async def sync_status_async(user_id: int, disabled: bool, reason: str = "") -> bool:
-    """Tell the tracker about a status change; ``False`` when not configured."""
-    config = _effective_config()
-    issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
-    if config is None or not issuer:
-        return False
-    subject = await _subject_async(user_id)
-    if subject is None:
-        return False
+async def _deliver_async(
+    config: TrackerSyncConfig, issuer: str, subject: str, disabled: bool, reason: str
+) -> None:
     try:
         async with httpx.AsyncClient(timeout=config.timeout) as client:
             response = await client.post(
@@ -120,18 +115,11 @@ async def sync_status_async(user_id: int, disabled: bool, reason: str = "") -> b
         raise TrackerSyncError(
             f"tracker directory sync failed: HTTP {response.status_code}"
         )
-    return True
 
 
-def sync_status_sync(user_id: int, disabled: bool, reason: str = "") -> bool:
-    """Synchronous counterpart used by the CLI."""
-    config = _effective_config()
-    issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
-    if config is None or not issuer:
-        return False
-    subject = _subject_sync(user_id)
-    if subject is None:
-        return False
+def _deliver_sync(
+    config: TrackerSyncConfig, issuer: str, subject: str, disabled: bool, reason: str
+) -> None:
     try:
         with httpx.Client(timeout=config.timeout) as client:
             response = client.post(
@@ -150,7 +138,154 @@ def sync_status_sync(user_id: int, disabled: bool, reason: str = "") -> bool:
         raise TrackerSyncError(
             f"tracker directory sync failed: HTTP {response.status_code}"
         )
+
+
+async def _enqueue_async(
+    *,
+    user_id: int,
+    issuer: str,
+    subject: str,
+    disabled: bool,
+    reason: str,
+    error: str,
+) -> None:
+    from .sync_outbox import enqueue_async
+
+    await enqueue_async(
+        user_id=user_id,
+        issuer=issuer,
+        subject=subject,
+        disabled=disabled,
+        reason=reason or None,
+        error=error,
+    )
+
+
+async def sync_status_async(user_id: int, disabled: bool, reason: str = "") -> bool:
+    """Tell the tracker about a status change; ``False`` when not configured."""
+    config = _effective_config()
+    issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
+    if config is None or not issuer:
+        return False
+    subject = await _subject_async(user_id)
+    if subject is None:
+        return False
+    try:
+        await _deliver_async(config, issuer, subject, disabled, reason)
+    except TrackerSyncError as exc:
+        try:
+            await _enqueue_async(
+                user_id=user_id,
+                issuer=issuer,
+                subject=subject,
+                disabled=disabled,
+                reason=reason,
+                error=str(exc),
+            )
+        except Exception:  # noqa: BLE001 - the original failure is the answer
+            logger.exception("could not enqueue the tracker sync")
+        raise
     return True
+
+
+def sync_status_sync(user_id: int, disabled: bool, reason: str = "") -> bool:
+    """Synchronous counterpart used by the CLI."""
+    config = _effective_config()
+    issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
+    if config is None or not issuer:
+        return False
+    subject = _subject_sync(user_id)
+    if subject is None:
+        return False
+    try:
+        _deliver_sync(config, issuer, subject, disabled, reason)
+    except TrackerSyncError as exc:
+        try:
+            from .sync_outbox import enqueue
+
+            enqueue(
+                user_id=user_id,
+                issuer=issuer,
+                subject=subject,
+                disabled=disabled,
+                reason=reason or None,
+                error=str(exc),
+            )
+        except Exception:  # noqa: BLE001 - the original failure is the answer
+            logger.exception("could not enqueue the tracker sync")
+        raise
+    return True
+
+def _aware(value):
+    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
+def flush_pending_sync(limit: int = 20) -> int:
+    """Retry due outbox rows; returns the number successfully delivered."""
+    from .sync_outbox import SyncEvent
+
+    config = _effective_config()
+    if config is None:
+        return 0
+    now = datetime.now(timezone.utc)
+    rows = [
+        row
+        for row in SyncEvent.query().is_null(SyncEvent.c.sent_at).all()
+        if _aware(row.next_attempt_at) <= now
+    ][:limit]
+    delivered = 0
+    for row in rows:
+        try:
+            _deliver_sync(config, row.issuer, row.subject, row.disabled, row.reason or "")
+        except TrackerSyncError as exc:
+            row.attempts += 1
+            row.last_error = str(exc)
+            row.next_attempt_at = now + timedelta(
+                seconds=min(3600, 30 * (2 ** min(row.attempts, 7)))
+            )
+            row.save()
+        else:
+            row.sent_at = now
+            row.last_error = None
+            row.save()
+            delivered += 1
+    return delivered
+
+
+async def flush_pending_async(limit: int = 20) -> int:
+    """Asynchronous counterpart of :func:`flush_pending_sync`."""
+    from .sync_outbox import AsyncSyncEvent
+
+    config = _effective_config()
+    if config is None:
+        return 0
+    now = datetime.now(timezone.utc)
+    rows = [
+        row
+        for row in await (
+            AsyncSyncEvent.query().is_null(AsyncSyncEvent.c.sent_at).all()
+        )
+        if _aware(row.next_attempt_at) <= now
+    ][:limit]
+    delivered = 0
+    for row in rows:
+        try:
+            await _deliver_async(
+                config, row.issuer, row.subject, row.disabled, row.reason or ""
+            )
+        except TrackerSyncError as exc:
+            row.attempts += 1
+            row.last_error = str(exc)
+            row.next_attempt_at = now + timedelta(
+                seconds=min(3600, 30 * (2 ** min(row.attempts, 7)))
+            )
+            await row.save()
+        else:
+            row.sent_at = now
+            row.last_error = None
+            await row.save()
+            delivered += 1
+    return delivered
 
 
 __all__ = [
@@ -159,4 +294,6 @@ __all__ = [
     "configure_tracker_sync",
     "sync_status_async",
     "sync_status_sync",
+    "flush_pending_async",
+    "flush_pending_sync",
 ]

@@ -212,6 +212,10 @@ from rhosocial.user_app.contacts import (  # noqa: E402
     UserSensitive,
     UserSocialAccount,
 )
+from rhosocial.user_app.sync_outbox import (  # noqa: E402
+    AsyncSyncEvent,
+    SyncEvent,
+)
 from rhosocial.user_app.preferences import (  # noqa: E402
     AsyncUserPreferences,
     UserPreferences,
@@ -262,6 +266,7 @@ SYNC_MODELS: List[Type] = [
     UserContact,
     UserSensitive,
     UserSocialAccount,
+    SyncEvent,
     PasswordAuth,
     ExternalIdentity,
     DeletionRequest,
@@ -284,6 +289,7 @@ ASYNC_MODELS: List[Type] = [
     AsyncUserContact,
     AsyncUserSensitive,
     AsyncUserSocialAccount,
+    AsyncSyncEvent,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,
