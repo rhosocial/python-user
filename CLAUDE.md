@@ -236,6 +236,24 @@ uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 
 `identity_admin`，留空则不自动授权）。
 本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
 `USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
+
+### 本地开发数据库（固定）
+
+本机开发统一使用上游 PostgreSQL 测试场景
+`python-activerecord-postgres/tests/config/postgres_scenarios.yaml` 中的
+`postgres_exts_19`。`tests/config/local_scenarios.yaml` 把它注册为命名连接
+`connections.local_exts_19`；该文件与真实连接值均不入库。从 worktree 运行 CLI 时：
+
+```powershell
+$env:PYTHONPATH='src;tests'
+$env:USER_CONNECTION='connections.local_exts_19'
+$env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
+rar-user init --skip-existing
+rar-user sample seed
+```
+
+Web 进程用同一个 `USER_CONNECTION`，不要另配一套数据库。
+
 本地开发用一个固定主机名（例如 `<local-host>`）：user-app 8081、Keycloak 8082、
 tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；只有主机名相同才能
 共享会话 cookie（端口不影响 cookie）。具体主机名只写在本机未跟踪的 `.env` 里。
