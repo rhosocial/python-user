@@ -154,6 +154,16 @@ The capture console needs the `ghat.admin:admin` scope or the Keycloak realm
 role `service-admin`. Assign `service-admin` to the operator; the user app's
 local RBAC does not grant tracker permissions.
 
+For an immediate tracker-local deny without waiting for the access token to
+expire, run:
+
+```bash
+rhosocial-github-actions-tracker user disable --issuer <iss> --subject <sub>
+```
+
+This writes `ghat_users.disabled_at`; `user enable` clears it. The Keycloak
+disable remains the authoritative account action.
+
 Expected: root reaches `/admin/capture`, alice gets 403, and a tracker tab left
 open past the access-token lifetime goes through `/auth/continue` instead of
 silently becoming anonymous.

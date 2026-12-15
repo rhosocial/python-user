@@ -125,6 +125,14 @@ capture 控制台要求 `ghat.admin:admin` scope 或 Keycloak realm 角色
 `service-admin`。给运维账号分配 `service-admin`；user-app 的本地 RBAC 不会授予
 tracker 权限。
 
+如需不等待 access token 过期、立即让 tracker 本地拒绝，执行：
+
+```bash
+rhosocial-github-actions-tracker user disable --issuer <iss> --subject <sub>
+```
+
+它写入 `ghat_users.disabled_at`；`user enable` 清除。全局账户禁用仍以 Keycloak 为准。
+
 预期：root 能打开 `/admin/capture`，alice 得到 403；tracker 页面停留超过
 access token 有效期后会经过 `/auth/continue`，而不是静默变成匿名。
 
