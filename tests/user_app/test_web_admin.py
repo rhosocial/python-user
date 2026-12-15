@@ -209,9 +209,11 @@ async def test_pages_ship_one_stylesheet_and_a_vendored_htmx(db):
         assert page.status_code == 200
         assert "/static/app.css" in page.text
         assert "/static/htmx.min.js" in page.text
+        assert "/static/app.js" in page.text
         assert 'class="brand__mark"' in page.text
         assert 'class="menu"' in page.text
         assert "Signed in as" in page.text
+        assert 'method="post" action="/auth/logout"' in page.text
         assert "<footer" in page.text
 
         css = client.get("/static/app.css")

@@ -24,6 +24,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping, Optional
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -107,6 +108,13 @@ def _oidc_from_settings(settings: Settings) -> Optional[KeycloakOidcClient]:
             scopes=settings.oidc_scopes,
         )
     )
+
+
+def _app_base(settings: Settings) -> str:
+    """The application's public base URL, derived from the OIDC callback."""
+    suffix = "/auth/callback"
+    redirect = settings.oidc_redirect_uri
+    return redirect[: -len(suffix)] if redirect.endswith(suffix) else ""
 
 
 async def _refuse_if_disabled(user: Any) -> Any:
@@ -249,7 +257,8 @@ def create_web_app(
             account=_session(request),
         )
         headers = None
-        if token is not None:
+        if actor is not None:
+            token = token or csrf.issue()
             context["token"] = token
             context["csrf_field"] = csrf.form_field
             headers = {"set-cookie": cookie_header(csrf, token)}
@@ -656,9 +665,46 @@ def create_web_app(
             )
         return response
 
+    @app.get("/auth/signed-out", response_class=HTMLResponse)
+    async def signed_out(request: Request) -> Response:
+        return templates.TemplateResponse(
+            request=request,
+            name="signed_out.html",
+            context={"title": "Signed out", "actor": None, "section": ""},
+        )
+
     @app.get("/auth/logout")
-    async def logout() -> Response:
-        response = RedirectResponse("/auth/login", status_code=303)
+    async def logout_without_post(request: Request) -> Response:
+        return _error(
+            request,
+            "signing out requires a POST request",
+            status=405,
+            title="Method not allowed",
+        )
+
+    @app.post("/auth/logout")
+    async def logout(request: Request) -> Response:
+        form = {key: str(value) for key, value in (await request.form()).items()}
+        if not check(
+            csrf,
+            method=request.method,
+            cookie=request.cookies.get(csrf.cookie_name),
+            form=form,
+        ):
+            return _forbidden(request, "the CSRF token is missing or mismatched")
+        target = "/auth/signed-out"
+        if oidc is not None:
+            try:
+                endpoint = await oidc.end_session_url()
+            except OidcError:
+                endpoint = ""
+            base = _app_base(settings)
+            if endpoint and base:
+                target = (
+                    f"{endpoint}?"
+                    + urlencode({"post_logout_redirect_uri": f"{base}/auth/signed-out"})
+                )
+        response = RedirectResponse(target, status_code=303)
         response.delete_cookie(settings.session_cookie, path="/")
         response.delete_cookie(settings.access_cookie, path="/")
         return response

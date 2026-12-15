@@ -1,3 +1,4 @@
+{% from "_macros.html" import csrf_input %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,6 +7,7 @@
   <title>{% block title %}{{ title }}{% endblock %} · rhosocial user</title>
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
   <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,7 +40,10 @@
             <a class="menu__item" href="/">Overview</a>
             <a class="menu__item" href="/admin/users">Users</a>
             <hr class="menu__sep">
-            <a class="menu__item" href="/auth/logout">Sign out</a>
+            <form method="post" action="/auth/logout" class="menu__form">
+              {{ csrf_input(csrf_field, token) }}
+              <button class="menu__item menu__item--button" type="submit">Sign out</button>
+            </form>
           </div>
         </details>
       </div>

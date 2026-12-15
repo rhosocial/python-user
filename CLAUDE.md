@@ -194,6 +194,8 @@ CLI 输出去向与返回码：
 - `templates/` + `static/`：一份共享基础模板、设计 token 样式表（含暗色模式）与
   本地 vendored HTMX 2.0.4。页面在没有 JS 时仍可用；HTMX 只做用户列表搜索的
   渐进增强（`/admin/users?q=` 在 `HX-Request` 下返回表格片段）。
+- 退出是 CSRF 保护的 POST；`GET /auth/logout` 返回 405。清空两枚会话 cookie 后优先
+  跳到 Keycloak 的 end-session，再回到 `/auth/signed-out`。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
 - `serve.py`：`USER_*` 环境变量 → `Settings`。
 

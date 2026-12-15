@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
+from rhosocial.agentplane.security.csrf.base import CsrfConfig
 from rhosocial.user_app.oidc import LoginResult
 from rhosocial.user_app.serve import _connection_from_env
 from rhosocial.user_app.session import (
@@ -58,6 +59,9 @@ class _FakeOidc:
 
     async def aclose(self) -> None:
         self.closed = True
+
+    async def end_session_url(self) -> str:
+        return "https://auth.example/logout"
 
 
 def test_user_db_env_block_builds_a_postgres_config(monkeypatch) -> None:
@@ -167,11 +171,24 @@ class TestWebRoutes:
         assert oidc.exchanges and oidc.exchanges[0][0] == "abc"
         assert oidc.exchanges[0][1]
 
-    def test_logout_clears_the_session(self) -> None:
+    def test_logout_requires_post_and_csrf(self) -> None:
         with self._client(_FakeOidc()) as client:
             client.cookies.set(COOKIE, "junk")
-            response = client.get("/auth/logout", follow_redirects=False)
+            assert client.get("/auth/logout").status_code == 405
+            assert client.post("/auth/logout").status_code == 403
+
+            csrf = CsrfConfig(secure=False)
+            token = csrf.issue()
+            client.cookies.set(csrf.cookie_name, token)
+            response = client.post(
+                "/auth/logout",
+                data={csrf.form_field: token},
+                follow_redirects=False,
+            )
             assert response.status_code == 303
+            location = response.headers["location"]
+            assert location.startswith("https://auth.example/logout")
+            assert "post_logout_redirect_uri=" in location
             cleared = response.headers.get("set-cookie", "").lower()
             assert COOKIE in cleared
             assert "max-age=0" in cleared
