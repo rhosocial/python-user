@@ -58,3 +58,14 @@ LinkedUser = user_with_profile(User)
 user = LinkedUser.find_one(alice.id)
 user.info().username          # "alice"
 ```
+
+## Sample organisation
+
+The reference application can populate a small organisation on demand:
+
+```bash
+rar-user sample seed
+```
+
+It creates super administrators, scoped domain administrators, ordinary users,
+nested groups and an auditor. See [Sample organisation](sample-organization.md).

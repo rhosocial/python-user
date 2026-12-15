@@ -22,6 +22,9 @@ only supported backend.
   `group_admin`, `auditor`, `user`) whose permissions are scope-shaped
   (`user.users:read`). `rar-user init` seeds it idempotently, creating no users
   or groups; `--no-seed` leaves the definitions empty.
+- **Sample organisation** — `rar-user sample seed` creates a small but complete
+  demo: a super administrator, scoped domain administrators (role + relation
+  tuple), ordinary users, nested groups and an auditor. Idempotent and opt-in.
 - **Web login (optional)** — Keycloak authorization code + PKCE, a signed
   HttpOnly session cookie plus a second `RHOSOCIAL_ACCESS` cookie carrying the
   access token for sibling resource servers, and JIT creation of the local user
@@ -110,6 +113,7 @@ env vars):
 export USER_CONNECTION=myapp.connections.prod_db
 rar-user schema show                      # preflight: registered tables
 rar-user init --skip-existing             # idempotent tables + preset RBAC seed
+rar-user sample seed                      # optional demo organisation (users, groups)
 
 # Versioned schema process through the ActiveRecord CLI
 rhosocial-activerecord migrate \

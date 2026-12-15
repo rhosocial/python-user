@@ -152,8 +152,10 @@ Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
 rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表）
 rar-user schema show             # 已注册表清单（部署预检）
 rar-user user create|list|show|activate|deactivate|set-password
+rar-user user link|unlink|identities
 rar-user role create|list|assign|revoke
 rar-user permission grant|revoke|list
+rar-user sample seed             # 示例组织（超级管理员/领域管理员/普通用户/群组）
 rar-user check [--explain] / matrix
 ```
 

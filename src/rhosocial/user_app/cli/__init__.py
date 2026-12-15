@@ -18,6 +18,7 @@ import sys
 from ._common import add_connection_args, resolve_backend
 from . import identity as _identity_cli
 from . import rbac as _rbac_cli
+from . import sample as _sample_cli
 
 
 def cmd_init(args):
@@ -109,6 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     _identity_cli.register(group("user", "User identity management"))
     _rbac_cli.register(group("role", "Role management"),
                        group("permission", "Permission management"))
+    _sample_cli.register(group("sample", "Sample organisation (demo data)"))
 
     # flat high-frequency verbs ----------------------------------------------
     p = sub.add_parser("check", help="Check user permission")
