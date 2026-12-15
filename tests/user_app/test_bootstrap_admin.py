@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from rhosocial.user.identity.profile import create_user_async
+from rhosocial.user_app.profile import create_user_async
 from rhosocial.user.rbac.models import AsyncRole, AsyncUserRole
 from rhosocial.user_app.settings import Settings
 from rhosocial.user_app.web import _grant_bootstrap_admin

@@ -36,12 +36,34 @@ def _bind(backend, models) -> None:
         m.__backend__ = backend
 
 
+#: Application-registered resolver from a policy label to a local user id.
+_USER_RESOLVER = None
+#: Application-registered creator for ``create_missing_users`` imports.
+_USER_CREATOR = None
+#: Application-registered exporters from user id to a display label.
+_USER_LABEL_RESOLVERS = []
+
+
+def register_user_import(resolver=None, creator=None) -> None:
+    """Register application callbacks for resolving/creating users on import."""
+    global _USER_RESOLVER, _USER_CREATOR
+    if resolver is not None:
+        _USER_RESOLVER = resolver
+    if creator is not None:
+        _USER_CREATOR = creator
+
+
+def register_user_label_resolver(resolver) -> None:
+    """Register a callable returning ``{user_id: label}`` for policy exports."""
+    if resolver not in _USER_LABEL_RESOLVERS:
+        _USER_LABEL_RESOLVERS.append(resolver)
+
+
 def _usernames() -> Dict[int, str]:
-    """User id -> username when the example profile table is registered."""
-    if "user_infos" not in SOURCES:
-        return {}
-    from ..identity.profile import UserInfo
-    return {i.user_id: i.username for i in UserInfo.query().all()}
+    labels: Dict[int, str] = {}
+    for resolver in _USER_LABEL_RESOLVERS:
+        labels.update(resolver())
+    return labels
 
 
 def export_policy(backend) -> Dict[str, Any]:
@@ -168,22 +190,27 @@ def import_policy(
                 counts["role_permissions"] += 1
 
     user_map: Dict[str, int] = {}
-    if "user_infos" in SOURCES:
-        from ..identity.profile import UserInfo
-        UserInfo.__backend__ = backend
-        user_map = {i.username: i.user_id for i in UserInfo.query().all()}
+    if _USER_RESOLVER is not None:
+        for assign in policy.get("user_roles", []):
+            label = assign["user"]
+            if label in user_map:
+                continue
+            resolved = _USER_RESOLVER(label)
+            if resolved is not None:
+                user_map[label] = resolved
 
     for assign in policy.get("user_roles", []):
-        username = assign["user"]
-        if username not in user_map:
-            if not create_missing_users or "user_infos" not in SOURCES:
+        label = assign["user"]
+        if label not in user_map:
+            if not create_missing_users or _USER_CREATOR is None:
                 continue
-            from ..identity.profile import create_user
-            user = create_user(username, f"{username}@imported.local")
-            user_map[username] = user.id
+            created = _USER_CREATOR(label)
+            if created is None:
+                continue
+            user_map[label] = created
             counts["users"] += 1
         rid = role_map.get(assign["role"])
-        uid = user_map[username]
+        uid = user_map[label]
         if rid and uid:
             exists = UserRole.query().where(
                 UserRole.c.user_id == uid).where(

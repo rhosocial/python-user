@@ -23,12 +23,12 @@ from rhosocial.user.audit import AsyncAuditLog
 from rhosocial.user.identity import deletion as _deletion  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
 from rhosocial.user.identity import password as _password  # noqa: F401
-from rhosocial.user.identity import profile as _profile  # noqa: F401
+from rhosocial.user_app import profile as _profile  # noqa: F401
 from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentityTombstone
 from rhosocial.user.identity.federation import AsyncExternalIdentity
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
-from rhosocial.user.identity.profile import AsyncUserInfo
+from .profile import AsyncUserInfo
 from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
 from rhosocial.user.rbac import groups as _groups  # noqa: F401
 from rhosocial.user.rbac import rebac as _rebac  # noqa: F401

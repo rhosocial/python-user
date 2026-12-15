@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 from rhosocial.user.identity import federation
-from rhosocial.user.identity.profile import create_user_async
-from rhosocial.user.management import update_user_profile_async
+from rhosocial.user_app.profile import create_user_async
+from rhosocial.user_app.management import update_user_profile_async
 from rhosocial.user.rbac.models import (
     AsyncPermission,
     AsyncRole,
@@ -188,7 +188,7 @@ async def test_group_create_member_add_remove_and_profile_edit(db):
         )
         assert edited.status_code == 303
 
-    from rhosocial.user.management import get_user_async
+    from rhosocial.user_app.management import get_user_async
 
     data = await get_user_async(target.id)
     assert data is not None

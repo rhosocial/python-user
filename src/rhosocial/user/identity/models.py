@@ -2,8 +2,8 @@
 """User — the minimal identity row.
 
 One row per user: an id and timestamps. Attributes such as username, email,
-display name and status live in the optional example profile
-(:mod:`rhosocial.user.identity.profile`).
+display name and status live in an application-owned profile table that
+references this row by ``user_id``.
 """
 
 from typing import ClassVar

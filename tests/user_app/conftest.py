@@ -29,8 +29,8 @@ from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentity
 from rhosocial.user.identity.federation import AsyncExternalIdentity
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
-from rhosocial.user.identity.profile import AsyncUserInfo
-from rhosocial.user.migrations import run_migrations_async
+from rhosocial.user_app.profile import AsyncUserInfo
+from rhosocial.user_app.migrations import run_migrations_async
 from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
 from rhosocial.user.rbac import groups as _groups  # noqa: F401
 from rhosocial.user.rbac import rebac as _rebac  # noqa: F401
@@ -151,7 +151,7 @@ async def _drop_schema(backend) -> None:
 
 
 async def _seed() -> Dict[str, Any]:
-    from rhosocial.user.identity.profile import create_user_async
+    from rhosocial.user_app.profile import create_user_async
     from rhosocial.user.rbac.audits import AsyncPermissionAudit
     from rhosocial.user.rbac.groups import AsyncGroup
     from rhosocial.user.rbac.models import (

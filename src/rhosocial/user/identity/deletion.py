@@ -482,8 +482,22 @@ async def _purge_external_identities_async(user) -> int:
     return len(rows)
 
 
+#: Application-registered cleaners for tables that live outside the identity
+#: domain. The core does not know a profile or preference model.
+_SYNC_PURGE_HOOKS = []
+_ASYNC_PURGE_HOOKS = []
+
+
+def register_purge_hooks(sync_hook=None, async_hook=None) -> None:
+    """Register callables removing a user's application-owned rows."""
+    if sync_hook is not None and sync_hook not in _SYNC_PURGE_HOOKS:
+        _SYNC_PURGE_HOOKS.append(sync_hook)
+    if async_hook is not None and async_hook not in _ASYNC_PURGE_HOOKS:
+        _ASYNC_PURGE_HOOKS.append(async_hook)
+
+
 def _purge_credentials_and_profile(user) -> Dict[str, int]:
-    """Delete the optional password and profile rows of the user."""
+    """Delete the optional password and application-owned rows of the user."""
     counts = {"password_auths": 0, "profiles": 0}
     if "password_auths" in SOURCES:
         from .password import PasswordAuth
@@ -491,12 +505,8 @@ def _purge_credentials_and_profile(user) -> Dict[str, int]:
         counts["password_auths"] = (
             PasswordAuth.query().where(PasswordAuth.c.user_id == user.id).delete_all()
         )
-    if "user_infos" in SOURCES:
-        from .profile import UserInfo
-
-        counts["profiles"] = (
-            UserInfo.query().where(UserInfo.c.user_id == user.id).delete_all()
-        )
+    for hook in _SYNC_PURGE_HOOKS:
+        counts["profiles"] += hook(user)
     return counts
 
 
@@ -510,14 +520,8 @@ async def _purge_credentials_and_profile_async(user) -> Dict[str, int]:
             .where(AsyncPasswordAuth.c.user_id == user.id)
             .delete_all()
         )
-    if "user_infos" in SOURCES:
-        from .profile import AsyncUserInfo
-
-        counts["profiles"] = (
-            await AsyncUserInfo.query()
-            .where(AsyncUserInfo.c.user_id == user.id)
-            .delete_all()
-        )
+    for hook in _ASYNC_PURGE_HOOKS:
+        counts["profiles"] += await hook(user)
     return counts
 
 
@@ -623,6 +627,7 @@ __all__ = [
     "clear_tombstone_async",
     "request_deletion",
     "request_deletion_async",
+    "register_purge_hooks",
     "mark_forwarded",
     "mark_forwarded_async",
     "reject_deletion",

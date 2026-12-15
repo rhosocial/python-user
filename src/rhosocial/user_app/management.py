@@ -1,4 +1,4 @@
-# src/rhosocial/user/management.py
+# src/rhosocial/user_app/management.py
 """Protocol-free management operations over the identity and RBAC models.
 
 A protocol adapter (REST / CLI / MCP / web) should call these functions
@@ -59,8 +59,8 @@ def list_users(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Every user joined with its optional profile row, ordered by id."""
-    from .identity.models import User
-    from .identity.profile import UserInfo
+    from rhosocial.user.identity.models import User
+    from .profile import UserInfo
 
     rows = _user_rows(User.query().all(), UserInfo.query().all())
     if status is not None:
@@ -75,8 +75,8 @@ async def list_users_async(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_users`."""
-    from .identity.models import AsyncUser
-    from .identity.profile import AsyncUserInfo
+    from rhosocial.user.identity.models import AsyncUser
+    from .profile import AsyncUserInfo
 
     users = await AsyncUser.query().all()
     infos = await AsyncUserInfo.query().all()
@@ -88,8 +88,8 @@ async def list_users_async(
 
 def get_user(user_id: int) -> Optional[Dict[str, Any]]:
     """One user with its profile, or ``None``."""
-    from .identity.models import User
-    from .identity.profile import user_info
+    from rhosocial.user.identity.models import User
+    from .profile import user_info
 
     user = User.find_one(user_id)
     if user is None:
@@ -99,8 +99,8 @@ def get_user(user_id: int) -> Optional[Dict[str, Any]]:
 
 async def get_user_async(user_id: int) -> Optional[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`get_user`."""
-    from .identity.models import AsyncUser
-    from .identity.profile import user_info_async
+    from rhosocial.user.identity.models import AsyncUser
+    from .profile import user_info_async
 
     user = await AsyncUser.find_one(user_id)
     if user is None:
@@ -110,8 +110,8 @@ async def get_user_async(user_id: int) -> Optional[Dict[str, Any]]:
 
 def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     """Set a user's profile status (``active`` / ``disabled``)."""
-    from .identity.models import User
-    from .identity.profile import update_identity
+    from rhosocial.user.identity.models import User
+    from .profile import update_identity
 
     if status not in (ACTIVE_STATUS, DISABLED_STATUS):
         raise ValueError(f"unknown status {status!r}")
@@ -124,8 +124,8 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
 
 async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`set_user_status`."""
-    from .identity.models import AsyncUser
-    from .identity.profile import update_identity_async
+    from rhosocial.user.identity.models import AsyncUser
+    from .profile import update_identity_async
 
     if status not in (ACTIVE_STATUS, DISABLED_STATUS):
         raise ValueError(f"unknown status {status!r}")
@@ -151,7 +151,7 @@ def list_groups(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Every RBAC group, ordered by id."""
-    from .rbac.groups import Group
+    from rhosocial.user.rbac.groups import Group
 
     rows = [_group_payload(group) for group in Group.query().all()]
     rows.sort(key=lambda row: row["id"])
@@ -164,7 +164,7 @@ async def list_groups_async(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_groups`."""
-    from .rbac.groups import AsyncGroup
+    from rhosocial.user.rbac.groups import AsyncGroup
 
     rows = [_group_payload(group) for group in await AsyncGroup.query().all()]
     rows.sort(key=lambda row: row["id"])
@@ -173,7 +173,7 @@ async def list_groups_async(
 
 def create_group(name: str, parent_id: Optional[int] = None) -> Dict[str, Any]:
     """Create a group, optionally under a parent (RBAC1 inheritance)."""
-    from .rbac.groups import Group
+    from rhosocial.user.rbac.groups import Group
 
     if not name:
         raise ValueError("group name is required")
@@ -188,7 +188,7 @@ def create_group(name: str, parent_id: Optional[int] = None) -> Dict[str, Any]:
 
 async def create_group_async(name: str, parent_id: Optional[int] = None) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`create_group`."""
-    from .rbac.groups import AsyncGroup
+    from rhosocial.user.rbac.groups import AsyncGroup
 
     if not name:
         raise ValueError("group name is required")
@@ -208,9 +208,9 @@ async def create_group_async(name: str, parent_id: Optional[int] = None) -> Dict
 
 def assign_role(user_id: int, role_id: int) -> Dict[str, Any]:
     """Assign a role to a user; ``created`` is 0 when it was already assigned."""
-    from .identity.models import User
-    from .rbac.checker import PermissionChecker
-    from .rbac.models import Role
+    from rhosocial.user.identity.models import User
+    from rhosocial.user.rbac.checker import PermissionChecker
+    from rhosocial.user.rbac.models import Role
 
     if User.find_one(user_id) is None:
         raise LookupError(f"user {user_id} not found")
@@ -222,9 +222,9 @@ def assign_role(user_id: int, role_id: int) -> Dict[str, Any]:
 
 async def assign_role_async(user_id: int, role_id: int) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`assign_role`."""
-    from .identity.models import AsyncUser
-    from .rbac.checker import AsyncPermissionChecker
-    from .rbac.models import AsyncRole
+    from rhosocial.user.identity.models import AsyncUser
+    from rhosocial.user.rbac.checker import AsyncPermissionChecker
+    from rhosocial.user.rbac.models import AsyncRole
 
     if await AsyncUser.find_one(user_id) is None:
         raise LookupError(f"user {user_id} not found")
@@ -236,7 +236,7 @@ async def assign_role_async(user_id: int, role_id: int) -> Dict[str, Any]:
 
 def revoke_role(user_id: int, role_id: int) -> Dict[str, Any]:
     """Revoke a role from a user; ``removed`` is 0 when it was not assigned."""
-    from .rbac.checker import PermissionChecker
+    from rhosocial.user.rbac.checker import PermissionChecker
 
     removed = PermissionChecker().revoke_role(user_id, role_id)
     return {"user_id": user_id, "role_id": role_id, "removed": removed}
@@ -244,7 +244,7 @@ def revoke_role(user_id: int, role_id: int) -> Dict[str, Any]:
 
 async def revoke_role_async(user_id: int, role_id: int) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`revoke_role`."""
-    from .rbac.checker import AsyncPermissionChecker
+    from rhosocial.user.rbac.checker import AsyncPermissionChecker
 
     removed = await AsyncPermissionChecker().revoke_role(user_id, role_id)
     return {"user_id": user_id, "role_id": role_id, "removed": removed}
@@ -273,7 +273,7 @@ def list_permissions(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Every RBAC permission, ordered by id."""
-    from .rbac.models import Permission
+    from rhosocial.user.rbac.models import Permission
 
     rows = [_permission_payload(permission) for permission in Permission.query().all()]
     rows.sort(key=lambda row: row["id"])
@@ -286,7 +286,7 @@ async def list_permissions_async(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_permissions`."""
-    from .rbac.models import AsyncPermission
+    from rhosocial.user.rbac.models import AsyncPermission
 
     rows = [_permission_payload(permission) for permission in await AsyncPermission.query().all()]
     rows.sort(key=lambda row: row["id"])
@@ -312,7 +312,7 @@ def list_permission_audits(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Recorded permission decisions, ordered by id."""
-    from .rbac.audits import PermissionAudit
+    from rhosocial.user.rbac.audits import PermissionAudit
 
     rows = [_audit_payload(audit) for audit in PermissionAudit.query().all()]
     rows.sort(key=lambda row: row["id"])
@@ -328,7 +328,7 @@ async def list_permission_audits_async(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_permission_audits`."""
-    from .rbac.audits import AsyncPermissionAudit
+    from rhosocial.user.rbac.audits import AsyncPermissionAudit
 
     rows = [_audit_payload(audit) for audit in await AsyncPermissionAudit.query().all()]
     rows.sort(key=lambda row: row["id"])
@@ -366,7 +366,7 @@ def list_roles(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Every role with the permission names it carries, ordered by id."""
-    from .rbac.models import Permission, Role, RolePermission
+    from rhosocial.user.rbac.models import Permission, Role, RolePermission
 
     roles = Role.query().all()
     role_ids = [role.id for role in roles]
@@ -384,7 +384,7 @@ async def list_roles_async(
     offset: int = 0,
 ) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_roles`."""
-    from .rbac.models import AsyncPermission, AsyncRole, AsyncRolePermission
+    from rhosocial.user.rbac.models import AsyncPermission, AsyncRole, AsyncRolePermission
 
     roles = await AsyncRole.query().all()
     role_ids = [role.id for role in roles]
@@ -398,7 +398,7 @@ async def list_roles_async(
 
 def list_user_roles(user_id: int) -> List[Dict[str, Any]]:
     """The roles directly assigned to *user_id*."""
-    from .rbac.models import Role, UserRole
+    from rhosocial.user.rbac.models import Role, UserRole
 
     role_ids = [
         link.role_id for link in UserRole.query().where(UserRole.c.user_id == user_id).all()
@@ -413,7 +413,7 @@ def list_user_roles(user_id: int) -> List[Dict[str, Any]]:
 
 async def list_user_roles_async(user_id: int) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_user_roles`."""
-    from .rbac.models import AsyncRole, AsyncUserRole
+    from rhosocial.user.rbac.models import AsyncRole, AsyncUserRole
 
     links = await AsyncUserRole.query().where(AsyncUserRole.c.user_id == user_id).all()
     role_ids = [link.role_id for link in links]
@@ -427,7 +427,7 @@ async def list_user_roles_async(user_id: int) -> List[Dict[str, Any]]:
 
 def list_user_groups(user_id: int) -> List[Dict[str, Any]]:
     """The groups *user_id* belongs to."""
-    from .rbac.groups import Group, UserGroup
+    from rhosocial.user.rbac.groups import Group, UserGroup
 
     group_ids = [
         link.group_id
@@ -443,7 +443,7 @@ def list_user_groups(user_id: int) -> List[Dict[str, Any]]:
 
 async def list_user_groups_async(user_id: int) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_user_groups`."""
-    from .rbac.groups import AsyncGroup, AsyncUserGroup
+    from rhosocial.user.rbac.groups import AsyncGroup, AsyncUserGroup
 
     links = await AsyncUserGroup.query().where(AsyncUserGroup.c.user_id == user_id).all()
     group_ids = [link.group_id for link in links]
@@ -457,7 +457,7 @@ async def list_user_groups_async(user_id: int) -> List[Dict[str, Any]]:
 
 def list_group_members(group_id: int) -> List[Dict[str, Any]]:
     """The users belonging to *group_id*."""
-    from .rbac.groups import UserGroup
+    from rhosocial.user.rbac.groups import UserGroup
 
     user_ids = [
         link.user_id
@@ -465,8 +465,8 @@ def list_group_members(group_id: int) -> List[Dict[str, Any]]:
     ]
     if not user_ids:
         return []
-    from .identity.models import User
-    from .identity.profile import UserInfo
+    from rhosocial.user.identity.models import User
+    from .profile import UserInfo
 
     users = User.query().where(User.c.id.in_(user_ids)).all()
     infos = UserInfo.query().where(UserInfo.c.user_id.in_(user_ids)).all()
@@ -475,14 +475,14 @@ def list_group_members(group_id: int) -> List[Dict[str, Any]]:
 
 async def list_group_members_async(group_id: int) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_group_members`."""
-    from .rbac.groups import AsyncUserGroup
+    from rhosocial.user.rbac.groups import AsyncUserGroup
 
     links = await AsyncUserGroup.query().where(AsyncUserGroup.c.group_id == group_id).all()
     user_ids = [link.user_id for link in links]
     if not user_ids:
         return []
-    from .identity.models import AsyncUser
-    from .identity.profile import AsyncUserInfo
+    from rhosocial.user.identity.models import AsyncUser
+    from .profile import AsyncUserInfo
 
     users = await AsyncUser.query().where(AsyncUser.c.id.in_(user_ids)).all()
     infos = await AsyncUserInfo.query().where(AsyncUserInfo.c.user_id.in_(user_ids)).all()
@@ -491,8 +491,8 @@ async def list_group_members_async(group_id: int) -> List[Dict[str, Any]]:
 
 def list_group_roles(group_id: int) -> List[Dict[str, Any]]:
     """The roles attached to *group_id* (members inherit them)."""
-    from .rbac.groups import GroupRole
-    from .rbac.models import Role
+    from rhosocial.user.rbac.groups import GroupRole
+    from rhosocial.user.rbac.models import Role
 
     role_ids = [
         link.role_id
@@ -508,8 +508,8 @@ def list_group_roles(group_id: int) -> List[Dict[str, Any]]:
 
 async def list_group_roles_async(group_id: int) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_group_roles`."""
-    from .rbac.groups import AsyncGroupRole
-    from .rbac.models import AsyncRole
+    from rhosocial.user.rbac.groups import AsyncGroupRole
+    from rhosocial.user.rbac.models import AsyncRole
 
     links = await AsyncGroupRole.query().where(AsyncGroupRole.c.group_id == group_id).all()
     role_ids = [link.role_id for link in links]
@@ -532,7 +532,7 @@ def _identity_payload(identity) -> Dict[str, Any]:
 
 def list_user_identities(user_id: int) -> List[Dict[str, Any]]:
     """The external identities linked to *user_id*."""
-    from .identity.federation import ExternalIdentity
+    from rhosocial.user.identity.federation import ExternalIdentity
 
     rows = [
         _identity_payload(identity)
@@ -546,7 +546,7 @@ def list_user_identities(user_id: int) -> List[Dict[str, Any]]:
 
 async def list_user_identities_async(user_id: int) -> List[Dict[str, Any]]:
     """Asynchronous counterpart of :func:`list_user_identities`."""
-    from .identity.federation import AsyncExternalIdentity
+    from rhosocial.user.identity.federation import AsyncExternalIdentity
 
     identities = await AsyncExternalIdentity.query().where(
         AsyncExternalIdentity.c.user_id == user_id
@@ -565,8 +565,8 @@ def update_user_profile(
     status: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Update profile attributes; ``None`` leaves a field unchanged."""
-    from .identity.models import User
-    from .identity.profile import update_identity
+    from rhosocial.user.identity.models import User
+    from .profile import update_identity
 
     if status is not None and status not in (ACTIVE_STATUS, DISABLED_STATUS):
         raise ValueError(f"unknown status {status!r}")
@@ -592,8 +592,8 @@ async def update_user_profile_async(
     status: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`update_user_profile`."""
-    from .identity.models import AsyncUser
-    from .identity.profile import update_identity_async
+    from rhosocial.user.identity.models import AsyncUser
+    from .profile import update_identity_async
 
     if status is not None and status not in (ACTIVE_STATUS, DISABLED_STATUS):
         raise ValueError(f"unknown status {status!r}")
@@ -612,8 +612,8 @@ async def update_user_profile_async(
 
 def add_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
     """Add a user to a group; ``created`` is 0 when already a member."""
-    from .identity.models import User
-    from .rbac.groups import Group, UserGroup
+    from rhosocial.user.identity.models import User
+    from rhosocial.user.rbac.groups import Group, UserGroup
 
     if User.find_one(user_id) is None:
         raise LookupError(f"user {user_id} not found")
@@ -633,8 +633,8 @@ def add_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
 
 async def add_group_member_async(user_id: int, group_id: int) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`add_group_member`."""
-    from .identity.models import AsyncUser
-    from .rbac.groups import AsyncGroup, AsyncUserGroup
+    from rhosocial.user.identity.models import AsyncUser
+    from rhosocial.user.rbac.groups import AsyncGroup, AsyncUserGroup
 
     if await AsyncUser.find_one(user_id) is None:
         raise LookupError(f"user {user_id} not found")
@@ -654,7 +654,7 @@ async def add_group_member_async(user_id: int, group_id: int) -> Dict[str, Any]:
 
 def remove_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
     """Remove a user from a group; ``removed`` is 0 when not a member."""
-    from .rbac.groups import UserGroup
+    from rhosocial.user.rbac.groups import UserGroup
 
     rows = (
         UserGroup.query()
@@ -669,7 +669,7 @@ def remove_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
 
 async def remove_group_member_async(user_id: int, group_id: int) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`remove_group_member`."""
-    from .rbac.groups import AsyncUserGroup
+    from rhosocial.user.rbac.groups import AsyncUserGroup
 
     rows = await (
         AsyncUserGroup.query()

@@ -1,4 +1,4 @@
-# src/rhosocial/user/identity/profile.py
+# src/rhosocial/user_app/profile.py
 """Example user profile — optional identity attributes.
 
 ``user_infos`` keeps one row per user: a username, an email, a display name
@@ -30,7 +30,9 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import DefaultTimestampMixin
 
-from .._sources import register_source
+from rhosocial.user._sources import register_source
+from rhosocial.user.identity.deletion import register_purge_hooks
+from rhosocial.user.rbac.policy import register_user_import, register_user_label_resolver
 
 DEFAULT_STATUS = "active"
 
@@ -41,7 +43,7 @@ def _now() -> datetime:
 
 # --- models ------------------------------------------------------------------
 
-@register_source("identity")
+@register_source("user_app")
 class UserInfo(DefaultTimestampMixin, ActiveRecord):
     """Preset profile row: 1:1 with :class:`User` through ``user_id``."""
     @classmethod
@@ -115,7 +117,7 @@ def user_info(user, model=UserInfo):
 
 
 def _find_user(info_model, field, value):
-    from .models import User
+    from rhosocial.user.identity.models import User
     rows = info_model.query().where(field == value).all()
     if not rows:
         return None
@@ -137,7 +139,7 @@ def create_user(
     status: str = DEFAULT_STATUS, model=UserInfo,
 ):
     """Create the identity row and its profile row in one transaction."""
-    from .models import User
+    from rhosocial.user.identity.models import User
 
     backend = User.backend()
     if backend is None:
@@ -174,7 +176,7 @@ def update_identity(
 
 def delete_user(user, model=UserInfo) -> int:
     """Delete the profile row first, then the identity row."""
-    from .models import User
+    from rhosocial.user.identity.models import User
 
     backend = User.backend()
     with backend.transaction():
@@ -191,7 +193,7 @@ async def user_info_async(user, model=AsyncUserInfo):
 
 
 async def _find_user_async(info_model, field, value):
-    from .models import AsyncUser
+    from rhosocial.user.identity.models import AsyncUser
     rows = await info_model.query().where(field == value).all()
     if not rows:
         return None
@@ -210,7 +212,7 @@ async def create_user_async(
     username: str, email: str, display_name: Optional[str] = None,
     status: str = DEFAULT_STATUS, model=AsyncUserInfo,
 ):
-    from .models import AsyncUser
+    from rhosocial.user.identity.models import AsyncUser
 
     backend = AsyncUser.backend()
     if backend is None:
@@ -245,7 +247,7 @@ async def update_identity_async(
 
 
 async def delete_user_async(user, model=AsyncUserInfo) -> int:
-    from .models import AsyncUser
+    from rhosocial.user.identity.models import AsyncUser
 
     backend = AsyncUser.backend()
     async with backend.transaction():
@@ -254,3 +256,39 @@ async def delete_user_async(user, model=AsyncUserInfo) -> int:
             await info.delete()
         await user.delete()
     return 1
+
+
+# --- application registration -------------------------------------------------
+
+def _profile_labels():
+    """Policy export labels: local user id -> username."""
+    return {row.user_id: row.username for row in UserInfo.query().all()}
+
+
+def _purge_profile(user) -> int:
+    return UserInfo.query().where(UserInfo.c.user_id == user.id).delete_all()
+
+
+async def _purge_profile_async(user) -> int:
+    return await (
+        AsyncUserInfo.query().where(AsyncUserInfo.c.user_id == user.id).delete_all()
+    )
+
+
+register_user_label_resolver(_profile_labels)
+register_purge_hooks(_purge_profile, _purge_profile_async)
+
+
+def _resolve_profile_label(label: str):
+    from rhosocial.user.identity.models import User
+
+    UserInfo.__backend__ = User.backend()
+    row = UserInfo.find_one(UserInfo.c.username == label)
+    return row.user_id if row is not None else None
+
+
+def _create_profile_label(label: str):
+    return create_user(label, f"{label}@imported.local").id
+
+
+register_user_import(_resolve_profile_label, _create_profile_label)

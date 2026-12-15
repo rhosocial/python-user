@@ -12,8 +12,9 @@ Please select your language / 请选择语言:
 
 ## Key points
 
-- `users` is the identity row; an optional example `user_infos` profile
-  (username / email / display name / status) can be used or replaced.
+- `users` is the identity anchor; concrete profile tables (username / email /
+  display name / status) belong to the application, with a shipped reference
+  implementation in `rhosocial.user_app`.
 - **RBAC core** — roles, permissions and assignments with deny precedence,
   instance-level overrides and ABAC conditions.
 - **Optional modules** (adopt-by-import): password credentials, external

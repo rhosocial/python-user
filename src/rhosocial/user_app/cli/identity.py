@@ -4,7 +4,7 @@
 import sys
 
 from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import (
+from rhosocial.user_app.profile import (
     UserInfo, user_info, create_user, update_identity,
 )
 

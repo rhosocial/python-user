@@ -17,7 +17,7 @@ Identity and RBAC authorization for
    * **[Quick Start](getting_started/quick_start.md)**
    * **[Troubleshooting](getting_started/troubleshooting.md)**
 3. **[Identity](identity/README.md)**
-   * **[The example profile](identity/profile.md)**: replace `user_infos`
+   * **[The reference application profile](identity/profile.md)**: replace `user_infos`
      with your own 1:1 model.
    * **[Credentials and federation](identity/credentials.md)**: password
      rotation and external identity links.

@@ -1,6 +1,6 @@
 # 示例信息表
 
-`user_infos` 是示例，不是核心。它每用户一行，包含：
+`user_infos` 是参考应用的应用表，不属于框架。它每用户一行，包含：
 
 - `user_id` — 主键，**非**自增；
 - `username` — `UNIQUE`；
@@ -57,7 +57,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user_app.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -78,7 +78,7 @@ from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
 from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user_app.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

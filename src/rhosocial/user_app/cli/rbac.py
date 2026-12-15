@@ -4,7 +4,7 @@
 import sys
 
 from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user_app.profile import UserInfo
 from rhosocial.user.rbac.models import (
     Role, Permission, UserRole, RolePermission,
 )

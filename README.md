@@ -2,17 +2,20 @@
 
 Identity and RBAC authorization for
 [rhosocial-activerecord](https://github.com/rhosocial/python-activerecord):
-a `users` table, an optional example profile you can replace, and a
-role/permission decision engine. Sync/async symmetric; PostgreSQL is the only
-supported backend.
+a `users` table and a role/permission decision engine. The framework owns the
+identity anchor and the authorization primitives; concrete profile and
+preference tables belong to the application, with a shipped reference
+implementation (`rhosocial.user_app`). Sync/async symmetric; PostgreSQL is the
+only supported backend.
 
 ## Features
 
 - **Minimal identity** — `users` carries `id` + timestamps only; attributes
-  live in a 1:1 profile table.
-- **Example profile (`user_infos`)** — username / email / display name /
-  status with `UNIQUE(username)` and `UNIQUE(email)`; a reference
-  implementation you may copy or replace.
+  live in application-owned tables keyed by `user_id`.
+- **Reference application (`rhosocial.user_app`)** — `user_infos` (username /
+  email / display name / status with `UNIQUE(username)` and `UNIQUE(email)`),
+  the Keycloak login, the admin pages and the `rar-user` CLI. A complete
+  example of attaching application data to the identity anchor.
 - **RBAC decision engine** — `checker.can(user, action, resource)` with
   deny-precedence and instance-level overrides (RBAC2).
 - **Default policy** — a seedable preset (`super_admin`, `identity_admin`,
@@ -51,7 +54,7 @@ supported backend.
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user_app.profile import create_user, find_by_username
 from rhosocial.user.rbac import (
     Role, Permission, UserRole, RolePermission, PermissionChecker,
 )
@@ -111,6 +114,7 @@ rhosocial-activerecord migrate \
   rhosocial.user.migrations:create_identity_tables \
   rhosocial.user.migrations:create_rbac_tables \
   rhosocial.user.migrations:create_audit_tables \
+  rhosocial.user_app.migrations:create_user_app_tables \
   --connection myapp.connections.prod_db \
   --record-store user-migrations.json
 rar-user user create --username alice --email a@x.io --password secret
@@ -162,7 +166,6 @@ Migration CLI output and exit codes:
 Nothing below registers a table until you import it:
 
 ```python
-from rhosocial.user.identity import profile     # user_infos + helpers
 from rhosocial.user.identity import password    # password_auths
 from rhosocial.user.identity import federation  # external_identities
 from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
@@ -171,18 +174,25 @@ from rhosocial.user.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log + event writer
 ```
 
-`run_migrations()` (and the CLI entry below) targets the library's full
-schema, so it imports these optional modules itself. For a custom subset,
-build the statements yourself or keep using
-`rhosocial.user.schema.create_all(backend, sources=[...])`.
+The reference application adds its own tables on top:
+
+```python
+from rhosocial.user_app import profile          # user_infos + helpers
+```
+
+`run_migrations()` (and the CLI entry below) targets the framework's full
+schema, so it imports these optional modules itself. Application tables have
+their own migration group in `rhosocial.user_app.migrations`, which also runs
+the framework group first. For a custom subset, build the statements yourself
+or keep using `rhosocial.user.schema.create_all(backend, sources=[...])`.
 
 ## Replacing the example profile table
 
-`user_infos` is a reference implementation, not a requirement. Define your
-own 1:1 model with a `user_id` primary key and pass it to the helpers:
+`user_infos` is the reference application's table, not part of the framework.
+Define your own model with a `user_id` primary key and pass it to the helpers:
 
 ```python
-from rhosocial.user.identity.profile import find_by_username
+from rhosocial.user_app.profile import find_by_username
 
 class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
     @classmethod

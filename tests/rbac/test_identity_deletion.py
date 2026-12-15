@@ -38,7 +38,7 @@ from rhosocial.user.identity.federation import (
 )
 from rhosocial.user.identity.models import AsyncUser, User
 from rhosocial.user.identity.password import set_password
-from rhosocial.user.identity.profile import user_info
+from rhosocial.user_app.profile import user_info
 
 from helpers import make_user, make_user_async
 

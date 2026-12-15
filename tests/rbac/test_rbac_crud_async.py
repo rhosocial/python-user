@@ -5,7 +5,7 @@ import pytest
 
 from rhosocial.activerecord.backend.errors import IntegrityError
 
-from rhosocial.user.identity.profile import (
+from rhosocial.user_app.profile import (
     user_info_async, find_by_username_async, find_by_email_async,
     update_identity_async, delete_user_async,
 )

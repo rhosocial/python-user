@@ -11,7 +11,7 @@ from typing import Any
 from rhosocial.agentplane.action.async_ import AsyncAction
 from rhosocial.agentplane.context import ActionContext
 from rhosocial.agentplane.errors import NotFound, ValidationError
-from rhosocial.user.management import (
+from .management import (
     assign_role_async,
     create_group_async,
     get_user_async,

@@ -3,7 +3,7 @@
 
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.user.identity.models import User, AsyncUser
-from rhosocial.user.identity.profile import UserInfo, AsyncUserInfo
+from rhosocial.user_app.profile import UserInfo, AsyncUserInfo
 from rhosocial.user.rbac.models import (
     Role, AsyncRole, Permission, AsyncPermission,
     UserRole, AsyncUserRole, RolePermission, AsyncRolePermission,

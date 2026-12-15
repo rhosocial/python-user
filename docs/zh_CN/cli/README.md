@@ -67,7 +67,7 @@ rar-user matrix
 
 ## CLI 会注册哪些表
 
-CLI 会 import：`identity`（users + user_infos）、`identity.password`、
-`identity.federation`、`rbac` 核心与 `audit` 域。可选模块
-（`rbac.groups`、`rbac.rebac`、`rbac.audits`）**不会**被 CLI 注册；
-需要它们的表时，请在应用中 import 后再调用 `create_all()`。
+应用 CLI（`rhosocial.user_app.cli`）会 import：`identity`（users）、
+应用资料表（`user_infos`）、`identity.password`、`identity.federation`、
+`rbac` 核心与 `audit` 域。可选模块（`rbac.groups`、`rbac.rebac`、`rbac.audits`）
+**不会**被 CLI 注册；需要它们的表时，请在应用中 import 后再调用 `create_all()`。

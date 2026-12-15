@@ -2,7 +2,7 @@
 """Opt-in cross-module relation links.
 
 Base entities ship relation-free so every domain stands alone. When an
-application wants navigation sugar — ``user.info()``, ``user.user_roles()``,
+application wants navigation sugar — ``user.user_roles()``,
 ``user.user_groups()`` — it composes a *linked subclass* produced here. Each
 factory injects both the descriptor and its annotation into the created class
 namespace, which the core metaclass requires for forward-reference resolution.
@@ -15,14 +15,11 @@ from typing import ClassVar
 
 from rhosocial.activerecord.model import AsyncActiveRecord
 from rhosocial.activerecord.relation import (
-    HasOne,
     HasMany,
-    AsyncHasOne,
     AsyncHasMany,
 )
 
 from .identity.models import User
-from .identity.profile import UserInfo, AsyncUserInfo
 from .rbac.models import UserRole, AsyncUserRole
 
 _CACHE = {}
@@ -36,26 +33,6 @@ def _cached(key: str, build):
 
 def _is_async(base) -> bool:
     return issubclass(base, AsyncActiveRecord)
-
-
-def user_with_profile(base=User):
-    """``linked.info() -> UserInfo`` (1:1 example profile)."""
-
-    def build():
-        if _is_async(base):
-            ns = {
-                "__annotations__": {
-                    "info": ClassVar[AsyncHasOne[AsyncUserInfo]]},
-                "info": AsyncHasOne(foreign_key="user_id"),
-            }
-        else:
-            ns = {
-                "__annotations__": {"info": ClassVar[HasOne[UserInfo]]},
-                "info": HasOne(foreign_key="user_id"),
-            }
-        return type("Linked" + base.__name__, (base,), ns)
-
-    return _cached(f"u_profile:{base.__qualname__}", build)
 
 
 def user_with_roles(base=User):
@@ -103,7 +80,6 @@ def user_with_groups(base=User):
 
 
 __all__ = [
-    "user_with_profile",
     "user_with_roles",
     "user_with_groups",
 ]

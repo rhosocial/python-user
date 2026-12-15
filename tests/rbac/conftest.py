@@ -204,11 +204,11 @@ from rhosocial.user.identity.password import (  # noqa: E402
     AsyncPasswordAuth,
     PasswordAuth,
 )
-from rhosocial.user.identity.profile import (  # noqa: E402
+from rhosocial.user_app.profile import (  # noqa: E402
     AsyncUserInfo,
     UserInfo,
 )
-from rhosocial.user.migrations import (  # noqa: E402
+from rhosocial.user_app.migrations import (  # noqa: E402
     run_migrations,
     run_migrations_async,
 )

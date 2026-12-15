@@ -7,7 +7,6 @@
 src/rhosocial/user/
 ├── identity/          users（核心）
 │   ├── models.py      User 模型 + 字段声明
-│   ├── profile.py     可选：user_infos + helper
 │   ├── password.py    可选：password_auths
 │   └── federation.py  可选：external_identities
 ├── rbac/              roles / permissions / user_roles / role_permissions
@@ -18,11 +17,18 @@ src/rhosocial/user/
 │   ├── rebac.py       可选：relation_tuples
 │   └── audits.py      可选：permission_audits
 ├── audit/             可选：audit_log + 事件总线写入器
-├── cli/               rar-user
 ├── events.py          叶子事件总线
 ├── links.py           可选关系工厂
 ├── _sources.py        模型注册表
 └── schema.py          公共聚合入口
+```
+
+```text
+src/rhosocial/user_app/  参考应用
+├── profile.py         user_infos（应用资料表）
+├── links.py           user_with_profile
+├── migrations.py      应用表迁移
+└── cli/               rar-user（应用组合根）
 ```
 
 ## 模型关系
@@ -97,7 +103,7 @@ registered_domains()                      # {域: [表名, ...]}
 可选表只有在 import 对应模块后才存在：
 
 ```python
-from rhosocial.user.identity import profile     # user_infos
+from rhosocial.user_app import profile     # user_infos
 from rhosocial.user.identity import password    # password_auths
 from rhosocial.user.identity import federation  # external_identities
 from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
@@ -123,7 +129,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user_app.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
 cfg = PostgresConnectionConfig(
@@ -156,7 +162,7 @@ for model in (UserInfo, Role, Permission, UserRole, RolePermission):
 基础实体不声明任何导航描述符。需要时再组合：
 
 ```python
-from rhosocial.user.links import user_with_profile
+from rhosocial.user_app.links import user_with_profile
 from rhosocial.user.identity import User
 
 LinkedUser = user_with_profile(User)

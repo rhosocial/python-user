@@ -12,7 +12,7 @@ import importlib
 import sys
 
 from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user_app.profile import UserInfo
 from rhosocial.user.identity import password as _password  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
 from rhosocial.user.identity.password import PasswordAuth

@@ -18,7 +18,7 @@ from rhosocial.user.rbac.models import (  # noqa: E402
 )
 from rhosocial.user.rbac.checker import PermissionChecker  # noqa: E402
 from rhosocial.user.rbac.fastapi import require_permission  # noqa: E402
-from rhosocial.user.identity.profile import find_by_username  # noqa: E402
+from rhosocial.user_app.profile import find_by_username  # noqa: E402
 
 from helpers import make_user, make_role, grant  # noqa: E402
 

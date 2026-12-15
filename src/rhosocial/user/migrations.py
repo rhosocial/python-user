@@ -34,7 +34,6 @@ from . import audit as _audit  # noqa: F401  (registers audit_log)
 from .identity import deletion as _deletion  # noqa: F401
 from .identity import federation as _federation  # noqa: F401
 from .identity import password as _password  # noqa: F401
-from .identity import profile as _profile  # noqa: F401
 from .rbac import audits as _rbac_audits  # noqa: F401
 from .rbac import groups as _groups  # noqa: F401
 from .rbac import rebac as _rebac  # noqa: F401
@@ -76,7 +75,7 @@ def _domain_statements(ctx, domain: str):
     async_variant="rhosocial.user.migrations:create_identity_tables_async",
 )
 def create_identity_tables(ctx):
-    """users, user_infos, password_auths, external_identities."""
+    """users, password_auths, external_identities."""
     ctx.apply(*_domain_statements(ctx, "identity"))
 
 

@@ -1,6 +1,7 @@
 # The example profile
 
-`user_infos` is an example, not the core. It keeps one row per user with:
+`user_infos` is the reference application's profile table, not part of the
+framework. It keeps one row per user with:
 
 - `user_id` — primary key, **not** auto-generated;
 - `username` — `UNIQUE`;
@@ -57,7 +58,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user_app.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -78,7 +79,7 @@ from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
 from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user_app.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

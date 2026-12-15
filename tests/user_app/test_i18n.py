@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 from rhosocial.user.identity import federation
-from rhosocial.user.identity.profile import create_user_async
+from rhosocial.user_app.profile import create_user_async
 from rhosocial.user.rbac.models import (
     AsyncPermission,
     AsyncRole,

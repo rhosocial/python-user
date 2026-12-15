@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 from rhosocial.user.identity import federation
-from rhosocial.user.management import update_user_profile_async
+from rhosocial.user_app.management import update_user_profile_async
 from rhosocial.user_app.web import LoginRefused, _ensure_local_user
 
 CLAIMS = {

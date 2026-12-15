@@ -164,6 +164,7 @@ rhosocial-activerecord migrate \
   rhosocial.user.migrations:create_identity_tables \
   rhosocial.user.migrations:create_rbac_tables \
   rhosocial.user.migrations:create_audit_tables \
+  rhosocial.user_app.migrations:create_user_app_tables \
   --backend-class <backend> --config-class <config> --config ... \
   --record-store user-migrations.json
 ```
@@ -208,6 +209,13 @@ CLI 输出去向与返回码：
   只进日志，不渲染到页面。时间等规范值由表现层格式化。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
 - `serve.py`：`USER_*` 环境变量 → `Settings`。
+- `profile.py`：应用表 `user_infos`（username/email/display_name/status）与
+  create/lookup/update helpers；以 `user_id` 指向 `identity.users`。
+- `links.py`：`user_with_profile` 关系工厂；框架的 `rhosocial.user.links` 不再含 profile。
+- `management.py`：协议无关的管理操作（用户资料、角色、组、权限）；框架只提供
+  checker / models 等原语，门面属于应用组合根。
+- `migrations.py`：`create_user_app_tables`（v004）建立在核心迁移之后；
+  `run_migrations` 一次运行框架 + 应用两组。
 
 ```bash
 uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 8000

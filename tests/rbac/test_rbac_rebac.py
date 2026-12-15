@@ -68,7 +68,7 @@ class TestPolicyExportImport:
         self._seed(sync_db)
         policy = export_policy(sync_db)
 
-        from rhosocial.user.migrations import run_migrations
+        from rhosocial.user_app.migrations import run_migrations
         from rhosocial.activerecord.backend.migration import MigrationDirection
 
         run_migrations(sync_db, MigrationDirection.DOWN)
@@ -80,7 +80,7 @@ class TestPolicyExportImport:
         assert counts["users"] == 1
         assert counts["relation_tuples"] == 1
 
-        from rhosocial.user.identity.profile import find_by_username
+        from rhosocial.user_app.profile import find_by_username
         imported = find_by_username("alice")
         assert imported is not None
         assert PermissionChecker().can(imported, "read", "doc") is True

@@ -35,13 +35,13 @@ from fastapi.templating import Jinja2Templates
 from rhosocial.agentplane.security.csrf.base import CsrfConfig, check, cookie_header
 
 from rhosocial.user.identity import federation
-from rhosocial.user.identity.profile import (
+from .profile import (
     create_user_async,
     find_by_email_async,
     find_by_username_async,
     user_info_async,
 )
-from rhosocial.user.management import (
+from .management import (
     add_group_member_async,
     assign_role_async,
     create_group_async,
