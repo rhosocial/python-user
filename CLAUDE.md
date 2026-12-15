@@ -193,6 +193,7 @@ CLI 输出去向与返回码：
   `external_identities`）；只有已有外部身份链接或 `email_verified=true` 时才复用已有
   账户，未验证邮箱一律新建账号。REST 壳挂同一个 ASGI app；`/admin/*` 的
   用户/组/角色/审计页由 `AsyncPermissionChecker` 守护，角色授予是 CSRF 保护的 POST。
+  `/` 账户页展示已关联外部身份，并可直接编辑 locale/timezone/currency 偏好。
   页面用 Jinja2 渲染，模板与静态资源随包分发。
 - `templates/` + `static/`：一份共享基础模板、设计 token 样式表（含暗色模式）与
   本地 vendored HTMX 2.0.4。页面在没有 JS 时仍可用；HTMX 只做用户列表搜索的
