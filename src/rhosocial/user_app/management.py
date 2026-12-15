@@ -108,6 +108,124 @@ async def get_user_async(user_id: int) -> Optional[Dict[str, Any]]:
     return _user_payload(user, await user_info_async(user))
 
 
+
+SUPER_ADMIN_ROLE = "super_admin"
+
+
+def _super_admin_user_ids() -> set:
+    """Active users that hold the super_admin role, directly or via a group."""
+    from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
+    from rhosocial.user.rbac.models import Role, UserRole
+    from .profile import UserInfo
+
+    role = Role.query().where(Role.c.name == SUPER_ADMIN_ROLE).all()
+    if not role:
+        return set()
+    role_id = role[0].id
+    user_ids = {
+        link.user_id
+        for link in UserRole.query().where(UserRole.c.role_id == role_id).all()
+    }
+    group_role_ids = {
+        link.group_id
+        for link in GroupRole.query().where(GroupRole.c.role_id == role_id).all()
+    }
+    if group_role_ids:
+        parent_of = {group.id: group.parent_id for group in Group.query().all()}
+        for membership in UserGroup.query().all():
+            seen = set()
+            stack = [membership.group_id]
+            while stack:
+                group_id = stack.pop()
+                if group_id in seen:
+                    continue
+                seen.add(group_id)
+                if group_id in group_role_ids:
+                    user_ids.add(membership.user_id)
+                    break
+                parent_id = parent_of.get(group_id)
+                if parent_id is not None:
+                    stack.append(parent_id)
+    active = {
+        row.user_id
+        for row in UserInfo.query().where(UserInfo.c.status == ACTIVE_STATUS).all()
+    }
+    return user_ids & active
+
+
+async def _super_admin_user_ids_async() -> set:
+    """Asynchronous counterpart of :func:`_super_admin_user_ids`."""
+    from rhosocial.user.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
+    from rhosocial.user.rbac.models import AsyncRole, AsyncUserRole
+    from .profile import AsyncUserInfo
+
+    role = await AsyncRole.query().where(AsyncRole.c.name == SUPER_ADMIN_ROLE).all()
+    if not role:
+        return set()
+    role_id = role[0].id
+    user_ids = {
+        link.user_id
+        for link in await (
+            AsyncUserRole.query().where(AsyncUserRole.c.role_id == role_id).all()
+        )
+    }
+    group_role_ids = {
+        link.group_id
+        for link in await (
+            AsyncGroupRole.query().where(AsyncGroupRole.c.role_id == role_id).all()
+        )
+    }
+    if group_role_ids:
+        parent_of = {group.id: group.parent_id for group in await AsyncGroup.query().all()}
+        for membership in await AsyncUserGroup.query().all():
+            seen = set()
+            stack = [membership.group_id]
+            while stack:
+                group_id = stack.pop()
+                if group_id in seen:
+                    continue
+                seen.add(group_id)
+                if group_id in group_role_ids:
+                    user_ids.add(membership.user_id)
+                    break
+                parent_id = parent_of.get(group_id)
+                if parent_id is not None:
+                    stack.append(parent_id)
+    active = {
+        row.user_id
+        for row in await (
+            AsyncUserInfo.query().where(AsyncUserInfo.c.status == ACTIVE_STATUS).all()
+        )
+    }
+    return user_ids & active
+
+
+def _ensure_not_last_super_admin(user_id: int, role_id: Optional[int] = None) -> None:
+    from rhosocial.user.rbac.models import Role
+
+    if role_id is not None:
+        role = Role.find_one(role_id)
+        if role is None or role.name != SUPER_ADMIN_ROLE:
+            return
+    active = _super_admin_user_ids()
+    if user_id in active and len(active) <= 1:
+        raise ValueError("cannot remove the last active super_admin")
+
+
+async def _ensure_not_last_super_admin_async(
+    user_id: int, role_id: Optional[int] = None
+) -> None:
+    from rhosocial.user.rbac.models import AsyncRole
+
+    if role_id is not None:
+        role = await AsyncRole.find_one(role_id)
+        if role is None or role.name != SUPER_ADMIN_ROLE:
+            return
+    active = await _super_admin_user_ids_async()
+    if user_id in active and len(active) <= 1:
+        raise ValueError("cannot remove the last active super_admin")
+
+
 def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     """Set a user's profile status (``active`` / ``disabled``)."""
     from rhosocial.user.identity.models import User
@@ -118,6 +236,8 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     user = User.find_one(user_id)
     if user is None:
         raise LookupError(f"user {user_id} not found")
+    if status == DISABLED_STATUS:
+        _ensure_not_last_super_admin(user_id)
     update_identity(user, status=status)
     return get_user(user_id)  # type: ignore[return-value]
 
@@ -132,6 +252,8 @@ async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
     user = await AsyncUser.find_one(user_id)
     if user is None:
         raise LookupError(f"user {user_id} not found")
+    if status == DISABLED_STATUS:
+        await _ensure_not_last_super_admin_async(user_id)
     await update_identity_async(user, status=status)
     return await get_user_async(user_id)  # type: ignore[return-value]
 
@@ -238,6 +360,7 @@ def revoke_role(user_id: int, role_id: int) -> Dict[str, Any]:
     """Revoke a role from a user; ``removed`` is 0 when it was not assigned."""
     from rhosocial.user.rbac.checker import PermissionChecker
 
+    _ensure_not_last_super_admin(user_id, role_id)
     removed = PermissionChecker().revoke_role(user_id, role_id)
     return {"user_id": user_id, "role_id": role_id, "removed": removed}
 
@@ -246,6 +369,7 @@ async def revoke_role_async(user_id: int, role_id: int) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`revoke_role`."""
     from rhosocial.user.rbac.checker import AsyncPermissionChecker
 
+    await _ensure_not_last_super_admin_async(user_id, role_id)
     removed = await AsyncPermissionChecker().revoke_role(user_id, role_id)
     return {"user_id": user_id, "role_id": role_id, "removed": removed}
 
@@ -573,6 +697,8 @@ def update_user_profile(
     user = User.find_one(user_id)
     if user is None:
         raise LookupError(f"user {user_id} not found")
+    if status == DISABLED_STATUS:
+        _ensure_not_last_super_admin(user_id)
     update_identity(
         user,
         username=username,
@@ -600,6 +726,8 @@ async def update_user_profile_async(
     user = await AsyncUser.find_one(user_id)
     if user is None:
         raise LookupError(f"user {user_id} not found")
+    if status == DISABLED_STATUS:
+        await _ensure_not_last_super_admin_async(user_id)
     await update_identity_async(
         user,
         username=username,

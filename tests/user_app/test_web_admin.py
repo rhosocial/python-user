@@ -389,6 +389,20 @@ async def test_unknown_preference_values_are_rejected(db):
         assert "preference.invalid" in response.text
 
 
+async def test_a_disabled_user_session_is_rejected_after_the_change(db):
+    user = await create_user_async("disabled-owner", "disabled@example.io")
+    await federation.link_external_identity_async(user, "keycloak", PLAIN_SUB)
+    await update_user_profile_async(user.id, status="disabled")
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, PLAIN_SUB)
+        response = client.get("/", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/auth/login"
+
+
 async def test_a_social_handle_can_be_registered_from_the_account_page(db):
     from rhosocial.user_app.contacts import AsyncUserSocialAccount
 

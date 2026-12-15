@@ -5,7 +5,7 @@ import sys
 
 from rhosocial.user.identity.models import User
 from rhosocial.user_app.profile import (
-    UserInfo, user_info, create_user, update_identity,
+    UserInfo, user_info, create_user,
 )
 
 from ._common import resolve_backend
@@ -61,7 +61,13 @@ def cmd_show(args):
 
 def _set_status(args, status: str):
     u = _load_user(args)
-    update_identity(u, status=status)
+    from rhosocial.user_app.management import set_user_status
+
+    try:
+        set_user_status(u.id, status)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
     print(f"User id={u.id} status={status}")
 
 

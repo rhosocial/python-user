@@ -55,9 +55,14 @@ def cmd_role_assign(args):
 
 def cmd_role_revoke(args):
     resolve_backend(args)
-    checker = PermissionChecker()
-    count = checker.revoke_role(args.user, args.role)
-    print(f"Revoked {count} assignment(s): user={args.user} "
+    from rhosocial.user_app.management import revoke_role
+
+    try:
+        result = revoke_role(args.user, args.role)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(f"Revoked {result['removed']} assignment(s): user={args.user} "
           f"role={args.role}")
 
 

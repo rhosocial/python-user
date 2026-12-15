@@ -206,9 +206,16 @@ async def _grant_bootstrap_admin(settings: Settings, user: Any, claims: Mapping[
     """
     subject = str(claims.get("sub") or "")
     email = str(claims.get("email") or "")
+    email_verified = claims.get("email_verified") is True or str(
+        claims.get("email_verified")
+    ).lower() == "true"
     matches = bool(
         (settings.bootstrap_admin_sub and subject == settings.bootstrap_admin_sub)
-        or (settings.bootstrap_admin_email and email == settings.bootstrap_admin_email)
+        or (
+            settings.bootstrap_admin_email
+            and email_verified
+            and email == settings.bootstrap_admin_email
+        )
     )
     if not matches or user is None or getattr(user, "id", None) is None:
         return
@@ -405,15 +412,23 @@ def create_web_app(
         )
 
     csrf = CsrfConfig(secure=settings.session_secure)
-    checker = AsyncPermissionChecker()
+    # Revocation must be visible on the next request: do not let an
+    # in-process decision cache outlive a role/status change.
+    checker = AsyncPermissionChecker(ttl_seconds=0)
 
     async def _current_user(request: Request) -> Any:
         payload = _session(request)
         if payload is None:
             return None
-        return await federation.find_user_by_external_identity_async(
+        user = await federation.find_user_by_external_identity_async(
             federation.PROVIDER_KEYCLOAK, str(payload["sub"])
         )
+        if user is None:
+            return None
+        try:
+            return await _refuse_if_disabled(user)
+        except LoginRefused:
+            return None
 
     async def _guard(request: Request, action: str, resource: str):
         user = await _current_user(request)
@@ -472,6 +487,8 @@ def create_web_app(
             user = await _current_user(request)
         except Exception:  # noqa: BLE001 - a missing local link must not 500 the page
             user = None
+        if user is None:
+            return RedirectResponse("/auth/login", status_code=303)
         preferences = None
         identities = []
         contact = None
@@ -575,6 +592,8 @@ def create_web_app(
     async def me(request: Request) -> Response:
         payload = _session(request)
         if payload is None:
+            return JSONResponse({"error": "unauthenticated"}, status_code=401)
+        if await _current_user(request) is None:
             return JSONResponse({"error": "unauthenticated"}, status_code=401)
         return JSONResponse(
             {
@@ -968,6 +987,8 @@ def create_web_app(
         login_url = f"/auth/login?next={quote(target, safe='')}"
         payload = _session(request)
         if payload is None:
+            return RedirectResponse(login_url, status_code=303)
+        if await _current_user(request) is None:
             return RedirectResponse(login_url, status_code=303)
         now = int(time.time())
         remaining = int(payload.get("exp") or 0) - now

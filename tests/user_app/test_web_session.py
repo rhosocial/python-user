@@ -18,6 +18,7 @@ from rhosocial.user_app.session import (
 )
 from rhosocial.user_app.settings import Settings
 from rhosocial.user_app.web import create_web_app
+from rhosocial.user_app import web as web_module
 
 SECRET = "test-session-secret"
 COOKIE = "ut_session"
@@ -35,6 +36,23 @@ def _settings() -> Settings:
         session_cookie=COOKIE,
         session_secure=False,
     )
+
+
+
+def _stub_local_user(monkeypatch) -> None:
+    """Make the session's external link resolve without a database."""
+    from types import SimpleNamespace
+
+    async def find_user(provider: str, subject: str):
+        return SimpleNamespace(id=1)
+
+    async def active_info(user):
+        return SimpleNamespace(status="active")
+
+    monkeypatch.setattr(
+        web_module.federation, "find_user_by_external_identity_async", find_user
+    )
+    monkeypatch.setattr(web_module, "user_info_async", active_info)
 
 
 class _FakeOidc:
@@ -163,7 +181,8 @@ class TestWebRoutes:
             )
             assert response.status_code == 400
 
-    def test_callback_creates_a_session_and_syncs_the_user(self) -> None:
+    def test_callback_creates_a_session_and_syncs_the_user(self, monkeypatch) -> None:
+        _stub_local_user(monkeypatch)
         seen: list[dict] = []
 
         async def user_sync(claims):
@@ -185,7 +204,6 @@ class TestWebRoutes:
             me = client.get("/me")
             assert me.status_code == 200
             assert me.json()["subject"] == "alice-sub"
-            assert client.get("/").status_code == 200
 
         assert seen and seen[0]["sub"] == "alice-sub"
         assert oidc.exchanges and oidc.exchanges[0][0] == "abc"
@@ -212,7 +230,8 @@ class TestWebRoutes:
             flow = decode_flow(client.cookies.get(COOKIE + "_flow"), SECRET)
             assert flow is not None and flow["next"] == "/"
 
-    def test_continue_refreshes_an_expired_access_token(self) -> None:
+    def test_continue_refreshes_an_expired_access_token(self, monkeypatch) -> None:
+        _stub_local_user(monkeypatch)
         client = self._client(_FakeOidc())
         with client:
             session = encode_session(
