@@ -44,7 +44,8 @@ Tracker 的 `GHAT_LOGIN_URL` 应指向该入口。
 
 禁用/启用账户时，配置一个具备 `manage-users` 权限的 Keycloak 机密服务账号，
 并设置 `USER_KEYCLOAK_ADMIN_*`。应用会先设置 Keycloak `enabled` 并撤销该用户会话，
-再修改本地状态；Keycloak 拒绝时本地变更失败。仅靠本地 `status=disabled`
+再修改本地状态；Keycloak 拒绝时本地变更失败。创建一个启用 service account 的机密客户端
+（如 `user-app-admin`），并给它分配 realm-management 的 `manage-users` 与 `view-users` 角色。仅靠本地 `status=disabled`
 无法撤销已经签发的 access token。
 
 主机名必须一致。Cookie 按主机隔离；从 `localhost` 打开却被重定向到别的主机名，会丢失 OIDC 流程 cookie，得到 `auth.state_invalid`。
