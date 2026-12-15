@@ -200,6 +200,7 @@ class TestWebRoutes:
             location = response.headers["location"]
             assert location.startswith("https://auth.example/logout")
             assert "post_logout_redirect_uri=" in location
+            assert "client_id=user_app" in location
             cleared = response.headers.get("set-cookie", "").lower()
             assert COOKIE in cleared
             assert "max-age=0" in cleared

@@ -22,6 +22,12 @@ def test_canonical_value_validation():
     assert normalize_currency("cny") == "CNY"
 
 
+def test_bootstrap_binds_the_preferences_model():
+    from rhosocial.user_app.bootstrap import ASYNC_MODELS
+
+    assert AsyncUserPreferences in ASYNC_MODELS
+
+
 @pytest.mark.parametrize(
     "call,value",
     [

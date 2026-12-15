@@ -76,8 +76,10 @@ def test_domain_admins_are_scoped_to_their_group(sync_db):
 def test_regular_users_are_plain_members(sync_db):
     seed_sample_organization(sync_db)
     alice = find_by_username("alice")
+    checker = PermissionChecker()
 
-    assert PermissionChecker().can(alice, "read", "user.self")
+    assert checker.can(alice, "read", "user.self")
+    assert not checker.can(alice, "read", "user.users")
 
 
 def test_relation_tuples_are_stored(sync_db):

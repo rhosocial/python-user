@@ -21,6 +21,8 @@ Identity and RBAC authorization for
      with your own 1:1 model.
    * **[Credentials and federation](identity/credentials.md)**: password
      rotation and external identity links.
+   * **[Sample organisation](identity/sample-organization.md)**: the demo
+     users, nested groups and scoped administrators.
 4. **[RBAC](rbac/README.md)**
    * **[Decision engine](rbac/README.md)**: roles, permissions, deny
      precedence, instance tier, cache.
@@ -31,3 +33,5 @@ Identity and RBAC authorization for
 6. **[CLI](cli/README.md)**
 7. **[Backends](backends/README.md)**
 8. **[Testing](testing/README.md)**
+9. **[Keycloak integration SOP](operations/keycloak-sop.md)**: local
+   end-to-end login, acceptance checks and troubleshooting.

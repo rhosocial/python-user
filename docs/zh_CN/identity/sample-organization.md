@@ -23,11 +23,11 @@ flowchart TD
 
 | 群组 | 继承角色 | 用途 |
 |---|---|---|
-| `platform` | `group_admin` | 平台运维；其负责人管理本组 |
+| `platform` | `user` | 平台运维；其负责人单独持有 `group_admin` |
 | `engineering` | `user` | 工程师，挂在 platform 下 |
 | `contractors` | `user` | 外部人员，挂在 engineering 下 |
 | `identity` | `identity_admin` | 身份管理员 |
-| `support` | `group_admin` | 支持团队；其负责人管理本组 |
+| `support` | `user` | 支持团队；其负责人单独持有 `group_admin` |
 | `finance` | `user` | 财务操作员 |
 | `security` | `auditor` | 只读安全审计 |
 

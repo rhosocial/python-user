@@ -71,11 +71,11 @@ class SampleGroupAdmin:
 
 #: Groups are listed parents-first.
 SAMPLE_GROUPS: Tuple[SampleGroup, ...] = (
-    SampleGroup("platform", roles=("group_admin",)),
+    SampleGroup("platform", roles=("user",)),
     SampleGroup("engineering", roles=("user",), parent="platform"),
     SampleGroup("contractors", roles=("user",), parent="engineering"),
     SampleGroup("identity", roles=("identity_admin",)),
-    SampleGroup("support", roles=("group_admin",)),
+    SampleGroup("support", roles=("user",)),
     SampleGroup("finance", roles=("user",)),
     SampleGroup("security", roles=("auditor",)),
 )

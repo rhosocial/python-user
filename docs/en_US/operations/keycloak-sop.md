@@ -1,0 +1,138 @@
+# Keycloak integration — standard operating procedure
+
+This procedure brings up the reference application against the sample
+organisation and verifies a real Keycloak login end to end. It is written for
+local development; production adds TLS, a secret manager and change control.
+
+Placeholders: `<local-host>` is one hostname shared by the app and Keycloak,
+`<app-port>` and `<auth-port>` are their ports, and `<local-db-scenario>` is the
+named connection that points at the development PostgreSQL instance.
+
+## 1. Prepare the database
+
+Use the fixed development database, not a second one:
+
+```powershell
+$env:PYTHONPATH='src;tests'
+$env:USER_CONNECTION='<local-db-scenario>'
+$env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
+
+rar-user init --skip-existing
+rar-user sample seed
+```
+
+`init` creates every registered table (including `user_infos` and
+`app_user_preferences`) and seeds the default roles. `sample seed` is
+idempotent; run it again and every count must be zero.
+
+Expected sample size: 10 users, 7 groups, 9 memberships, 2 relation tuples.
+
+## 2. Prepare Keycloak
+
+The realm is `rhosocial`. The application uses a **public** client named
+`user_app` with standard flow and PKCE:
+
+| Setting | Value |
+|---|---|
+| Client authentication | off (public) |
+| Standard flow | on |
+| Direct access grants | off |
+| Valid redirect URI | `http://<local-host>:<app-port>/auth/callback` |
+| Web origins | `http://<local-host>:<app-port>` |
+| Scopes | `openid profile email` |
+
+The `email` scope must emit `email` and `email_verified`. The application
+trusts `email_verified=true` only; it never infers verification from the
+address.
+
+Both names must be the same host. Cookies are host-scoped, so starting at
+`localhost` and being redirected to another hostname loses the OIDC flow
+cookie and produces `auth.state_invalid`.
+
+## 3. Start the application
+
+```powershell
+$env:PYTHONPATH='src;tests'
+$env:USER_CONNECTION='<local-db-scenario>'
+$env:USER_OIDC_ISSUER='http://<local-host>:<auth-port>/realms/rhosocial'
+$env:USER_OIDC_CLIENT_ID='user_app'
+$env:USER_OIDC_REDIRECT_URI='http://<local-host>:<app-port>/auth/callback'
+$env:USER_SESSION_SECRET='<at least 32 random bytes>'
+$env:USER_SESSION_SECURE='false'          # local HTTP only
+$env:USER_PUBLIC_URL='http://<local-host>:<app-port>'
+$env:USER_STATIC_BEARER='<operator token>'
+$env:USER_APP_HOST='::'                   # Windows: listen on IPv4 and IPv6
+$env:USER_APP_PORT='<app-port>'
+python -c "from rhosocial.user_app.web import run; run()"
+```
+
+Use `rhosocial.user_app.web.run`, not bare `uvicorn`: on Windows the async
+PostgreSQL driver refuses the default Proactor loop, and `run` installs a
+Selector loop.
+
+## 4. Create the test identities
+
+In the Keycloak Admin Console create users in the `rhosocial` realm. Mark the
+email verified and set a password (temporary passwords are fine for a manual
+check):
+
+| Keycloak username | E-mail | Local sample account |
+|---|---|---|
+| `demo.root` | `root@example.io` | `root` (super administrator) |
+| `demo.platform-lead` | `platform.lead@example.io` | `platform.lead` (scoped admin) |
+| `demo.alice` | `alice@example.io` | `alice` (ordinary user) |
+| `demo.support-agent` | `support.agent@example.io` | `support.agent` (ordinary user) |
+
+On first login the application resolves the local account by verified e-mail
+and records the external identity. When the e-mail cannot be trusted, bind
+explicitly instead:
+
+```bash
+rar-user user link --id <local-user-id> --provider keycloak --subject <sub>
+```
+
+Do **not** link an account through an unverified address.
+
+## 5. Acceptance checks
+
+| Check | Expected |
+|---|---|
+| Sign in as `demo.root` | dashboard shows the Keycloak subject and `root@example.io` |
+| Account page | linked identity `keycloak / <sub>` is listed |
+| `/admin/users` as root | 10 sample users |
+| `/admin/groups` as root | 7 groups, including nested `platform → engineering → contractors` |
+| Sign in as `demo.alice` | dashboard works; `/admin/users` returns 403 with `permission.missing` |
+| Sign in as `demo.platform-lead` | platform scope is administered; support scope is not |
+| Save preferences | values are stored as `zh_CN`, `Asia/Shanghai`, `CNY`; the locale cookie changes |
+| Sign out | signed-out page; sign-in again shows the Keycloak form, not an automatic SSO login |
+
+The super administrator sees everything because `super_admin` holds `*:*`.
+Domain administrators hold `group_admin` plus a relation tuple
+`group:<id>#admin@user:<id>`; the role grants the capability, the tuple grants
+the scope. Token roles are never trusted — every request re-reads the local
+RBAC graph.
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Browser shows 502 on `<local-host>`, `localhost` works | app listens on IPv4 only while the proxy reaches IPv6 | set `USER_APP_HOST=::` |
+| `auth.state_invalid` after Keycloak | started on a different host than the redirect URI | use one hostname from the first request |
+| 500 `No backend configured` | an application model is missing from `ASYNC_MODELS` | add it to `rhosocial/user_app/bootstrap.py`; a test guards the preference model |
+| `/admin/users` 403 for a regular user | the group tree grants an administrator role | inspect `group_roles` and `user_roles`; regular groups should carry `user` |
+| Keycloak asks “Do you want to log out?” | end-session was called without an ID token hint | expected; confirming ends the SSO session |
+| Login immediately returns to the app after logout | Keycloak SSO session is still active | complete the Keycloak logout confirmation, then sign in again |
+| SQL warnings about unconstrained key columns | diagnostic only | no action for correctness |
+
+## 7. Security and rollback
+
+- Keycloak owns credentials, MFA and sessions. Do not create local password
+  rows for these accounts.
+- Never accept roles from the token as authorization; local RBAC is the source
+  of truth and revocation is immediate.
+- `sample seed` is development data. Do not run it against production.
+- To reset a development database, restore its backup or drop the schema and
+  rerun `rar-user init --skip-existing` followed by `rar-user sample seed`.
+- Record realm/client/redirect changes in the realm configuration file so a
+  replay reproduces them; keep real hostnames and passwords in untracked local
+  configuration only.

@@ -27,11 +27,11 @@ flowchart TD
 
 | Group | Inherited role | Purpose |
 |---|---|---|
-| `platform` | `group_admin` | platform operations; its lead administers this group |
+| `platform` | `user` | platform operations; its lead holds `group_admin` explicitly |
 | `engineering` | `user` | engineers, nested under platform |
 | `contractors` | `user` | external staff, nested under engineering |
 | `identity` | `identity_admin` | identity operators |
-| `support` | `group_admin` | support desk; its lead administers this group |
+| `support` | `user` | support desk; its lead holds `group_admin` explicitly |
 | `finance` | `user` | finance operators |
 | `security` | `auditor` | read-only security oversight |
 

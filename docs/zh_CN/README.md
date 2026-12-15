@@ -17,6 +17,7 @@
 3. **[身份](identity/README.md)**
    * **[示例信息表](identity/profile.md)**：用你自己的 1:1 模型替换 `user_infos`。
    * **[凭据与外部身份](identity/credentials.md)**：密码轮换与外部身份链接。
+   * **[示例组织架构](identity/sample-organization.md)**：演示用户、嵌套群组与有作用域的管理员。
 4. **[RBAC](rbac/README.md)**
    * **[判定引擎](rbac/README.md)**：角色、权限、deny 优先、实例层、缓存。
    * **[进阶能力](rbac/features.md)**：组继承（RBAC1）、ReBAC 关系元组、ABAC 条件、决策审计。
@@ -25,3 +26,4 @@
 6. **[命令行](cli/README.md)**
 7. **[后端](backends/README.md)**
 8. **[测试](testing/README.md)**
+9. **[Keycloak 联调标准操作手册](operations/keycloak-sop.md)**：本地端到端登录、验收清单与故障排查。

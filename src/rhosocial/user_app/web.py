@@ -893,10 +893,10 @@ def create_web_app(
                 endpoint = ""
             base = _app_base(settings)
             if endpoint and base:
-                target = (
-                    f"{endpoint}?"
-                    + urlencode({"post_logout_redirect_uri": f"{base}/auth/signed-out"})
-                )
+                params = {"post_logout_redirect_uri": f"{base}/auth/signed-out"}
+                if settings.oidc_client_id:
+                    params["client_id"] = settings.oidc_client_id
+                target = f"{endpoint}?" + urlencode(params)
         response = RedirectResponse(target, status_code=303)
         response.delete_cookie(settings.session_cookie, path="/")
         response.delete_cookie(settings.access_cookie, path="/")

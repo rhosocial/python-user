@@ -82,12 +82,12 @@ msgstr "资料修改被拒绝。"
 
 #: src/rhosocial/user_app/errors.py:82
 msgid "The preference change was rejected."
-msgstr "????????"
+msgstr "偏好修改被拒绝。"
 
 #: src/rhosocial/user_app/errors.py:84
 #: src/rhosocial/user_app/templates/dashboard.html:20
 msgid "Preferences"
-msgstr "??"
+msgstr "偏好"
 
 #: src/rhosocial/user_app/errors.py:87
 msgid "The group change was rejected."
@@ -297,23 +297,23 @@ msgstr "会话过期时间"
 
 #: src/rhosocial/user_app/templates/dashboard.html:22
 msgid "Stored as canonical codes; the interface translates and formats them."
-msgstr "????????????????????"
+msgstr "仅保存规范代码，由界面负责翻译与格式化。"
 
 #: src/rhosocial/user_app/templates/dashboard.html:33
 msgid "Time zone"
-msgstr "??"
+msgstr "时区"
 
 #: src/rhosocial/user_app/templates/dashboard.html:37
 msgid "Currency"
-msgstr "??"
+msgstr "货币"
 
 #: src/rhosocial/user_app/templates/dashboard.html:41
 msgid "Save preferences"
-msgstr "????"
+msgstr "保存偏好"
 
 #: src/rhosocial/user_app/templates/dashboard.html:45
 msgid "Local account not linked."
-msgstr "?????????"
+msgstr "本地账户尚未关联。"
 
 #: src/rhosocial/user_app/templates/dashboard.html:52
 msgid "Management"
@@ -341,7 +341,7 @@ msgstr "允许与拒绝的决策"
 
 #: src/rhosocial/user_app/templates/dashboard.html:63
 msgid "Linked identities"
-msgstr "?????"
+msgstr "已关联身份"
 
 #: src/rhosocial/user_app/templates/dashboard.html:64
 msgid ""
@@ -351,17 +351,17 @@ msgstr ""
 
 #: src/rhosocial/user_app/templates/dashboard.html:70
 msgid "Provider"
-msgstr "???"
+msgstr "提供方"
 
 #: src/rhosocial/user_app/templates/dashboard.html:72
 #: src/rhosocial/user_app/templates/user_detail.html:28
 #: src/rhosocial/user_app/templates/user_detail.html:49
 msgid "Display name"
-msgstr "????"
+msgstr "显示名称"
 
 #: src/rhosocial/user_app/templates/dashboard.html:87
 msgid "No linked identities."
-msgstr "????????"
+msgstr "暂无已关联身份。"
 
 #: src/rhosocial/user_app/templates/group_detail.html:6
 msgid "All groups"
