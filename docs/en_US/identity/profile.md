@@ -114,3 +114,58 @@ not built.
 `users` answers "which user is this"; `user_infos` keeps the attributes. The
 split keeps the identity row small and lets a deployment add, remove or replace
 the attribute set without touching `users`.
+
+## What else can live beside the anchor
+
+The anchor stays `id` + timestamps. Everything below belongs to an application
+table keyed by `user_id`; the list is a menu, not a schema to copy wholesale.
+
+| Field | Typical shape | Put it in | Note |
+|---|---|---|---|
+| `username` | bounded `VARCHAR`, unique | profile | login handle; could instead be owned by the IdP |
+| `email` | bounded `VARCHAR`, unique | profile | store the verified flag beside it |
+| `email_verified` | `BOOLEAN` | profile | never infer it from the address |
+| `display_name` | `VARCHAR` / `TEXT` | profile | what the UI shows |
+| `avatar_url` | `TEXT` | profile | a URL, not image bytes |
+| `phone` | `VARCHAR` | profile | optional contact, not a login identifier by default |
+| `status` | `VARCHAR(16)` | profile | `active` / `disabled`; drives sign-in refusal |
+| `given_name`, `family_name` | `VARCHAR` | profile | split names where the domain needs them |
+| `locale` | BCP 47 tag | preferences | canonical code, not a translated label |
+| `timezone` | IANA name | preferences | e.g. `Asia/Shanghai` |
+| `currency` | ISO 4217 code | preferences | e.g. `CNY` |
+| `theme`, `notifications_*` | enum / boolean | preferences | presentation choices |
+| `job_title`, `department`, `employee_no` | `VARCHAR` | organisation profile | may be tenant-scoped and change on transfer |
+| `legal_name`, `date_of_birth`, `address`, `national_id` | typed columns or JSON | sensitive profile | separate table with access control, consent and retention rules |
+| `last_login_at`, `last_seen_at` | UTC timestamp | activity / audit | derived from sessions or audit events, not profile truth |
+| `provider`, `subject` | `VARCHAR` | `external_identities` | `(provider, subject)` is unique |
+| password hash | credential format | `password_auths` | not used when an external IdP owns credentials |
+| roles, groups, permissions | relation rows | RBAC tables | never columns on the user |
+
+Rules of thumb:
+
+- If it identifies *which* user this is, it may be an identifier on the profile;
+  if it only describes the user, keep it out of `users`.
+- If it can be null for most users, it is profile data, not an anchor column.
+- If it carries privacy or retention obligations, isolate it in its own table so
+  access, export and deletion can be reasoned about separately.
+- If it is a preference, store the canonical code; translate in the presentation
+  layer.
+- If it answers "what happened", record it as an audit or activity event, not as
+  mutable profile state.
+
+An application may extend the reference profile by adding fields to its own
+model:
+
+```python
+class AppUserInfo(UserInfo):
+    @classmethod
+    def table_name(cls):
+        return "app_user_infos"
+
+    phone: Annotated[Optional[str], UseSqlType(VarCharType(length=64))] = None
+    avatar_url: Annotated[Optional[str], UseSqlType(TextType())] = None
+    job_title: Annotated[Optional[str], UseSqlType(VarCharType(length=128))] = None
+```
+
+Then attach it to the derived user model as a `HasOne` relation, exactly as the
+reference `AppUser.info` does.

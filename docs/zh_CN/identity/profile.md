@@ -109,5 +109,53 @@ create_all(backend, sources=[User, AppUserInfo])
 
 ## 为什么两张表
 
-`users` 回答"这是哪个用户"；`user_infos` 保存属性。拆开让身份行保持很小，
+`users` 回答“这是哪个用户”；`user_infos` 保存属性。拆开让身份行保持很小，
 并允许部署增删或替换属性集而不动 `users`。
+
+## 身份锚点旁边还能放哪些信息
+
+锚点始终只有 `id` 与时间戳。下面这些都属于以 `user_id` 为键的应用表；这是一份可选项清单，不是要照搬的表结构。
+
+| 字段 | 典型形态 | 放在哪里 | 说明 |
+|---|---|---|---|
+| `username` | 有界 `VARCHAR`，唯一 | profile | 登录名；也可由 IdP 持有 |
+| `email` | 有界 `VARCHAR`，唯一 | profile | 旁边保存验证标记 |
+| `email_verified` | `BOOLEAN` | profile | 不能从地址本身推断 |
+| `display_name` | `VARCHAR` / `TEXT` | profile | 界面展示名 |
+| `avatar_url` | `TEXT` | profile | 存 URL，不存图片字节 |
+| `phone` | `VARCHAR` | profile | 可选联系方式，默认不作为登录标识 |
+| `status` | `VARCHAR(16)` | profile | `active` / `disabled`，决定是否允许登录 |
+| `given_name`、`family_name` | `VARCHAR` | profile | 业务需要拆分姓名时使用 |
+| `locale` | BCP 47 标签 | preferences | 规范代码，不是翻译后的名称 |
+| `timezone` | IANA 名称 | preferences | 如 `Asia/Shanghai` |
+| `currency` | ISO 4217 代码 | preferences | 如 `CNY` |
+| `theme`、`notifications_*` | 枚举 / 布尔 | preferences | 展示与通知偏好 |
+| `job_title`、`department`、`employee_no` | `VARCHAR` | 组织资料 | 可能按租户隔离，调岗后会变 |
+| `legal_name`、`date_of_birth`、`address`、`national_id` | 类型列或 JSON | 敏感资料 | 单独建表，配访问控制、同意与保留策略 |
+| `last_login_at`、`last_seen_at` | UTC 时间戳 | 活动 / 审计 | 从会话或审计事件推导，不是资料事实 |
+| `provider`、`subject` | `VARCHAR` | `external_identities` | `(provider, subject)` 唯一 |
+| 密码哈希 | 凭据格式 | `password_auths` | 外部 IdP 持有凭据时不使用 |
+| 角色、组、权限 | 关系行 | RBAC 表 | 绝不做成用户表的列 |
+
+判断原则：
+
+- 它回答“这是哪个用户”，才可能是资料上的标识；只描述用户，就不要放进 `users`。
+- 大多数用户都为空，说明它是资料，不是锚点列。
+- 有隐私或保留义务的字段单独建表，访问、导出、删除才能分别处理。
+- 偏好只存规范代码，翻译与格式化留给表现层。
+- 它回答“发生过什么”，就记成审计或活动事件，不要写成可变的资料状态。
+
+应用可以这样给参考资料表加字段：
+
+```python
+class AppUserInfo(UserInfo):
+    @classmethod
+    def table_name(cls):
+        return "app_user_infos"
+
+    phone: Annotated[Optional[str], UseSqlType(VarCharType(length=64))] = None
+    avatar_url: Annotated[Optional[str], UseSqlType(TextType())] = None
+    job_title: Annotated[Optional[str], UseSqlType(VarCharType(length=128))] = None
+```
+
+再像参考应用的 `AppUser.info` 那样，用 `HasOne` 把它挂到派生用户模型上。

@@ -78,6 +78,11 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "profile.invalid": ErrorSpec(
         N_("The profile change was rejected."), status=403, title=N_("Forbidden")
     ),
+    "preference.invalid": ErrorSpec(
+        N_("The preference change was rejected."),
+        status=400,
+        title=N_("Preferences"),
+    ),
     "group.invalid": ErrorSpec(
         N_("The group change was rejected."), status=403, title=N_("Forbidden")
     ),

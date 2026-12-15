@@ -17,6 +17,38 @@
   </section>
 
   <section class="card">
+    <h2>{{ gettext("Preferences") }}</h2>
+    {% if preferences %}
+    <p class="muted">{{ gettext("Stored as canonical codes; the interface translates and formats them.") }}</p>
+    <form method="post" action="/account/preferences" class="form-grid">
+      {{ csrf_input(csrf_field, token) }}
+      <label class="field">
+        <span>{{ gettext("Language") }}</span>
+        <select name="locale">
+          <option value="en"{% if preferences.locale == 'en' %} selected{% endif %}>English</option>
+          <option value="zh_CN"{% if preferences.locale == 'zh_CN' %} selected{% endif %}>简体中文</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ gettext("Time zone") }}</span>
+        <input name="timezone" value="{{ preferences.timezone }}" required placeholder="Asia/Shanghai">
+      </label>
+      <label class="field">
+        <span>{{ gettext("Currency") }}</span>
+        <input name="currency" value="{{ preferences.currency }}" required maxlength="3" placeholder="CNY">
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">{{ gettext("Save preferences") }}</button>
+      </div>
+    </form>
+    {% else %}
+    <p class="muted">{{ gettext("Local account not linked.") }}</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid grid--two">
+  <section class="card">
     <h2>{{ gettext("Management") }}</h2>
     <p class="muted">{{ gettext("User, group, role and audit pages are guarded by the local RBAC graph.") }}</p>
     <div class="link-grid">
@@ -25,6 +57,35 @@
       <a class="link-tile" href="/admin/roles"><strong>{{ gettext("Roles") }}</strong><span>{{ gettext("Permissions bundled per role") }}</span></a>
       <a class="link-tile" href="/admin/audits"><strong>{{ gettext("Audits") }}</strong><span>{{ gettext("Allow and deny decisions") }}</span></a>
     </div>
+  </section>
+
+  <section class="card">
+    <h2>{{ gettext("Linked identities") }}</h2>
+    <p class="muted">{{ gettext("External providers bound to this local account. Credentials and MFA stay with the provider.") }}</p>
+    {% if identities %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ gettext("Provider") }}</th>
+            <th scope="col">{{ gettext("Subject") }}</th>
+            <th scope="col">{{ gettext("Display name") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for identity in identities %}
+          <tr>
+            <td>{{ identity.provider }}</td>
+            <td class="mono">{{ identity.subject }}</td>
+            <td>{{ identity.display_name or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">{{ gettext("No linked identities.") }}</p>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

@@ -80,6 +80,7 @@ from .oidc import (
     new_nonce,
     new_state,
 )
+from .preferences import ensure_preferences_async, update_preferences_async
 from .serve import settings_from_environment
 from .session import decode_flow, decode_session, encode_flow, encode_session
 from .settings import Settings
@@ -409,6 +410,11 @@ def create_web_app(
             user = await _current_user(request)
         except Exception:  # noqa: BLE001 - a missing local link must not 500 the page
             user = None
+        preferences = None
+        identities = []
+        if user is not None:
+            preferences = await ensure_preferences_async(user)
+            identities = await list_user_identities_async(user.id)
         expires_at = None
         exp = payload.get("exp")
         if isinstance(exp, (int, float)):
@@ -420,7 +426,47 @@ def create_web_app(
             user,
             section="home",
             expires_at=expires_at,
+            preferences=preferences,
+            identities=identities,
         )
+
+    @app.post("/account/preferences")
+    async def save_preferences(request: Request) -> Response:
+        payload = _session(request)
+        if payload is None:
+            return RedirectResponse("/auth/login", status_code=303)
+        user = await _current_user(request)
+        if user is None:
+            return RedirectResponse("/auth/login", status_code=303)
+        form = {key: str(value) for key, value in (await request.form()).items()}
+        if not check(
+            csrf,
+            method=request.method,
+            cookie=request.cookies.get(csrf.cookie_name),
+            form=form,
+        ):
+            return _error(request, "auth.csrf_invalid")
+        try:
+            preferences = await update_preferences_async(
+                user,
+                locale=form.get("locale") or None,
+                timezone=form.get("timezone") or None,
+                currency=form.get("currency") or None,
+            )
+        except ValueError as exc:
+            logger.info("preference update rejected: %s", exc)
+            return _error(request, "preference.invalid")
+        response = RedirectResponse("/", status_code=303)
+        response.set_cookie(
+            LOCALE_COOKIE,
+            locale_tag(preferences.locale),
+            max_age=365 * 24 * 3600,
+            httponly=True,
+            secure=settings.session_secure,
+            samesite="lax",
+            path="/",
+        )
+        return response
 
     @app.get("/me")
     async def me(request: Request) -> Response:

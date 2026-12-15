@@ -307,3 +307,83 @@ async def test_every_tab_shares_one_csrf_token(db):
             follow_redirects=False,
         )
         assert accepted.status_code == 303
+
+
+async def test_account_page_shows_preferences_and_the_linked_identity(db):
+    from rhosocial.user_app.preferences import update_preferences_async
+
+    user = await create_user_async("account-owner", "owner@example.io")
+    await federation.link_external_identity_async(user, "keycloak", PLAIN_SUB)
+    await update_preferences_async(
+        user, locale="zh_CN", timezone="Asia/Shanghai", currency="CNY"
+    )
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, PLAIN_SUB, name="Owner")
+        page = client.get("/")
+
+        assert page.status_code == 200
+        assert "Asia/Shanghai" in page.text
+        assert 'value="CNY"' in page.text
+        assert "keycloak" in page.text
+        assert PLAIN_SUB in page.text
+        assert 'action="/account/preferences"' in page.text
+
+
+async def test_saving_preferences_updates_the_table_and_the_locale_cookie(db):
+    from rhosocial.user_app.preferences import get_preferences_async
+
+    user = await create_user_async("pref-owner", "pref@example.io")
+    await federation.link_external_identity_async(user, "keycloak", PLAIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, PLAIN_SUB, name="Owner")
+        client.get("/")
+        token = client.cookies.get("csrf_token")
+
+        response = client.post(
+            "/account/preferences",
+            data={
+                "locale": "zh-CN",
+                "timezone": "Asia/Shanghai",
+                "currency": "cny",
+                "csrf_token": token,
+            },
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 303
+        assert client.cookies.get("RHOSOCIAL_LOCALE") == "zh-CN"
+        stored = await get_preferences_async(user)
+        assert (stored.locale, stored.timezone, stored.currency) == (
+            "zh_CN",
+            "Asia/Shanghai",
+            "CNY",
+        )
+
+
+async def test_unknown_preference_values_are_rejected(db):
+    user = await create_user_async("pref-owner", "pref@example.io")
+    await federation.link_external_identity_async(user, "keycloak", PLAIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, PLAIN_SUB)
+        client.get("/")
+        token = client.cookies.get("csrf_token")
+
+        response = client.post(
+            "/account/preferences",
+            data={
+                "locale": "en",
+                "timezone": "Mars/Olympus",
+                "currency": "USD",
+                "csrf_token": token,
+            },
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 400
+        assert "preference.invalid" in response.text
