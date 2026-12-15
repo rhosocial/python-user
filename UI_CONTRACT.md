@@ -178,6 +178,11 @@ Before a second application adopts the contract:
 - [ ] the page is usable at 360px wide;
 - [ ] no inline script, no CDN, no business template inside the shared layer.
 
+The 360px check is manual for now: DevTools device toolbar at 360×800, or a
+window dragged to that width. If it becomes a fixed check, use an opt-in
+Playwright script against the installed Chrome channel (`channel="chrome"`);
+Playwright is not a runtime or default-CI dependency.
+
 ## 12. Extraction criteria
 
 Move the implementation to `rhosocial-webui` only when:
