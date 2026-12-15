@@ -1,0 +1,392 @@
+# Chinese (Simplified, China) translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-15 20:23+0800\n"
+"PO-Revision-Date: 2026-12-15 20:23+0800\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/user_app/templates/_macros.html:12
+msgid "allow"
+msgstr "允许"
+
+#: src/rhosocial/user_app/templates/_macros.html:12
+msgid "deny"
+msgstr "拒绝"
+
+#: src/rhosocial/user_app/templates/_users_table.html:3
+#, python-format
+msgid "%(count)s shown"
+msgstr "共 %(count)s 条"
+
+#: src/rhosocial/user_app/templates/_users_table.html:10
+#: src/rhosocial/user_app/templates/audits.html:15
+#: src/rhosocial/user_app/templates/group_detail.html:20
+#: src/rhosocial/user_app/templates/groups.html:14
+#: src/rhosocial/user_app/templates/roles.html:15
+msgid "ID"
+msgstr "ID"
+
+#: src/rhosocial/user_app/templates/_users_table.html:11
+#: src/rhosocial/user_app/templates/group_detail.html:20
+#: src/rhosocial/user_app/templates/user_detail.html:20
+#: src/rhosocial/user_app/templates/user_detail.html:47
+msgid "Username"
+msgstr "用户名"
+
+#: src/rhosocial/user_app/templates/_users_table.html:12
+#: src/rhosocial/user_app/templates/dashboard.html:13
+#: src/rhosocial/user_app/templates/group_detail.html:20
+#: src/rhosocial/user_app/templates/user_detail.html:24
+#: src/rhosocial/user_app/templates/user_detail.html:48
+msgid "E-mail"
+msgstr "邮箱"
+
+#: src/rhosocial/user_app/templates/_users_table.html:13
+#: src/rhosocial/user_app/templates/user_detail.html:32
+#: src/rhosocial/user_app/templates/user_detail.html:50
+msgid "Status"
+msgstr "状态"
+
+#: src/rhosocial/user_app/templates/_users_table.html:30
+#, python-format
+msgid "No users match “%(query)s”."
+msgstr "没有匹配“%(query)s”的用户。"
+
+#: src/rhosocial/user_app/templates/_users_table.html:30
+msgid "No users yet."
+msgstr "暂无用户。"
+
+#: src/rhosocial/user_app/templates/audits.html:5
+msgid "Every guarded decision, newest first (up to 200 rows)."
+msgstr "所有受保护决策，按时间倒序（最多 200 条）。"
+
+#: src/rhosocial/user_app/templates/audits.html:15
+#: src/rhosocial/user_app/templates/group_detail.html:51
+msgid "User"
+msgstr "用户"
+
+#: src/rhosocial/user_app/templates/audits.html:16
+msgid "Action"
+msgstr "操作"
+
+#: src/rhosocial/user_app/templates/audits.html:16
+msgid "Resource"
+msgstr "资源"
+
+#: src/rhosocial/user_app/templates/audits.html:17
+msgid "Decision"
+msgstr "决策"
+
+#: src/rhosocial/user_app/templates/audits.html:17
+msgid "Reason"
+msgstr "原因"
+
+#: src/rhosocial/user_app/templates/audits.html:35
+msgid "No audit entries yet."
+msgstr "暂无审计记录。"
+
+#: src/rhosocial/user_app/templates/base.html:13
+msgid "Skip to content"
+msgstr "跳到主要内容"
+
+#: src/rhosocial/user_app/templates/base.html:23
+msgid "Main"
+msgstr "主导航"
+
+#: src/rhosocial/user_app/templates/base.html:24
+#: src/rhosocial/user_app/templates/base.html:40
+msgid "Overview"
+msgstr "概览"
+
+#: src/rhosocial/user_app/templates/base.html:25
+#: src/rhosocial/user_app/templates/base.html:41
+#: src/rhosocial/user_app/templates/dashboard.html:23
+msgid "Users"
+msgstr "用户"
+
+#: src/rhosocial/user_app/templates/base.html:26
+#: src/rhosocial/user_app/templates/dashboard.html:24
+#: src/rhosocial/user_app/templates/user_detail.html:84
+msgid "Groups"
+msgstr "组"
+
+#: src/rhosocial/user_app/templates/base.html:27
+#: src/rhosocial/user_app/templates/dashboard.html:25
+#: src/rhosocial/user_app/templates/group_detail.html:62
+#: src/rhosocial/user_app/templates/user_detail.html:56
+msgid "Roles"
+msgstr "角色"
+
+#: src/rhosocial/user_app/templates/base.html:28
+#: src/rhosocial/user_app/templates/dashboard.html:26
+msgid "Audits"
+msgstr "审计"
+
+#: src/rhosocial/user_app/templates/base.html:32
+msgid "Account menu"
+msgstr "账户菜单"
+
+#: src/rhosocial/user_app/templates/base.html:38
+msgid "Signed in as"
+msgstr "当前登录"
+
+#: src/rhosocial/user_app/templates/base.html:42
+msgid "Language"
+msgstr "语言"
+
+#: src/rhosocial/user_app/templates/base.html:50
+msgid "Sign out"
+msgstr "退出登录"
+
+#: src/rhosocial/user_app/templates/base.html:72
+msgid "Identity and RBAC for rhosocial-activerecord"
+msgstr "rhosocial-activerecord 的身份与 RBAC"
+
+#: src/rhosocial/user_app/templates/base.html:74
+msgid "Keycloak session · roles resolved on every request"
+msgstr "Keycloak 会话 · 每次请求重新解析角色"
+
+#: src/rhosocial/user_app/templates/dashboard.html:4
+msgid ""
+"Signed in through Keycloak. Roles are read from the local graph on every "
+"request."
+msgstr "已通过 Keycloak 登录；角色在每次请求时从本地图重新读取。"
+
+#: src/rhosocial/user_app/templates/dashboard.html:10
+msgid "Account"
+msgstr "账户"
+
+#: src/rhosocial/user_app/templates/dashboard.html:12
+msgid "Subject"
+msgstr "主体"
+
+#: src/rhosocial/user_app/templates/dashboard.html:14
+#: src/rhosocial/user_app/templates/groups.html:14
+#: src/rhosocial/user_app/templates/groups.html:38
+#: src/rhosocial/user_app/templates/roles.html:15
+msgid "Name"
+msgstr "姓名"
+
+#: src/rhosocial/user_app/templates/dashboard.html:15
+msgid "Session expires"
+msgstr "会话过期时间"
+
+#: src/rhosocial/user_app/templates/dashboard.html:20
+msgid "Management"
+msgstr "管理"
+
+#: src/rhosocial/user_app/templates/dashboard.html:21
+msgid "User, group, role and audit pages are guarded by the local RBAC graph."
+msgstr "用户、组、角色与审计页面由本地 RBAC 图保护。"
+
+#: src/rhosocial/user_app/templates/dashboard.html:23
+msgid "Profiles, status and role assignments"
+msgstr "资料、状态与角色分配"
+
+#: src/rhosocial/user_app/templates/dashboard.html:24
+msgid "Memberships and inherited roles"
+msgstr "成员关系与继承角色"
+
+#: src/rhosocial/user_app/templates/dashboard.html:25
+msgid "Permissions bundled per role"
+msgstr "角色包含的权限"
+
+#: src/rhosocial/user_app/templates/dashboard.html:26
+msgid "Allow and deny decisions"
+msgstr "允许与拒绝的决策"
+
+#: src/rhosocial/user_app/templates/group_detail.html:6
+msgid "All groups"
+msgstr "所有组"
+
+#: src/rhosocial/user_app/templates/group_detail.html:7
+#: src/rhosocial/user_app/templates/user_detail.html:7
+msgid "local id"
+msgstr "本地 ID"
+
+#: src/rhosocial/user_app/templates/group_detail.html:14
+msgid "Members"
+msgstr "成员"
+
+#: src/rhosocial/user_app/templates/group_detail.html:34
+msgid "Remove"
+msgstr "移除"
+
+#: src/rhosocial/user_app/templates/group_detail.html:44
+msgid "No members yet."
+msgstr "暂无成员。"
+
+#: src/rhosocial/user_app/templates/group_detail.html:48
+msgid "Add a member"
+msgstr "添加成员"
+
+#: src/rhosocial/user_app/templates/group_detail.html:56
+msgid "Add member"
+msgstr "添加"
+
+#: src/rhosocial/user_app/templates/group_detail.html:70
+msgid "No roles attached to this group."
+msgstr "该组暂无角色。"
+
+#: src/rhosocial/user_app/templates/groups.html:5
+msgid "Hierarchies are expressed with parent_id."
+msgstr "层级通过 parent_id 表示。"
+
+#: src/rhosocial/user_app/templates/groups.html:14
+msgid "Parent"
+msgstr "父组"
+
+#: src/rhosocial/user_app/templates/groups.html:28
+msgid "No groups yet."
+msgstr "暂无组。"
+
+#: src/rhosocial/user_app/templates/groups.html:34
+msgid "Create a group"
+msgstr "创建组"
+
+#: src/rhosocial/user_app/templates/groups.html:42
+msgid "Parent id"
+msgstr "父组 ID"
+
+#: src/rhosocial/user_app/templates/groups.html:42
+msgid "optional"
+msgstr "可选"
+
+#: src/rhosocial/user_app/templates/groups.html:46
+msgid "Create group"
+msgstr "创建"
+
+#: src/rhosocial/user_app/templates/roles.html:5
+msgid "A role is a named bundle of permissions."
+msgstr "角色是一组命名权限。"
+
+#: src/rhosocial/user_app/templates/roles.html:16
+msgid "Description"
+msgstr "描述"
+
+#: src/rhosocial/user_app/templates/roles.html:16
+msgid "Permissions"
+msgstr "权限"
+
+#: src/rhosocial/user_app/templates/roles.html:32
+msgid "No roles defined."
+msgstr "暂无角色。"
+
+#: src/rhosocial/user_app/templates/signed_out.html:5
+msgid "You have signed out. The local session and the tracker token are gone."
+msgstr "你已退出登录。本地会话与 tracker 令牌均已清除。"
+
+#: src/rhosocial/user_app/templates/signed_out.html:6
+msgid "Sign in again"
+msgstr "重新登录"
+
+#: src/rhosocial/user_app/templates/user_detail.html:6
+msgid "All users"
+msgstr "所有用户"
+
+#: src/rhosocial/user_app/templates/user_detail.html:16
+#: src/rhosocial/user_app/templates/user_detail.html:45
+msgid "Profile"
+msgstr "资料"
+
+#: src/rhosocial/user_app/templates/user_detail.html:28
+#: src/rhosocial/user_app/templates/user_detail.html:49
+msgid "Display name"
+msgstr "显示名称"
+
+#: src/rhosocial/user_app/templates/user_detail.html:34
+msgid "active"
+msgstr "启用"
+
+#: src/rhosocial/user_app/templates/user_detail.html:35
+msgid "disabled"
+msgstr "禁用"
+
+#: src/rhosocial/user_app/templates/user_detail.html:39
+msgid "Save profile"
+msgstr "保存资料"
+
+#: src/rhosocial/user_app/templates/user_detail.html:64
+msgid "No roles assigned."
+msgstr "未分配角色。"
+
+#: src/rhosocial/user_app/templates/user_detail.html:68
+msgid "Assign a role"
+msgstr "分配角色"
+
+#: src/rhosocial/user_app/templates/user_detail.html:71
+msgid "Role"
+msgstr "角色"
+
+#: src/rhosocial/user_app/templates/user_detail.html:76
+msgid "Assign"
+msgstr "分配"
+
+#: src/rhosocial/user_app/templates/user_detail.html:92
+msgid "No group memberships."
+msgstr "未加入任何组。"
+
+#: src/rhosocial/user_app/templates/user_detail.html:97
+msgid "External identities"
+msgstr "外部身份"
+
+#: src/rhosocial/user_app/templates/user_detail.html:105
+msgid "No external identity linked."
+msgstr "未关联外部身份。"
+
+#: src/rhosocial/user_app/templates/users.html:4
+msgid "Accounts created by first login (JIT) or by the CLI."
+msgstr "通过首次登录（JIT）或 CLI 创建的账户。"
+
+#: src/rhosocial/user_app/templates/users.html:11
+#: src/rhosocial/user_app/templates/users.html:17
+msgid "Search"
+msgstr "搜索"
+
+#: src/rhosocial/user_app/templates/users.html:12
+msgid "Username or e-mail"
+msgstr "用户名或邮箱"
+
+#, python-format
+msgid "No users match ?%(query)s?."
+msgstr "?????%(query)s?????"
+
+msgid "Keycloak session ? roles resolved on every request"
+msgstr "Keycloak ?? ? ??????????"
+
+#, python-format
+msgid "User %(id)s"
+msgstr "用户 %(id)s"
+
+#, python-format
+msgid "Group %(id)s"
+msgstr "组 %(id)s"
+
+msgid "Signed out"
+msgstr "已退出"
+
+msgid "Unsupported language"
+msgstr "不支持的语言"
+
+msgid "Sign-in failed"
+msgstr "登录失败"
+
+msgid "Forbidden"
+msgstr "禁止访问"
+
+msgid "Not found"
+msgstr "未找到"
+

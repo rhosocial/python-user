@@ -1,6 +1,6 @@
 {% from "_macros.html" import csrf_input %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ locale|replace('_', '-') }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', path='app.js') }}" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">{{ gettext("Skip to content") }}</a>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="brand" href="/" aria-label="rhosocial user, home">
@@ -20,29 +20,34 @@
       </a>
       {% if actor %}
       {% set account_label = account.email if account and account.email else 'user ' ~ actor.id %}
-      <nav class="nav" aria-label="Main">
-        <a class="nav__link{% if section == 'home' %} is-active{% endif %}" href="/">Overview</a>
-        <a class="nav__link{% if section == 'users' %} is-active{% endif %}" href="/admin/users">Users</a>
-        <a class="nav__link{% if section == 'groups' %} is-active{% endif %}" href="/admin/groups">Groups</a>
-        <a class="nav__link{% if section == 'roles' %} is-active{% endif %}" href="/admin/roles">Roles</a>
-        <a class="nav__link{% if section == 'audits' %} is-active{% endif %}" href="/admin/audits">Audits</a>
+      <nav class="nav" aria-label="{{ gettext('Main') }}">
+        <a class="nav__link{% if section == 'home' %} is-active{% endif %}" href="/">{{ gettext("Overview") }}</a>
+        <a class="nav__link{% if section == 'users' %} is-active{% endif %}" href="/admin/users">{{ gettext("Users") }}</a>
+        <a class="nav__link{% if section == 'groups' %} is-active{% endif %}" href="/admin/groups">{{ gettext("Groups") }}</a>
+        <a class="nav__link{% if section == 'roles' %} is-active{% endif %}" href="/admin/roles">{{ gettext("Roles") }}</a>
+        <a class="nav__link{% if section == 'audits' %} is-active{% endif %}" href="/admin/audits">{{ gettext("Audits") }}</a>
       </nav>
       <div class="account">
         <details class="menu">
-          <summary class="menu__trigger" aria-label="Account menu">
+          <summary class="menu__trigger" aria-label="{{ gettext('Account menu') }}">
             <span class="avatar" aria-hidden="true">{{ account_label[0]|upper }}</span>
             <span class="menu__label">{{ account_label }}</span>
             <span class="menu__caret" aria-hidden="true"></span>
           </summary>
           <div class="menu__panel">
-            <p class="menu__heading">Signed in as</p>
+            <p class="menu__heading">{{ gettext("Signed in as") }}</p>
             <p class="menu__email">{{ account_label }}</p>
-            <a class="menu__item" href="/">Overview</a>
-            <a class="menu__item" href="/admin/users">Users</a>
+            <a class="menu__item" href="/">{{ gettext("Overview") }}</a>
+            <a class="menu__item" href="/admin/users">{{ gettext("Users") }}</a>
+            <p class="menu__heading">{{ gettext("Language") }}</p>
+            <div class="menu__lang">
+              <a class="menu__item{% if locale == 'en' %} is-active{% endif %}" href="/locale/en?next={{ request.url.path }}">English</a>
+              <a class="menu__item{% if locale == 'zh_CN' %} is-active{% endif %}" href="/locale/zh_CN?next={{ request.url.path }}">简体中文</a>
+            </div>
             <hr class="menu__sep">
             <form method="post" action="/auth/logout" class="menu__form">
               {{ csrf_input(csrf_field, token) }}
-              <button class="menu__item menu__item--button" type="submit">Sign out</button>
+              <button class="menu__item menu__item--button" type="submit">{{ gettext("Sign out") }}</button>
             </form>
           </div>
         </details>
@@ -64,9 +69,9 @@
     <div class="footer__inner">
       <p>
         <strong>rhosocial user</strong>
-        <span class="muted">Identity and RBAC for rhosocial-activerecord</span>
+        <span class="muted">{{ gettext("Identity and RBAC for rhosocial-activerecord") }}</span>
       </p>
-      <p class="muted">Keycloak session · roles resolved on every request</p>
+      <p class="muted">{{ gettext("Keycloak session · roles resolved on every request") }}</p>
     </div>
   </footer>
 </body>

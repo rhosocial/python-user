@@ -159,7 +159,23 @@ directory second (`ChoiceLoader`), so an application may override one template
 without forking the rest. Static assets are mounted by the application at
 `/static`; the shared package only provides directories and a version.
 
-## 10. Known deviations in the second implementation
+## 10. Internationalisation
+
+- Supported locales are `en` (source) and `zh_CN`; more languages may be added.
+- Every user-visible string goes through `gettext`/`ngettext`. Do not build
+  sentences by concatenation, and keep named placeholders (`%(name)s`).
+- A missing translation falls back to the English msgid.
+- Locale precedence is the `RHOSOCIAL_LOCALE` cookie, then `Accept-Language`,
+  then `en`. The chosen locale sets `<html lang>`; a language switch is a
+  preference change, not an authorization decision, so a GET may set the cookie.
+- Catalogs live beside the application (`locales/<locale>/LC_MESSAGES/*.po`) and
+  load at runtime. A deployment may switch to precompiled `.mo` files later.
+- Protocol values, permission names, URLs, API fields and log messages are not
+  translated; a display label may be mapped separately (for example `active`).
+- Shared-shell strings move to the shared UI package with the shell when it is
+  extracted; application strings stay with the application.
+
+## 11. Known deviations in the second implementation
 
 The tracker is the second implementation. It deliberately differs in these
 places, and the differences are not a reason to widen the contract yet:
@@ -173,7 +189,7 @@ places, and the differences are not a reason to widen the contract yet:
 - **A local copy of the templates and stylesheet.** The tracker does not depend
   on `rhosocial.user_app`; the shared copy is vendored until extraction.
 
-## 11. Adoption checklist
+## 12. Adoption checklist
 
 Before a second application adopts the contract:
 
@@ -193,7 +209,7 @@ window dragged to that width. If it becomes a fixed check, use an opt-in
 Playwright script against the installed Chrome channel (`channel="chrome"`);
 Playwright is not a runtime or default-CI dependency.
 
-## 12. Extraction criteria
+## 13. Extraction criteria
 
 Move the implementation to `rhosocial-webui` only when:
 

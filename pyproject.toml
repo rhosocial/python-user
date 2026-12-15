@@ -40,6 +40,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "babel>=2.12",
     "pytest",
     "pytest-asyncio",
     "aiosqlite",
@@ -53,6 +54,7 @@ dev = [
 # bare name is declared here as the org convention does.
 app = [
     "rhosocial-agentplane",
+    "babel>=2.12",
     "fastapi",
     "httpx",
     "jinja2",
@@ -79,7 +81,7 @@ where = ["src"]
 namespaces = true
 
 [tool.setuptools.package-data]
-"rhosocial.user_app" = ["templates/*.html", "static/*"]
+"rhosocial.user_app" = ["templates/*.html", "static/*", "locales/*/LC_MESSAGES/*.po"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

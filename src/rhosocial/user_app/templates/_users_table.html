@@ -1,12 +1,17 @@
 {% from "_macros.html" import status_badge %}
 
-<p class="muted table-count">{{ rows|length }} shown</p>
+<p class="muted table-count">{{ gettext("%(count)s shown", count=rows|length) }}</p>
 
 {% if rows %}
 <div class="table-wrap">
   <table class="table">
     <thead>
-      <tr><th>ID</th><th>Username</th><th>E-mail</th><th>Status</th></tr>
+      <tr>
+        <th>{{ gettext("ID") }}</th>
+        <th>{{ gettext("Username") }}</th>
+        <th>{{ gettext("E-mail") }}</th>
+        <th>{{ gettext("Status") }}</th>
+      </tr>
     </thead>
     <tbody>
       {% for row in rows %}
@@ -22,6 +27,6 @@
 </div>
 {% else %}
 <p class="empty">
-  {% if q %}No users match “{{ q }}”.{% else %}No users yet.{% endif %}
+  {% if q %}{{ gettext("No users match “%(query)s”.", query=q) }}{% else %}{{ gettext("No users yet.") }}{% endif %}
 </p>
 {% endif %}

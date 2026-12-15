@@ -3,20 +3,23 @@
 
 {% block subtitle %}
 <p class="page-subtitle">
-  <a href="/admin/groups">← All groups</a>
-  <span class="muted"> · local id {{ group_id }}</span>
+  <a href="/admin/groups">← {{ gettext("All groups") }}</a>
+  <span class="muted"> · {{ gettext("local id") }} {{ group_id }}</span>
 </p>
 {% endblock %}
 
 {% block content %}
 <div class="grid grid--two">
   <section class="card">
-    <h2>Members</h2>
+    <h2>{{ gettext("Members") }}</h2>
     {% if members %}
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>ID</th><th>Username</th><th>E-mail</th>{% if manageable %}<th></th>{% endif %}</tr>
+          <tr>
+            <th>{{ gettext("ID") }}</th><th>{{ gettext("Username") }}</th><th>{{ gettext("E-mail") }}</th>
+            {% if manageable %}<th></th>{% endif %}
+          </tr>
         </thead>
         <tbody>
           {% for row in members %}
@@ -28,7 +31,7 @@
             <td class="actions">
               <form method="post" action="/admin/groups/{{ group_id }}/members/{{ row.id }}/remove" class="inline-form">
                 {{ csrf_input(csrf_field, token) }}
-                <button class="button button--danger button--small" type="submit">Remove</button>
+                <button class="button button--danger button--small" type="submit">{{ gettext("Remove") }}</button>
               </form>
             </td>
             {% endif %}
@@ -38,25 +41,25 @@
       </table>
     </div>
     {% else %}
-    <p class="empty">No members yet.</p>
+    <p class="empty">{{ gettext("No members yet.") }}</p>
     {% endif %}
 
     {% if manageable %}
-    <h3>Add a member</h3>
+    <h3>{{ gettext("Add a member") }}</h3>
     <form method="post" action="/admin/groups/{{ group_id }}/members" class="toolbar">
       {{ csrf_input(csrf_field, token) }}
-      <select name="user_id" aria-label="User">
+      <select name="user_id" aria-label="{{ gettext('User') }}">
         {% for user in users %}
         <option value="{{ user.id }}">{{ user.username or user.id }}</option>
         {% endfor %}
       </select>
-      <button class="button" type="submit">Add member</button>
+      <button class="button" type="submit">{{ gettext("Add member") }}</button>
     </form>
     {% endif %}
   </section>
 
   <section class="card">
-    <h2>Roles</h2>
+    <h2>{{ gettext("Roles") }}</h2>
     {% if roles %}
     <ul class="plain-list">
       {% for role in roles %}
@@ -64,7 +67,7 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty">No roles attached to this group.</p>
+    <p class="empty">{{ gettext("No roles attached to this group.") }}</p>
     {% endif %}
   </section>
 </div>

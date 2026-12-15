@@ -196,6 +196,11 @@ CLI 输出去向与返回码：
   渐进增强（`/admin/users?q=` 在 `HX-Request` 下返回表格片段）。
 - 共享交互语义草案见根目录 `UI_CONTRACT.md`：python-user 是首个实现，tracker 是
   第二个；两边稳定后再抽取为中立的 `rhosocial-webui` 包，不提前冻结模板 API。
+- 界面文案走 gettext：`en` 是源语言，`zh_CN` 由 `locales/zh_CN/LC_MESSAGES/messages.po`
+  提供；语言优先级为 `RHOSOCIAL_LOCALE` cookie > `Accept-Language` > `en`。`.po`
+  运行时加载，后续可切 `.mo`。新增文案后运行
+  `pybabel extract -F babel.cfg -o src/rhosocial/user_app/locales/messages.pot src/rhosocial/user_app`
+  并更新 `zh_CN` 目录。
 - 退出是 CSRF 保护的 POST；`GET /auth/logout` 返回 405。清空两枚会话 cookie 后优先
   跳到 Keycloak 的 end-session，再回到 `/auth/signed-out`。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。

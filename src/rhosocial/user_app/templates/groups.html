@@ -2,7 +2,7 @@
 {% from "_macros.html" import csrf_input %}
 
 {% block subtitle %}
-<p class="page-subtitle">Hierarchies are expressed with <span class="mono">parent_id</span>.</p>
+<p class="page-subtitle">{{ gettext("Hierarchies are expressed with parent_id.") }}</p>
 {% endblock %}
 
 {% block content %}
@@ -11,7 +11,7 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>ID</th><th>Name</th><th>Parent</th></tr>
+        <tr><th>{{ gettext("ID") }}</th><th>{{ gettext("Name") }}</th><th>{{ gettext("Parent") }}</th></tr>
       </thead>
       <tbody>
         {% for row in rows %}
@@ -25,25 +25,25 @@
     </table>
   </div>
   {% else %}
-  <p class="empty">No groups yet.</p>
+  <p class="empty">{{ gettext("No groups yet.") }}</p>
   {% endif %}
 </section>
 
 {% if can_write %}
 <section class="card">
-  <h2>Create a group</h2>
+  <h2>{{ gettext("Create a group") }}</h2>
   <form method="post" action="/admin/groups" class="form-grid">
     {{ csrf_input(csrf_field, token) }}
     <label class="field">
-      <span>Name</span>
+      <span>{{ gettext("Name") }}</span>
       <input name="name" required>
     </label>
     <label class="field">
-      <span>Parent id <span class="muted">(optional)</span></span>
+      <span>{{ gettext("Parent id") }} <span class="muted">({{ gettext("optional") }})</span></span>
       <input name="parent_id" inputmode="numeric" pattern="[0-9]*">
     </label>
     <div class="form-actions">
-      <button class="button" type="submit">Create group</button>
+      <button class="button" type="submit">{{ gettext("Create group") }}</button>
     </div>
   </form>
 </section>

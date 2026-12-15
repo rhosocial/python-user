@@ -60,6 +60,13 @@ from rhosocial.user.rbac.checker import AsyncPermissionChecker
 
 from .app import build_application
 from .bootstrap import configure_async_models
+from .i18n import (
+    DEFAULT_LOCALE,
+    LOCALE_COOKIE,
+    normalize_locale,
+    resolve_locale,
+    translations,
+)
 from .oidc import (
     KeycloakOidcClient,
     OidcConfig,
@@ -77,7 +84,21 @@ FLOW_TTL_SECONDS = 600
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+#: One Jinja environment per locale: the i18n extension keeps the translation
+#: functions in the environment, so sharing one environment across requests
+#: would race when two clients ask for different languages.
+_TEMPLATES: dict[str, Jinja2Templates] = {}
+
+
+def _templates_for(locale: str) -> Jinja2Templates:
+    template_set = _TEMPLATES.get(locale)
+    if template_set is None:
+        template_set = Jinja2Templates(directory=str(TEMPLATES_DIR))
+        template_set.env.add_extension("jinja2.ext.i18n")
+        template_set.env.install_gettext_translations(translations(locale), newstyle=True)
+        _TEMPLATES[locale] = template_set
+    return template_set
 
 #: Injected in tests: ``claims -> local user``.
 UserSync = Callable[[Mapping[str, Any]], Awaitable[Any]]
@@ -196,6 +217,20 @@ def create_web_app(
 
     app = FastAPI(title="rhosocial-user", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.middleware("http")
+    async def locale_middleware(request: Request, call_next):
+        """Resolve the language before any page renders.
+
+        Cookie first (an explicit choice), then the browser's list, then English.
+        """
+        locale = resolve_locale(
+            request.cookies.get(LOCALE_COOKIE), request.headers.get("accept-language")
+        )
+        request.state.locale = locale
+        request.state.translations = translations(locale)
+        return await call_next(request)
+
     # Probes are useful for a deployment and do not depend on a session.
     application.mount_rest(app)
 
@@ -204,6 +239,10 @@ def create_web_app(
             request.cookies.get(settings.session_cookie, ""), settings.session_secret
         )
 
+    def _t(request: Request, message: str, **values: Any) -> str:
+        text = request.state.translations.gettext(message)
+        return text % values if values else text
+
     def _error(
         request: Request,
         message: str,
@@ -211,10 +250,17 @@ def create_web_app(
         *,
         title: str = "Sign-in failed",
     ) -> HTMLResponse:
-        return templates.TemplateResponse(
+        locale = getattr(request.state, "locale", DEFAULT_LOCALE)
+        return _templates_for(locale).TemplateResponse(
             request=request,
             name="error.html",
-            context={"title": title, "message": message, "actor": None, "section": ""},
+            context={
+                "title": translations(locale).gettext(title),
+                "message": message,
+                "actor": None,
+                "section": "",
+                "locale": locale,
+            },
             status_code=status,
         )
 
@@ -250,11 +296,13 @@ def create_web_app(
         **context: Any,
     ) -> HTMLResponse:
         payload = _session(request)
+        locale = getattr(request.state, "locale", DEFAULT_LOCALE)
         context.update(
             title=title,
             actor=actor,
             section=section,
             account=payload,
+            locale=locale,
         )
         headers = None
         if actor is not None and payload is not None:
@@ -263,7 +311,7 @@ def create_web_app(
                 context["token"] = token
                 context["csrf_field"] = csrf.form_field
                 headers = {"set-cookie": cookie_header(csrf, token)}
-        return templates.TemplateResponse(
+        return _templates_for(locale).TemplateResponse(
             request=request, name=template, context=context, headers=headers
         )
 
@@ -293,7 +341,7 @@ def create_web_app(
             )
         return _page(
             request,
-            "Overview",
+            _t(request, "Overview"),
             "dashboard.html",
             user,
             section="home",
@@ -333,14 +381,15 @@ def create_web_app(
                 or needle in str(row["email"] or "").casefold()
             ]
         if request.headers.get("HX-Request") == "true":
-            return templates.TemplateResponse(
+            locale = getattr(request.state, "locale", DEFAULT_LOCALE)
+            return _templates_for(locale).TemplateResponse(
                 request=request,
                 name="_users_table.html",
-                context={"rows": rows, "q": q},
+                context={"rows": rows, "q": q, "locale": locale},
             )
         return _page(
             request,
-            "Users",
+            _t(request, "Users"),
             "users.html",
             actor,
             section="users",
@@ -364,7 +413,7 @@ def create_web_app(
         can_assign_roles = await checker.can(actor, "write", "user.roles")
         return _page(
             request,
-            f"User {user_id}",
+            _t(request, "User %(id)s", id=user_id),
             "user_detail.html",
             actor,
             section="users",
@@ -434,7 +483,7 @@ def create_web_app(
         can_write = await checker.can(actor, "write", "user.groups")
         return _page(
             request,
-            "Groups",
+            _t(request, "Groups"),
             "groups.html",
             actor,
             section="groups",
@@ -478,7 +527,7 @@ def create_web_app(
             users = await list_users_async(limit=500)
         return _page(
             request,
-            f"Group {group_id}",
+            _t(request, "Group %(id)s", id=group_id),
             "group_detail.html",
             actor,
             section="groups",
@@ -539,7 +588,7 @@ def create_web_app(
         roles = await list_roles_async(limit=200)
         return _page(
             request,
-            "Roles",
+            _t(request, "Roles"),
             "roles.html",
             actor,
             section="roles",
@@ -554,7 +603,7 @@ def create_web_app(
         audits = await list_permission_audits_async(limit=200)
         return _page(
             request,
-            "Audits",
+            _t(request, "Audits"),
             "audits.html",
             actor,
             section="audits",
@@ -660,12 +709,37 @@ def create_web_app(
             )
         return response
 
+    @app.get("/locale/{lang}")
+    async def switch_locale(request: Request, lang: str, next: str = "/") -> Response:
+        """Remember an explicit language choice for this browser."""
+        locale = normalize_locale(lang)
+        if locale is None:
+            return _error(request, "unsupported language", status=400, title="Unsupported language")
+        target = next if next.startswith("/") and not next.startswith("//") else "/"
+        response = RedirectResponse(target, status_code=303)
+        response.set_cookie(
+            LOCALE_COOKIE,
+            locale,
+            max_age=365 * 24 * 3600,
+            httponly=True,
+            secure=settings.session_secure,
+            samesite="lax",
+            path="/",
+        )
+        return response
+
     @app.get("/auth/signed-out", response_class=HTMLResponse)
     async def signed_out(request: Request) -> Response:
-        return templates.TemplateResponse(
+        locale = getattr(request.state, "locale", DEFAULT_LOCALE)
+        return _templates_for(locale).TemplateResponse(
             request=request,
             name="signed_out.html",
-            context={"title": "Signed out", "actor": None, "section": ""},
+            context={
+                "title": _t(request, "Signed out"),
+                "actor": None,
+                "section": "",
+                "locale": locale,
+            },
         )
 
     @app.get("/auth/logout")

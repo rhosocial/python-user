@@ -2,7 +2,7 @@
 {% from "_macros.html" import decision_badge %}
 
 {% block subtitle %}
-<p class="page-subtitle">Every guarded decision, newest first (up to 200 rows).</p>
+<p class="page-subtitle">{{ gettext("Every guarded decision, newest first (up to 200 rows).") }}</p>
 {% endblock %}
 
 {% block content %}
@@ -11,7 +11,11 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>ID</th><th>User</th><th>Action</th><th>Resource</th><th>Decision</th><th>Reason</th></tr>
+        <tr>
+          <th>{{ gettext("ID") }}</th><th>{{ gettext("User") }}</th>
+          <th>{{ gettext("Action") }}</th><th>{{ gettext("Resource") }}</th>
+          <th>{{ gettext("Decision") }}</th><th>{{ gettext("Reason") }}</th>
+        </tr>
       </thead>
       <tbody>
         {% for item in audits %}
@@ -28,7 +32,7 @@
     </table>
   </div>
   {% else %}
-  <p class="empty">No audit entries yet.</p>
+  <p class="empty">{{ gettext("No audit entries yet.") }}</p>
   {% endif %}
 </section>
 {% endblock %}

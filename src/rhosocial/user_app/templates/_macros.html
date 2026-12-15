@@ -4,11 +4,12 @@
 
 {% macro status_badge(value) -%}
 {%- set state = (value or '')|string|lower -%}
-<span class="badge{% if state == 'active' %} badge--ok{% elif state == 'disabled' %} badge--danger{% else %} badge--muted{% endif %}">{{ value or '—' }}</span>
+{%- set label = gettext(state) if state in ('active', 'disabled') else (value or '—') -%}
+<span class="badge{% if state == 'active' %} badge--ok{% elif state == 'disabled' %} badge--danger{% else %} badge--muted{% endif %}">{{ label }}</span>
 {%- endmacro %}
 
 {% macro decision_badge(allowed) -%}
-<span class="badge{% if allowed %} badge--ok{% else %} badge--danger{% endif %}">{{ 'allow' if allowed else 'deny' }}</span>
+<span class="badge{% if allowed %} badge--ok{% else %} badge--danger{% endif %}">{{ gettext("allow") if allowed else gettext("deny") }}</span>
 {%- endmacro %}
 
 {% macro chip_list(items, attribute='name') -%}

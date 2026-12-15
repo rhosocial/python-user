@@ -416,3 +416,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   .menu__trigger { padding-right: 0.4rem; }
   .footer__inner { align-items: flex-start; flex-direction: column; }
 }
+
+.menu__lang { display: flex; gap: 0.25rem; }
+.menu__lang .menu__item { flex: 1; text-align: center; }
+.menu__item.is-active { background: var(--surface-2); font-weight: 600; }
