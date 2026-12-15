@@ -226,6 +226,25 @@ async def _ensure_not_last_super_admin_async(
         raise ValueError("cannot remove the last active super_admin")
 
 
+
+def _sync_keycloak_status(user_id: int, status: str) -> None:
+    from .keycloak_admin import apply_enabled_sync
+
+    if status == DISABLED_STATUS:
+        apply_enabled_sync(user_id, False)
+    elif status == ACTIVE_STATUS:
+        apply_enabled_sync(user_id, True)
+
+
+async def _sync_keycloak_status_async(user_id: int, status: str) -> None:
+    from .keycloak_admin import apply_enabled_async
+
+    if status == DISABLED_STATUS:
+        await apply_enabled_async(user_id, False)
+    elif status == ACTIVE_STATUS:
+        await apply_enabled_async(user_id, True)
+
+
 def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     """Set a user's profile status (``active`` / ``disabled``)."""
     from rhosocial.user.identity.models import User
@@ -238,6 +257,7 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
         raise LookupError(f"user {user_id} not found")
     if status == DISABLED_STATUS:
         _ensure_not_last_super_admin(user_id)
+    _sync_keycloak_status(user_id, status)
     update_identity(user, status=status)
     return get_user(user_id)  # type: ignore[return-value]
 
@@ -254,6 +274,7 @@ async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
         raise LookupError(f"user {user_id} not found")
     if status == DISABLED_STATUS:
         await _ensure_not_last_super_admin_async(user_id)
+    await _sync_keycloak_status_async(user_id, status)
     await update_identity_async(user, status=status)
     return await get_user_async(user_id)  # type: ignore[return-value]
 
@@ -697,8 +718,10 @@ def update_user_profile(
     user = User.find_one(user_id)
     if user is None:
         raise LookupError(f"user {user_id} not found")
-    if status == DISABLED_STATUS:
-        _ensure_not_last_super_admin(user_id)
+    if status is not None:
+        if status == DISABLED_STATUS:
+            _ensure_not_last_super_admin(user_id)
+        _sync_keycloak_status(user_id, status)
     update_identity(
         user,
         username=username,
@@ -726,8 +749,10 @@ async def update_user_profile_async(
     user = await AsyncUser.find_one(user_id)
     if user is None:
         raise LookupError(f"user {user_id} not found")
-    if status == DISABLED_STATUS:
-        await _ensure_not_last_super_admin_async(user_id)
+    if status is not None:
+        if status == DISABLED_STATUS:
+            await _ensure_not_last_super_admin_async(user_id)
+        await _sync_keycloak_status_async(user_id, status)
     await update_identity_async(
         user,
         username=username,

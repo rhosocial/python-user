@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-16 02:34+0800\n"
+"POT-Creation-Date: 2026-12-16 04:15+0800\n"
 "PO-Revision-Date: 2026-12-15 20:23+0800\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_CN\n"
@@ -25,7 +25,7 @@ msgstr "未配置 OIDC 登录。"
 #: src/rhosocial/user_app/errors.py:41 src/rhosocial/user_app/errors.py:44
 #: src/rhosocial/user_app/errors.py:48 src/rhosocial/user_app/errors.py:51
 #: src/rhosocial/user_app/errors.py:54 src/rhosocial/user_app/errors.py:57
-#: src/rhosocial/user_app/errors.py:60 src/rhosocial/user_app/errors.py:108
+#: src/rhosocial/user_app/errors.py:60 src/rhosocial/user_app/errors.py:113
 msgid "Sign-in failed"
 msgstr "登录失败"
 
@@ -59,7 +59,7 @@ msgstr "CSRF 令牌缺失或不匹配。"
 
 #: src/rhosocial/user_app/errors.py:65 src/rhosocial/user_app/errors.py:70
 #: src/rhosocial/user_app/errors.py:73 src/rhosocial/user_app/errors.py:76
-#: src/rhosocial/user_app/errors.py:79 src/rhosocial/user_app/errors.py:92
+#: src/rhosocial/user_app/errors.py:79 src/rhosocial/user_app/errors.py:97
 msgid "Forbidden"
 msgstr "禁止访问"
 
@@ -99,35 +99,43 @@ msgid "Social accounts"
 msgstr "社交账号"
 
 #: src/rhosocial/user_app/errors.py:92
+msgid "Keycloak administration is unavailable."
+msgstr "Keycloak 管理接口不可用。"
+
+#: src/rhosocial/user_app/errors.py:94
+msgid "Unavailable"
+msgstr "暂不可用"
+
+#: src/rhosocial/user_app/errors.py:97
 msgid "The group change was rejected."
 msgstr "组修改被拒绝。"
 
-#: src/rhosocial/user_app/errors.py:95
+#: src/rhosocial/user_app/errors.py:100
 #, python-format
 msgid "User %(user_id)s was not found."
 msgstr "未找到用户 %(user_id)s。"
 
-#: src/rhosocial/user_app/errors.py:95
+#: src/rhosocial/user_app/errors.py:100
 msgid "Not found"
 msgstr "未找到"
 
-#: src/rhosocial/user_app/errors.py:98
+#: src/rhosocial/user_app/errors.py:103
 msgid "Unsupported language."
 msgstr "不支持的语言。"
 
-#: src/rhosocial/user_app/errors.py:98
+#: src/rhosocial/user_app/errors.py:103
 msgid "Unsupported language"
 msgstr "不支持的语言"
 
-#: src/rhosocial/user_app/errors.py:101
+#: src/rhosocial/user_app/errors.py:106
 msgid "This action requires a POST request."
 msgstr "此操作需要 POST 请求。"
 
-#: src/rhosocial/user_app/errors.py:103
+#: src/rhosocial/user_app/errors.py:108
 msgid "Method not allowed"
 msgstr "不允许的方法"
 
-#: src/rhosocial/user_app/errors.py:106
+#: src/rhosocial/user_app/errors.py:111
 #, python-format
 msgid "An internal error occurred. Reference: %(request_id)s."
 msgstr "发生内部错误。参考编号：%(request_id)s。"

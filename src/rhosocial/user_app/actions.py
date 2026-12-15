@@ -10,7 +10,12 @@ from typing import Any
 
 from rhosocial.agentplane.action.async_ import AsyncAction
 from rhosocial.agentplane.context import ActionContext
-from rhosocial.agentplane.errors import NotFound, ValidationError
+from rhosocial.agentplane.errors import (
+    NotFound,
+    ServiceUnavailable,
+    ValidationError,
+)
+from .keycloak_admin import KeycloakAdminError
 from .management import (
     assign_role_async,
     create_group_async,
@@ -64,6 +69,8 @@ class EnableUser(AsyncAction):
             raise _not_found(exc) from exc
         except ValueError as exc:
             raise _invalid(exc) from exc
+        except KeycloakAdminError as exc:
+            raise ServiceUnavailable(str(exc)) from exc
         return {"data": user}
 
 
@@ -77,6 +84,8 @@ class DisableUser(AsyncAction):
             raise _not_found(exc) from exc
         except ValueError as exc:
             raise _invalid(exc) from exc
+        except KeycloakAdminError as exc:
+            raise ServiceUnavailable(str(exc)) from exc
         return {"data": user}
 
 

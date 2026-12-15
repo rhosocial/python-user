@@ -239,6 +239,9 @@ uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 
 `USER_SESSION_SECRET/COOKIE/SECURE`、`USER_STATIC_BEARER`（REST/CLI 开发用）、
 `USER_BOOTSTRAP_ADMIN_SUB` / `USER_BOOTSTRAP_ADMIN_EMAIL`（首次登录授予
 `identity_admin`，留空则不自动授权）。
+`USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
+`manage-users` 的服务账号；配置后禁用/启用本地账户会先同步 Keycloak
+（`enabled=false` + 撤销会话），失败则拒绝本地状态变更。
 本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
 `USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
 

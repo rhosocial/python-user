@@ -37,6 +37,13 @@ class Settings:
     oidc_redirect_uri: str = ""
     oidc_scopes: Tuple[str, ...] = ("openid", "profile", "email")
 
+    # --- Keycloak Admin API (account lifecycle) ----------------------------
+    keycloak_admin_url: str = ""
+    keycloak_admin_realm: str = "rhosocial"
+    keycloak_admin_client_id: str = ""
+    keycloak_admin_client_secret: str = ""
+    keycloak_admin_timeout: float = 5.0
+
     #: Optional first administrator: a Keycloak subject or e-mail that receives
     #: ``identity_admin`` on first login. Empty means no automatic grant; an
     #: operator must assign the role explicitly.

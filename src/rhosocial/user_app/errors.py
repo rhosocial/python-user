@@ -88,6 +88,11 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
         status=400,
         title=N_("Social accounts"),
     ),
+    "keycloak.admin_unavailable": ErrorSpec(
+        N_("Keycloak administration is unavailable."),
+        status=503,
+        title=N_("Unavailable"),
+    ),
     "group.invalid": ErrorSpec(
         N_("The group change was rejected."), status=403, title=N_("Forbidden")
     ),

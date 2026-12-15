@@ -63,6 +63,11 @@ from rhosocial.user.rbac.models import AsyncRole
 
 from .app import build_application
 from .bootstrap import configure_async_models
+from .keycloak_admin import (
+    KeycloakAdminConfig,
+    KeycloakAdminError,
+    configure_keycloak_admin,
+)
 from .errors import DEFAULT_ERROR, ERROR_SPECS
 from .i18n import (
     DEFAULT_LOCALE,
@@ -340,6 +345,7 @@ def create_web_app(
     user_sync: Optional[UserSync] = None,
 ) -> FastAPI:
     """Assemble the web app (login + dashboard + the REST shell)."""
+    configure_keycloak_admin(KeycloakAdminConfig.from_settings(settings))
     application = build_application(settings)
     oidc = oidc_client if oidc_client is not None else _oidc_from_settings(settings)
     ensure_user: UserSync = user_sync or _ensure_local_user
@@ -716,6 +722,9 @@ def create_web_app(
         except (LookupError, ValueError) as exc:
             logger.info("profile update rejected: %s", exc)
             return _error(request, "profile.invalid")
+        except KeycloakAdminError as exc:
+            logger.warning("Keycloak admin update failed: %s", exc)
+            return _error(request, "keycloak.admin_unavailable", status=503)
         return RedirectResponse(f"/admin/users/{user_id}", status_code=303)
 
     @app.get("/admin/groups", response_class=HTMLResponse)

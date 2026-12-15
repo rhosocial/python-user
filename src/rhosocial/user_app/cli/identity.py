@@ -62,10 +62,11 @@ def cmd_show(args):
 def _set_status(args, status: str):
     u = _load_user(args)
     from rhosocial.user_app.management import set_user_status
+    from rhosocial.user_app.keycloak_admin import KeycloakAdminError
 
     try:
         set_user_status(u.id, status)
-    except ValueError as exc:
+    except (ValueError, KeycloakAdminError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
     print(f"User id={u.id} status={status}")

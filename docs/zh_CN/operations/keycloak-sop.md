@@ -42,6 +42,11 @@ Realm 为 `rhosocial`，应用使用**公共**客户端 `user_app`，标准流 +
 `/auth/continue?next=<url>` 会用保存的 refresh token 续期后回到受信主机目标页。
 Tracker 的 `GHAT_LOGIN_URL` 应指向该入口。
 
+禁用/启用账户时，配置一个具备 `manage-users` 权限的 Keycloak 机密服务账号，
+并设置 `USER_KEYCLOAK_ADMIN_*`。应用会先设置 Keycloak `enabled` 并撤销该用户会话，
+再修改本地状态；Keycloak 拒绝时本地变更失败。仅靠本地 `status=disabled`
+无法撤销已经签发的 access token。
+
 主机名必须一致。Cookie 按主机隔离；从 `localhost` 打开却被重定向到别的主机名，会丢失 OIDC 流程 cookie，得到 `auth.state_invalid`。
 
 ## 3. 启动应用

@@ -57,6 +57,12 @@ lives 300 seconds in this realm; `/auth/continue?next=<url>` refreshes it from
 the stored refresh token and returns to a trusted-host target. Point the
 tracker's `GHAT_LOGIN_URL` at this endpoint.
 
+When an account is disabled or re-enabled, configure a confidential Keycloak
+service account with `manage-users` and set `USER_KEYCLOAK_ADMIN_*`. The
+application then sets `enabled` and revokes the user's Keycloak sessions before
+changing the local status. If Keycloak refuses, the local change fails; a local
+`status=disabled` alone cannot revoke an already-issued access token.
+
 Both names must be the same host. Cookies are host-scoped, so starting at
 `localhost` and being redirected to another hostname loses the OIDC flow
 cookie and produces `auth.state_invalid`.

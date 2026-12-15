@@ -93,6 +93,19 @@ def settings_from_environment() -> Settings:
         oidc_client_secret=os.environ.get("USER_OIDC_CLIENT_SECRET", ""),
         oidc_redirect_uri=os.environ.get("USER_OIDC_REDIRECT_URI", "").strip(),
         oidc_scopes=_scopes(),
+        keycloak_admin_url=os.environ.get("USER_KEYCLOAK_ADMIN_URL", "").strip(),
+        keycloak_admin_realm=os.environ.get(
+            "USER_KEYCLOAK_ADMIN_REALM", "rhosocial"
+        ).strip(),
+        keycloak_admin_client_id=os.environ.get(
+            "USER_KEYCLOAK_ADMIN_CLIENT_ID", ""
+        ).strip(),
+        keycloak_admin_client_secret=os.environ.get(
+            "USER_KEYCLOAK_ADMIN_CLIENT_SECRET", ""
+        ),
+        keycloak_admin_timeout=float(
+            os.environ.get("USER_KEYCLOAK_ADMIN_TIMEOUT", "5")
+        ),
         bootstrap_admin_sub=os.environ.get("USER_BOOTSTRAP_ADMIN_SUB", "").strip(),
         bootstrap_admin_email=os.environ.get("USER_BOOTSTRAP_ADMIN_EMAIL", "").strip(),
         session_secret=os.environ.get("USER_SESSION_SECRET", ""),
