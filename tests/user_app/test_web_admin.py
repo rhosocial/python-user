@@ -13,7 +13,7 @@ from rhosocial.user.rbac.models import (
     AsyncRolePermission,
     AsyncUserRole,
 )
-from rhosocial.user_app.session import encode_session
+from rhosocial.user_app.session import decode_session, encode_session
 from rhosocial.user_app.settings import Settings
 from rhosocial.user_app.web import create_web_app
 
@@ -277,3 +277,33 @@ async def test_user_content_is_html_escaped_in_text_and_attributes(db):
         assert search.status_code == 200
         assert "&lt;script&gt;" in search.text
         assert hostile not in search.text
+
+
+async def test_every_tab_shares_one_csrf_token(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    target = await create_user_async("target", "target@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+
+        client.get(f"/admin/users/{target.id}")
+        first = client.cookies.get("csrf_token")
+        assert first
+
+        client.get("/admin/groups")
+        second = client.cookies.get("csrf_token")
+        assert second == first
+
+        payload = decode_session(client.cookies.get(COOKIE), SECRET)
+        assert payload is not None and payload["csrf"] == first
+
+        accepted = client.post(
+            f"/admin/users/{target.id}/roles",
+            data={"role_id": str(role.id), "csrf_token": first},
+            follow_redirects=False,
+        )
+        assert accepted.status_code == 303

@@ -247,21 +247,22 @@ def create_web_app(
         actor: Any,
         *,
         section: str = "",
-        token: Optional[str] = None,
         **context: Any,
     ) -> HTMLResponse:
+        payload = _session(request)
         context.update(
             title=title,
             actor=actor,
             section=section,
-            account=_session(request),
+            account=payload,
         )
         headers = None
-        if actor is not None:
-            token = token or csrf.issue()
-            context["token"] = token
-            context["csrf_field"] = csrf.form_field
-            headers = {"set-cookie": cookie_header(csrf, token)}
+        if actor is not None and payload is not None:
+            token = str(payload.get("csrf") or "")
+            if token:
+                context["token"] = token
+                context["csrf_field"] = csrf.form_field
+                headers = {"set-cookie": cookie_header(csrf, token)}
         return templates.TemplateResponse(
             request=request, name=template, context=context, headers=headers
         )
@@ -359,7 +360,6 @@ def create_web_app(
         groups = await list_user_groups_async(user_id)
         identities = await list_user_identities_async(user_id)
         assignable = await list_roles_async(limit=200)
-        token = csrf.issue()
         can_write = await checker.can(actor, "write", "user.users")
         can_assign_roles = await checker.can(actor, "write", "user.roles")
         return _page(
@@ -368,7 +368,6 @@ def create_web_app(
             "user_detail.html",
             actor,
             section="users",
-            token=token,
             data=data,
             roles=roles,
             groups=groups,
@@ -432,7 +431,6 @@ def create_web_app(
         if denied is not None:
             return denied
         rows = await list_groups_async(limit=200)
-        token = csrf.issue()
         can_write = await checker.can(actor, "write", "user.groups")
         return _page(
             request,
@@ -440,7 +438,6 @@ def create_web_app(
             "groups.html",
             actor,
             section="groups",
-            token=token,
             rows=rows,
             can_write=can_write,
         )
@@ -475,7 +472,6 @@ def create_web_app(
             return denied
         members = await list_group_members_async(group_id)
         roles = await list_group_roles_async(group_id)
-        token = csrf.issue()
         manageable = await _can_manage_group(actor, group_id)
         users: list[dict[str, Any]] = []
         if manageable:
@@ -486,7 +482,6 @@ def create_web_app(
             "group_detail.html",
             actor,
             section="groups",
-            token=token,
             group_id=group_id,
             members=members,
             roles=roles,

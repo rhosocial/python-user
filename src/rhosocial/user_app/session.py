@@ -3,9 +3,10 @@
 
 The cookie carries only what a page needs to greet the user and what the
 application needs to re-check authorization: the Keycloak subject, a display
-name/email, and an expiry. It never carries a token, a password or a role
-decision -- roles are looked up from the local RBAC graph on each request, so a
-revocation takes effect without waiting for a cookie to expire.
+name/email, an expiry, and the session's stable CSRF token. It never carries a
+token, a password or a role decision -- roles are looked up from the local RBAC
+graph on each request, so a revocation takes effect without waiting for a cookie
+to expire.
 
 Signed with the deployment's ``session_secret`` (HMAC-SHA256, constant-time
 comparison). A tampered, truncated or expired cookie is simply "no session".
@@ -17,12 +18,13 @@ import base64
 import hashlib
 import hmac
 import json
+import secrets
 import time
 from collections.abc import Mapping
 from typing import Any
 
 #: Bumped when the payload shape changes; an older cookie is then ignored.
-SESSION_VERSION = 1
+SESSION_VERSION = 2
 
 #: The short-lived cookie that carries the in-flight OIDC state/PKCE verifier.
 FLOW_VERSION = 1
@@ -71,9 +73,15 @@ def encode_session(
     ttl_seconds: int,
     name: str = "",
     email: str = "",
+    csrf: str = "",
     now: float | None = None,
 ) -> str:
-    """Build the signed session cookie value."""
+    """Build the signed session cookie value.
+
+    ``csrf`` is the session's stable double-submit token: every page renders
+    the same value and the cookie carries it, so several tabs cannot
+    invalidate each other. A new login rotates it.
+    """
     issued = time.time() if now is None else now
     return _pack(
         {
@@ -81,6 +89,7 @@ def encode_session(
             "sub": subject,
             "name": name,
             "email": email,
+            "csrf": csrf or secrets.token_urlsafe(32),
             "iat": int(issued),
             "exp": int(issued + ttl_seconds),
         },
@@ -97,7 +106,10 @@ def decode_session(token: str, secret: str, *, now: float | None = None) -> dict
         return None
     subject = payload.get("sub")
     expires = payload.get("exp")
+    csrf = payload.get("csrf")
     if not isinstance(subject, str) or not subject:
+        return None
+    if not isinstance(csrf, str) or not csrf:
         return None
     if not isinstance(expires, int) or expires <= int(time.time() if now is None else now):
         return None

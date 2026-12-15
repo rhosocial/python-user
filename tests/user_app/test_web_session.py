@@ -87,6 +87,17 @@ class TestSessionCookie:
         token = encode_session(subject="alice", secret=SECRET, ttl_seconds=60)
         payload = decode_session(token, SECRET)
         assert payload is not None and payload["sub"] == "alice"
+        assert payload["csrf"]
+
+    def test_each_login_gets_its_own_csrf_token(self) -> None:
+        first = decode_session(
+            encode_session(subject="alice", secret=SECRET, ttl_seconds=60), SECRET
+        )
+        second = decode_session(
+            encode_session(subject="alice", secret=SECRET, ttl_seconds=60), SECRET
+        )
+        assert first is not None and second is not None
+        assert first["csrf"] != second["csrf"]
 
     def test_wrong_secret_or_tampering_is_no_session(self) -> None:
         token = encode_session(subject="alice", secret=SECRET, ttl_seconds=60)
