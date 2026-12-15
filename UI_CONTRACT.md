@@ -78,6 +78,9 @@ The base template receives these context keys:
 Required states for data regions: **loading**, **empty**, **error**, **forbidden**
 and **not found**. A region never renders a blank box without an explanation.
 
+On narrow screens, a small table may collapse into labelled rows; a data table
+that cannot fit keeps a readable minimum width and scrolls inside its wrapper.
+
 ## 5. Read/write interaction
 
 - `GET` reads; `POST` writes. A state change is never a `GET`, including sign-out.
