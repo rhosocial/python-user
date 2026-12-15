@@ -151,7 +151,21 @@ directory second (`ChoiceLoader`), so an application may override one template
 without forking the rest. Static assets are mounted by the application at
 `/static`; the shared package only provides directories and a version.
 
-## 10. Adoption checklist
+## 10. Known deviations in the second implementation
+
+The tracker is the second implementation. It deliberately differs in these
+places, and the differences are not a reason to widen the contract yet:
+
+- **No account menu.** The tracker's web surface has no local login; the
+  Keycloak access cookie is the identity, and the user-app owns sign-out.
+- **No HTMX yet.** The capture filter is a set of plain links; the page is
+  read-mostly, so a fragment round trip would add moving parts without value.
+- **No flash.** Writes redirect back to the queue, and the changed row is the
+  feedback. A success banner is a future addition.
+- **A local copy of the templates and stylesheet.** The tracker does not depend
+  on `rhosocial.user_app`; the shared copy is vendored until extraction.
+
+## 11. Adoption checklist
 
 Before a second application adopts the contract:
 
@@ -164,7 +178,7 @@ Before a second application adopts the contract:
 - [ ] the page is usable at 360px wide;
 - [ ] no inline script, no CDN, no business template inside the shared layer.
 
-## 11. Extraction criteria
+## 12. Extraction criteria
 
 Move the implementation to `rhosocial-webui` only when:
 
