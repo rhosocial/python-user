@@ -25,7 +25,9 @@ only supported backend.
 - **Web login (optional)** — Keycloak authorization code + PKCE, a signed
   HttpOnly session cookie plus a second `RHOSOCIAL_ACCESS` cookie carrying the
   access token for sibling resource servers, and JIT creation of the local user
-  + `external_identities` link on first sight. Served by
+  + `external_identities` link on first sight. An existing local account is
+  reused only through a recorded link or a verified email; an unverified email
+  creates a separate account. Served by
   `uvicorn rhosocial.user_app.web:from_environment --factory`.
 - **Management pages** — server-rendered users, groups, roles and audits under
   `/admin`, guarded by the local RBAC graph (`user.users:read`,

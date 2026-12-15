@@ -52,3 +52,38 @@ async def test_a_disabled_user_cannot_sign_in(db):
 
     with pytest.raises(LoginRefused):
         await _ensure_local_user(CLAIMS)
+
+
+async def test_verified_email_links_an_existing_local_user(db):
+    from rhosocial.user_app.profile import create_user_async
+
+    existing = await create_user_async("verified-alice", "verified@example.io")
+
+    linked = await _ensure_local_user(
+        {
+            "sub": "verified-sub",
+            "preferred_username": "kc-verified",
+            "email": "verified@example.io",
+            "email_verified": True,
+        }
+    )
+
+    assert linked.id == existing.id
+
+
+async def test_unverified_email_never_takes_over_an_existing_account(db):
+    from rhosocial.user_app.profile import create_user_async, user_info_async
+
+    existing = await create_user_async("victim", "victim@example.io")
+
+    other = await _ensure_local_user(
+        {
+            "sub": "unverified-sub",
+            "preferred_username": "victim",
+            "email": "victim@example.io",
+            "email_verified": False,
+        }
+    )
+
+    assert other.id != existing.id
+    assert (await user_info_async(other)).email != "victim@example.io"

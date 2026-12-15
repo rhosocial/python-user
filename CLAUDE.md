@@ -190,7 +190,8 @@ CLI 输出去向与返回码：
 
 - `app.py`：ActionSpec 清单（用户/组/角色/权限/审计）+ 静态 operator bearer。
 - `web.py`：Keycloak authorization code + PKCE、签名会话 cookie、首登 JIT（本地用户 +
-  `external_identities`）；REST 壳挂同一个 ASGI app；`/admin/*` 的
+  `external_identities`）；只有已有外部身份链接或 `email_verified=true` 时才复用已有
+  账户，未验证邮箱一律新建账号。REST 壳挂同一个 ASGI app；`/admin/*` 的
   用户/组/角色/审计页由 `AsyncPermissionChecker` 守护，角色授予是 CSRF 保护的 POST。
   页面用 Jinja2 渲染，模板与静态资源随包分发。
 - `templates/` + `static/`：一份共享基础模板、设计 token 样式表（含暗色模式）与

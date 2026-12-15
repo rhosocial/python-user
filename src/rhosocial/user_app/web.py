@@ -179,8 +179,32 @@ async def _grant_bootstrap_admin(settings: Settings, user: Any, claims: Mapping[
     logger.info("bootstrap admin granted identity_admin to user %s", user.id)
 
 
+async def _generate_username(candidate: str, subject: str) -> str:
+    """Return a username that is free, never an existing user's identity."""
+    base = candidate.strip() or f"kc-{subject[:16]}"
+    for attempt in range(5):
+        suffix = "" if attempt == 0 else f"-{subject[:8]}" + (
+            f"-{attempt}" if attempt > 1 else ""
+        )
+        name = f"{base}{suffix}"
+        if await find_by_username_async(name) is None:
+            return name
+    raise ValueError("could not allocate a unique username")
+
+
+def _email_is_verified(claims: Mapping[str, Any]) -> bool:
+    value = claims.get("email_verified")
+    return value is True or str(value).lower() == "true"
+
+
 async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
-    """Resolve ``(keycloak, sub)`` to a local user, creating it on first sight."""
+    """Resolve ``(keycloak, sub)`` to a local user, creating it on first sight.
+
+    An existing account is reused only when the link is already recorded or
+    when the provider asserts ``email_verified``. An unverified email is never
+    trusted as an account identifier: it would let whoever can set that claim
+    take over an existing local account.
+    """
     subject = str(claims.get("sub") or "")
     if not subject:
         raise ValueError("the ID token has no subject")
@@ -190,14 +214,21 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
     if existing is not None:
         return await _refuse_if_disabled(existing)
 
-    username = str(
-        claims.get("preferred_username") or claims.get("email") or f"kc-{subject[:16]}"
-    )
-    email = str(claims.get("email") or f"{subject}@keycloak.invalid")
-    display_name = claims.get("name")
+    claimed_email = str(claims.get("email") or "")
+    verified = bool(claimed_email) and _email_is_verified(claims)
 
-    user = await find_by_username_async(username) or await find_by_email_async(email)
+    user = None
+    if verified:
+        user = await find_by_email_async(claimed_email)
+
+    username_source = str(
+        claims.get("preferred_username") or claimed_email or f"kc-{subject[:16]}"
+    )
+    display_name = claims.get("name")
+    email = claimed_email if verified else f"{subject}@keycloak.invalid"
+
     if user is None:
+        username = await _generate_username(username_source, subject)
         try:
             user = await create_user_async(
                 username,
@@ -206,8 +237,12 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
             )
         except Exception:
             # A concurrent first login may have won the unique username/email;
-            # recover by reading it back rather than failing the callback.
-            user = await find_by_username_async(username) or await find_by_email_async(email)
+            # a verified email means it is the same account, otherwise retry
+            # with a subject-suffixed name instead of adopting someone else's.
+            if verified:
+                recovered = await find_by_email_async(claimed_email)
+                if recovered is not None:
+                    user = recovered
             if user is None:
                 raise
     try:
