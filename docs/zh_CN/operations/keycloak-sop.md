@@ -38,6 +38,10 @@ Realm 为 `rhosocial`，应用使用**公共**客户端 `user_app`，标准流 +
 
 手机号登录遵循同一规则：启用能输出 `phone_number` 与 `phone_number_verified` 的 `phone` client scope 后，首次登录才可按 `app_user_contacts` 的已验证手机号匹配。没有该 scope 时，手机号只是已登记联系方式；当前开发 realm 未提供 `phone` scope，因此在那里仍以邮箱作为自动标识。
 
+浏览器会话用 access token 访问兄弟资源服务。本 realm 中它只有 300 秒；
+`/auth/continue?next=<url>` 会用保存的 refresh token 续期后回到受信主机目标页。
+Tracker 的 `GHAT_LOGIN_URL` 应指向该入口。
+
 主机名必须一致。Cookie 按主机隔离；从 `localhost` 打开却被重定向到别的主机名，会丢失 OIDC 流程 cookie，得到 `auth.state_invalid`。
 
 ## 3. 启动应用
@@ -97,7 +101,28 @@ rar-user user link --id <本地用户 id> --provider keycloak --subject <sub>
 
 超级管理员拥有 `*:*`，所以全部可见。领域管理员持有 `group_admin` 加关系元组 `group:<id>#admin@user:<id>`：角色给能力，元组给范围。令牌中的角色永远不作为授权依据——每次请求都重新读取本地 RBAC 图。
 
-## 6. 故障排查
+## 6. 与 tracker 联调
+
+tracker 的 web 监听器是同一主机上的资源服务器，启动时需要：
+
+```bash
+GHAT_OAUTH_ISSUER=http://<local-host>:<auth-port>/realms/rhosocial
+GHAT_OAUTH_AUDIENCE=ghat
+GHAT_LOGIN_URL=http://<local-host>:<app-port>/auth/continue
+```
+
+匿名访问 tracker 会被重定向到 `/auth/continue`，并携带 `next` 目标。user-app
+续期 `RHOSOCIAL_ACCESS`（或发起登录）后返回 tracker；tracker 再按 `(iss, sub)`
+JIT 出自己的 `ghat_users` 行。
+
+capture 控制台要求 `ghat.admin:admin` scope 或 Keycloak realm 角色
+`service-admin`。给运维账号分配 `service-admin`；user-app 的本地 RBAC 不会授予
+tracker 权限。
+
+预期：root 能打开 `/admin/capture`，alice 得到 403；tracker 页面停留超过
+access token 有效期后会经过 `/auth/continue`，而不是静默变成匿名。
+
+## 7. 故障排查
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
@@ -109,7 +134,7 @@ rar-user user link --id <本地用户 id> --provider keycloak --subject <sub>
 | 退出后立刻又自动登录 | Keycloak SSO 会话仍有效 | 完成 Keycloak 退出确认，再重新登录 |
 | SQL 提示 key 列未约束 | 只是诊断警告 | 不影响正确性 |
 
-## 7. 安全与回滚
+## 8. 安全与回滚
 
 - 凭据、MFA、会话由 Keycloak 持有；不要为这些账户创建本地密码行。
 - 绝不把令牌中的角色当作授权结论；本地 RBAC 是唯一事实来源，撤销立即生效。

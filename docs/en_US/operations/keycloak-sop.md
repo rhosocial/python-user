@@ -52,6 +52,11 @@ existing `app_user_contacts` row. Without that scope, the phone remains a
 registered contact for future use; the development realm currently ships no
 `phone` scope, so email remains the automatic identifier there.
 
+The browser session uses the access token for sibling resource servers. It
+lives 300 seconds in this realm; `/auth/continue?next=<url>` refreshes it from
+the stored refresh token and returns to a trusted-host target. Point the
+tracker's `GHAT_LOGIN_URL` at this endpoint.
+
 Both names must be the same host. Cookies are host-scoped, so starting at
 `localhost` and being redirected to another hostname loses the OIDC flow
 cookie and produces `auth.state_invalid`.
@@ -123,7 +128,29 @@ Domain administrators hold `group_admin` plus a relation tuple
 the scope. Token roles are never trusted — every request re-reads the local
 RBAC graph.
 
-## 6. Troubleshooting
+## 6. Tracker hand-off
+
+The tracker's web listener is a resource server on the same host. Start it with:
+
+```bash
+GHAT_OAUTH_ISSUER=http://<local-host>:<auth-port>/realms/rhosocial
+GHAT_OAUTH_AUDIENCE=ghat
+GHAT_LOGIN_URL=http://<local-host>:<app-port>/auth/continue
+```
+
+An anonymous tracker request is redirected to `/auth/continue` with a `next`
+target. The user app refreshes `RHOSOCIAL_ACCESS` (or starts login), then returns
+to the tracker. The tracker resolves `(iss, sub)` into its own `ghat_users` row.
+
+The capture console needs the `ghat.admin:admin` scope or the Keycloak realm
+role `service-admin`. Assign `service-admin` to the operator; the user app's
+local RBAC does not grant tracker permissions.
+
+Expected: root reaches `/admin/capture`, alice gets 403, and a tracker tab left
+open past the access-token lifetime goes through `/auth/continue` instead of
+silently becoming anonymous.
+
+## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -135,7 +162,7 @@ RBAC graph.
 | Login immediately returns to the app after logout | Keycloak SSO session is still active | complete the Keycloak logout confirmation, then sign in again |
 | SQL warnings about unconstrained key columns | diagnostic only | no action for correctness |
 
-## 7. Security and rollback
+## 8. Security and rollback
 
 - Keycloak owns credentials, MFA and sessions. Do not create local password
   rows for these accounts.

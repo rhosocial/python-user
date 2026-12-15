@@ -135,6 +135,35 @@ async def test_confidential_client_sends_its_secret() -> None:
     assert http.posts[0][1]["client_secret"] == "secret"
 
 
+async def test_refresh_posts_the_grant_and_returns_rotated_tokens() -> None:
+    http = _Http(
+        200,
+        {
+            "id_token": "new.id.token",
+            "access_token": "new-access",
+            "refresh_token": "new-refresh",
+            "expires_in": 300,
+        },
+    )
+
+    async def verify(token: str) -> dict:
+        assert token == "new.id.token"
+        return {"sub": "alice"}
+
+    client = KeycloakOidcClient(_config(), http=http, verify_id_token=verify)
+    tokens = await client.refresh("old-refresh")
+
+    assert tokens.access_token == "new-access"
+    assert tokens.refresh_token == "new-refresh"
+    assert tokens.subject == "alice"
+    assert tokens.expires_in == 300
+    assert http.posts[0][1] == {
+        "grant_type": "refresh_token",
+        "refresh_token": "old-refresh",
+        "client_id": "user_app",
+    }
+
+
 async def test_end_session_url_comes_from_discovery() -> None:
     client = KeycloakOidcClient(_config(), http=_Http())
     assert await client.end_session_url() == DISCOVERY["end_session_endpoint"]

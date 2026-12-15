@@ -26,7 +26,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping, Optional
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -158,6 +158,36 @@ def _app_base(settings: Settings) -> str:
     suffix = "/auth/callback"
     redirect = settings.oidc_redirect_uri
     return redirect[: -len(suffix)] if redirect.endswith(suffix) else ""
+
+
+def _safe_next(settings: Settings, value: str) -> str:
+    """Allow a local path or an absolute URL on a trusted host.
+
+    The login callback and ``/auth/continue`` both accept a return target.
+    Anything else falls back to the application root, so a crafted ``next``
+    cannot turn the login endpoint into an open redirect.
+    """
+    candidate = (value or "").strip()
+    if not candidate:
+        return "/"
+    if candidate.startswith("/") and not candidate.startswith("//"):
+        return candidate
+    parsed = urlsplit(candidate)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return "/"
+    if parsed.username or parsed.password:
+        return "/"
+    hosts = set()
+    for domain in settings.trusted_domains:
+        host = urlsplit(domain if "://" in domain else f"//{domain}").hostname
+        if host:
+            hosts.add(host.lower())
+    base = _app_base(settings)
+    if base:
+        host = urlsplit(base).hostname
+        if host:
+            hosts.add(host.lower())
+    return candidate if parsed.hostname.lower() in hosts else "/"
 
 
 async def _refuse_if_disabled(user: Any) -> Any:
@@ -808,9 +838,10 @@ def create_web_app(
         )
 
     @app.get("/auth/login")
-    async def login(request: Request) -> Response:
+    async def login(request: Request, next: str = "/") -> Response:
         if oidc is None:
             return _error(request, "auth.oidc_not_configured")
+        target = _safe_next(settings, next)
         state, nonce, verifier = new_state(), new_nonce(), new_code_verifier()
         url = await oidc.authorization_url(
             state=state, nonce=nonce, code_verifier=verifier
@@ -824,6 +855,7 @@ def create_web_app(
                 code_verifier=verifier,
                 secret=settings.session_secret,
                 ttl_seconds=FLOW_TTL_SECONDS,
+                next=target,
             ),
             max_age=FLOW_TTL_SECONDS,
             httponly=True,
@@ -873,7 +905,10 @@ def create_web_app(
             logger.exception("first-login user sync failed")
             return _error(request, "common.internal_error")
 
-        response = RedirectResponse("/", status_code=303)
+        now = int(time.time())
+        access_exp = now + (result.expires_in or 300)
+        target = _safe_next(settings, str(flow.get("next") or "/"))
+        response = RedirectResponse(target, status_code=303)
         response.delete_cookie(
             settings.session_cookie + FLOW_COOKIE_SUFFIX, path="/auth"
         )
@@ -885,6 +920,8 @@ def create_web_app(
                 ttl_seconds=settings.session_ttl_seconds,
                 name=str(result.claims.get("name") or ""),
                 email=str(result.claims.get("email") or ""),
+                refresh_token=result.refresh_token,
+                access_exp=access_exp,
             ),
             max_age=settings.session_ttl_seconds,
             httponly=True,
@@ -893,13 +930,7 @@ def create_web_app(
             path="/",
         )
         if result.access_token:
-            expires = result.claims.get("exp")
-            max_age = max(
-                0,
-                int(expires) - int(time.time())
-                if isinstance(expires, (int, float))
-                else settings.session_ttl_seconds,
-            )
+            max_age = max(0, access_exp - now)
             response.set_cookie(
                 settings.access_cookie,
                 result.access_token,
@@ -923,6 +954,64 @@ def create_web_app(
             LOCALE_COOKIE,
             locale_tag(locale),
             max_age=365 * 24 * 3600,
+            httponly=True,
+            secure=settings.session_secure,
+            samesite="lax",
+            path="/",
+        )
+        return response
+
+    @app.get("/auth/continue")
+    async def continue_session(request: Request, next: str = "/") -> Response:
+        """Refresh the access token and return to *next*, or start login."""
+        target = _safe_next(settings, next)
+        login_url = f"/auth/login?next={quote(target, safe='')}"
+        payload = _session(request)
+        if payload is None:
+            return RedirectResponse(login_url, status_code=303)
+        now = int(time.time())
+        remaining = int(payload.get("exp") or 0) - now
+        if remaining <= 0:
+            return RedirectResponse(login_url, status_code=303)
+        access = request.cookies.get(settings.access_cookie, "")
+        access_exp = int(payload.get("access_exp") or 0)
+        if access and access_exp > now + 30:
+            return RedirectResponse(target, status_code=303)
+        refresh_token = str(payload.get("refresh_token") or "")
+        if not refresh_token or oidc is None:
+            return RedirectResponse(login_url, status_code=303)
+        try:
+            tokens = await oidc.refresh(refresh_token)
+        except OidcError as exc:
+            logger.info("access token refresh failed: %s", exc)
+            return RedirectResponse(login_url, status_code=303)
+        if tokens.subject and tokens.subject != str(payload.get("sub") or ""):
+            logger.warning("refresh returned a different subject; refusing it")
+            return RedirectResponse(login_url, status_code=303)
+        new_access_exp = now + (tokens.expires_in or 300)
+        response = RedirectResponse(target, status_code=303)
+        response.set_cookie(
+            settings.session_cookie,
+            encode_session(
+                subject=str(payload["sub"]),
+                secret=settings.session_secret,
+                ttl_seconds=max(1, remaining),
+                name=str(payload.get("name") or ""),
+                email=str(payload.get("email") or ""),
+                csrf=str(payload.get("csrf") or ""),
+                refresh_token=tokens.refresh_token or refresh_token,
+                access_exp=new_access_exp,
+            ),
+            max_age=max(1, remaining),
+            httponly=True,
+            secure=settings.session_secure,
+            samesite="lax",
+            path="/",
+        )
+        response.set_cookie(
+            settings.access_cookie,
+            tokens.access_token,
+            max_age=max(0, new_access_exp - now),
             httponly=True,
             secure=settings.session_secure,
             samesite="lax",

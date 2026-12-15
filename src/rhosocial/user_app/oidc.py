@@ -18,7 +18,7 @@ import base64
 import hashlib
 import secrets
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlencode
 
@@ -55,6 +55,20 @@ class LoginResult:
     claims: Mapping[str, Any]
     id_token: str = ""
     access_token: str = ""
+    refresh_token: str = ""
+    expires_in: int = 0
+
+
+@dataclass(frozen=True)
+class RefreshedTokens:
+    """A refresh response; ``refresh_token`` may be rotated."""
+
+    access_token: str
+    refresh_token: str
+    expires_in: int
+    id_token: str = ""
+    claims: Mapping[str, Any] = field(default_factory=dict)
+    subject: str = ""
 
 
 def new_state() -> str:
@@ -176,6 +190,50 @@ class KeycloakOidcClient:
             claims=claims,
             id_token=id_token,
             access_token=str(body.get("access_token") or ""),
+            refresh_token=str(body.get("refresh_token") or ""),
+            expires_in=int(body.get("expires_in") or 0),
+        )
+
+    async def refresh(self, refresh_token: str) -> "RefreshedTokens":
+        """Exchange a refresh token for a new access token.
+
+        Keycloak may rotate the refresh token; the caller must persist whatever
+        comes back. The returned ID token, when present, is verified and must
+        still name the same subject.
+        """
+        if not refresh_token:
+            raise OidcError("no refresh token")
+        document = await self.discovery()
+        form = {
+            "grant_type": "refresh_token",
+            "refresh_token": refresh_token,
+            "client_id": self.config.client_id,
+        }
+        if self.config.client_secret:
+            form["client_secret"] = self.config.client_secret
+        response = await self.http.post(document["token_endpoint"], data=form)
+        if response.status_code != 200:
+            raise OidcError(f"token refresh failed: HTTP {response.status_code}")
+        body = response.json()
+        if body.get("error"):
+            raise OidcError(f"token refresh refused: {body['error']}")
+        access_token = str(body.get("access_token") or "")
+        if not access_token:
+            raise OidcError("refresh response has no access token")
+        expires_in = int(body.get("expires_in") or 0)
+        id_token = str(body.get("id_token") or "")
+        claims: Mapping[str, Any] = {}
+        subject = ""
+        if id_token:
+            claims = await self.verify(id_token)
+            subject = str(claims.get("sub") or "")
+        return RefreshedTokens(
+            access_token=access_token,
+            refresh_token=str(body.get("refresh_token") or refresh_token),
+            expires_in=expires_in,
+            id_token=id_token,
+            claims=claims,
+            subject=subject,
         )
 
     async def verify(self, id_token: str) -> Mapping[str, Any]:
@@ -205,6 +263,7 @@ __all__ = [
     "LoginResult",
     "OidcConfig",
     "OidcError",
+    "RefreshedTokens",
     "code_challenge",
     "new_code_verifier",
     "new_nonce",

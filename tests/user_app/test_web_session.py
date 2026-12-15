@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
 from rhosocial.agentplane.security.csrf.base import CsrfConfig
-from rhosocial.user_app.oidc import LoginResult
+from rhosocial.user_app.oidc import LoginResult, RefreshedTokens
 from rhosocial.user_app.serve import _connection_from_env
 from rhosocial.user_app.session import (
     decode_flow,
@@ -56,6 +56,15 @@ class _FakeOidc:
             "nonce": self.nonce,
         }
         return LoginResult(subject="alice-sub", claims=claims, id_token="id", access_token="a")
+
+    async def refresh(self, refresh_token: str) -> RefreshedTokens:
+        return RefreshedTokens(
+            access_token="refreshed",
+            refresh_token="rotated",
+            expires_in=300,
+            claims={"sub": "alice-sub"},
+            subject="alice-sub",
+        )
 
     async def aclose(self) -> None:
         self.closed = True
@@ -181,6 +190,46 @@ class TestWebRoutes:
         assert seen and seen[0]["sub"] == "alice-sub"
         assert oidc.exchanges and oidc.exchanges[0][0] == "abc"
         assert oidc.exchanges[0][1]
+
+    def test_login_next_is_kept_and_callback_returns_there(self) -> None:
+        async def user_sync(claims):
+            return SimpleNamespace(id=1)
+
+        with self._client(_FakeOidc(), user_sync=user_sync) as client:
+            login = client.get("/auth/login?next=/admin/users", follow_redirects=False)
+            state = parse_qs(urlsplit(login.headers["location"]).query)["state"][0]
+            response = client.get(
+                f"/auth/callback?code=abc&state={state}", follow_redirects=False
+            )
+            assert response.status_code == 303
+            assert response.headers["location"] == "/admin/users"
+
+    def test_login_next_cannot_redirect_to_another_host(self) -> None:
+        with self._client(_FakeOidc()) as client:
+            client.get(
+                "/auth/login?next=https://evil.example/steal", follow_redirects=False
+            )
+            flow = decode_flow(client.cookies.get(COOKIE + "_flow"), SECRET)
+            assert flow is not None and flow["next"] == "/"
+
+    def test_continue_refreshes_an_expired_access_token(self) -> None:
+        client = self._client(_FakeOidc())
+        with client:
+            session = encode_session(
+                subject="alice-sub",
+                secret=SECRET,
+                ttl_seconds=300,
+                refresh_token="refresh-1",
+                access_exp=1,
+            )
+            client.cookies.set(COOKIE, session)
+            response = client.get("/auth/continue?next=/admin", follow_redirects=False)
+            assert response.status_code == 303
+            assert response.headers["location"] == "/admin"
+            assert client.cookies.get("RHOSOCIAL_ACCESS") == "refreshed"
+            values = [c.value for c in client.cookies.jar if c.name == COOKIE]
+            updated = decode_session(values[-1], SECRET)
+            assert updated is not None and updated["refresh_token"] == "rotated"
 
     def test_logout_requires_post_and_csrf(self) -> None:
         with self._client(_FakeOidc()) as client:

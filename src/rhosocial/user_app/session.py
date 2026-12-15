@@ -74,6 +74,8 @@ def encode_session(
     name: str = "",
     email: str = "",
     csrf: str = "",
+    refresh_token: str = "",
+    access_exp: int = 0,
     now: float | None = None,
 ) -> str:
     """Build the signed session cookie value.
@@ -90,6 +92,8 @@ def encode_session(
             "name": name,
             "email": email,
             "csrf": csrf or secrets.token_urlsafe(32),
+            "refresh_token": refresh_token,
+            "access_exp": access_exp,
             "iat": int(issued),
             "exp": int(issued + ttl_seconds),
         },
@@ -111,6 +115,10 @@ def decode_session(token: str, secret: str, *, now: float | None = None) -> dict
         return None
     if not isinstance(csrf, str) or not csrf:
         return None
+    refresh_token = payload.get("refresh_token", "")
+    access_exp = payload.get("access_exp", 0)
+    if not isinstance(refresh_token, str) or not isinstance(access_exp, int):
+        return None
     if not isinstance(expires, int) or expires <= int(time.time() if now is None else now):
         return None
     return payload
@@ -123,6 +131,7 @@ def encode_flow(
     code_verifier: str,
     secret: str,
     ttl_seconds: int = 600,
+    next: str = "/",
     now: float | None = None,
 ) -> str:
     """Build the short-lived cookie that survives the trip to the provider."""
@@ -133,6 +142,7 @@ def encode_flow(
             "state": state,
             "nonce": nonce,
             "verifier": code_verifier,
+            "next": next,
             "exp": int(issued + ttl_seconds),
         },
         secret,
