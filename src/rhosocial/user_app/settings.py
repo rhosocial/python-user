@@ -44,6 +44,11 @@ class Settings:
     keycloak_admin_client_secret: str = ""
     keycloak_admin_timeout: float = 5.0
 
+    # --- tracker local directory sync --------------------------------------
+    tracker_sync_url: str = ""
+    tracker_sync_token: str = ""
+    tracker_sync_timeout: float = 5.0
+
     #: Optional first administrator: a Keycloak subject or e-mail that receives
     #: ``identity_admin`` on first login. Empty means no automatic grant; an
     #: operator must assign the role explicitly.

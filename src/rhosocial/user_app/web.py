@@ -63,6 +63,10 @@ from rhosocial.user.rbac.models import AsyncRole
 
 from .app import build_application
 from .bootstrap import configure_async_models
+from .directory_sync import (
+    TrackerSyncConfig,
+    configure_tracker_sync,
+)
 from .keycloak_admin import (
     KeycloakAdminConfig,
     KeycloakAdminError,
@@ -346,6 +350,7 @@ def create_web_app(
 ) -> FastAPI:
     """Assemble the web app (login + dashboard + the REST shell)."""
     configure_keycloak_admin(KeycloakAdminConfig.from_settings(settings))
+    configure_tracker_sync(TrackerSyncConfig.from_settings(settings))
     application = build_application(settings)
     oidc = oidc_client if oidc_client is not None else _oidc_from_settings(settings)
     ensure_user: UserSync = user_sync or _ensure_local_user

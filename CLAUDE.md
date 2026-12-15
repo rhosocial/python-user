@@ -242,6 +242,8 @@ uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 
 `USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
 `manage-users` 的服务账号；配置后禁用/启用本地账户会先同步 Keycloak
 （`enabled=false` + 撤销会话），失败则拒绝本地状态变更。
+`USER_TRACKER_SYNC_URL` / `USER_TRACKER_SYNC_TOKEN` 可选地同步 tracker 的
+`ghat_users.disabled_at`；同步失败只记录日志，不阻断已完成的权威禁用。
 本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
 `USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
 

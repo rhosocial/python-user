@@ -106,6 +106,11 @@ def settings_from_environment() -> Settings:
         keycloak_admin_timeout=float(
             os.environ.get("USER_KEYCLOAK_ADMIN_TIMEOUT", "5")
         ),
+        tracker_sync_url=os.environ.get("USER_TRACKER_SYNC_URL", "").strip(),
+        tracker_sync_token=os.environ.get("USER_TRACKER_SYNC_TOKEN", "").strip(),
+        tracker_sync_timeout=float(
+            os.environ.get("USER_TRACKER_SYNC_TIMEOUT", "5")
+        ),
         bootstrap_admin_sub=os.environ.get("USER_BOOTSTRAP_ADMIN_SUB", "").strip(),
         bootstrap_admin_email=os.environ.get("USER_BOOTSTRAP_ADMIN_EMAIL", "").strip(),
         session_secret=os.environ.get("USER_SESSION_SECRET", ""),

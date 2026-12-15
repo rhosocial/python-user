@@ -16,7 +16,10 @@ Sync and async twins follow the library convention: the async function of
 ``name`` is ``name_async``.
 """
 
+import logging
 from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
 
 ACTIVE_STATUS = "active"
 DISABLED_STATUS = "disabled"
@@ -245,6 +248,25 @@ async def _sync_keycloak_status_async(user_id: int, status: str) -> None:
         await apply_enabled_async(user_id, True)
 
 
+
+def _sync_tracker_status(user_id: int, status: str) -> None:
+    from .directory_sync import TrackerSyncError, sync_status_sync
+
+    try:
+        sync_status_sync(user_id, status == DISABLED_STATUS)
+    except TrackerSyncError as exc:
+        logger.warning("tracker directory sync failed: %s", exc)
+
+
+async def _sync_tracker_status_async(user_id: int, status: str) -> None:
+    from .directory_sync import TrackerSyncError, sync_status_async
+
+    try:
+        await sync_status_async(user_id, status == DISABLED_STATUS)
+    except TrackerSyncError as exc:
+        logger.warning("tracker directory sync failed: %s", exc)
+
+
 def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     """Set a user's profile status (``active`` / ``disabled``)."""
     from rhosocial.user.identity.models import User
@@ -259,6 +281,7 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
         _ensure_not_last_super_admin(user_id)
     _sync_keycloak_status(user_id, status)
     update_identity(user, status=status)
+    _sync_tracker_status(user_id, status)
     return get_user(user_id)  # type: ignore[return-value]
 
 
@@ -276,6 +299,7 @@ async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
         await _ensure_not_last_super_admin_async(user_id)
     await _sync_keycloak_status_async(user_id, status)
     await update_identity_async(user, status=status)
+    await _sync_tracker_status_async(user_id, status)
     return await get_user_async(user_id)  # type: ignore[return-value]
 
 
@@ -729,6 +753,8 @@ def update_user_profile(
         display_name=display_name,
         status=status,
     )
+    if status is not None:
+        _sync_tracker_status(user_id, status)
     return get_user(user_id)  # type: ignore[return-value]
 
 
@@ -760,6 +786,8 @@ async def update_user_profile_async(
         display_name=display_name,
         status=status,
     )
+    if status is not None:
+        await _sync_tracker_status_async(user_id, status)
     return await get_user_async(user_id)  # type: ignore[return-value]
 
 
