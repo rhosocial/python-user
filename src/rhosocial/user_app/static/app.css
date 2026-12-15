@@ -398,7 +398,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   text-align: center;
 }
 
-/* Content is one column or exactly two symmetric columns. */
+/* Default content grids: one column, then two symmetric columns. A page may override. */
 @media (min-width: 40rem) {
   .form-grid, .link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

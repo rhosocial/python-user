@@ -130,12 +130,14 @@ and **not found**. A region never renders a blank box without an explanation.
 - Light and dark schemes via `prefers-color-scheme`.
 - System font stack; no web-font download.
 - Content width around 72rem; breakpoint at 640px for the shell and forms.
-- Content grids are **one column or exactly two symmetric columns**. Three or
-  more content columns are not part of the contract; forms and link grids follow
-  the same cap. Use `minmax(0, 1fr)` so a wide child cannot blow the track out.
-- On a dual-screen device (`horizontal-viewport-segments: 2`) the two columns
-  align with the segments and no card straddles the hinge; statistics tiles
-  collapse to two columns there.
+- On wide or foldable screens, **prefer one column or two symmetric columns**.
+  This is design guidance, not a per-page mandate: data tables, stat tiles,
+  dashboards and other intentionally dense regions may use another arrangement.
+  The default content grids (`grid--two`, forms and link grids) implement the
+  preference and a page can override them.
+- On a dual-screen device (`horizontal-viewport-segments: 2`), a two-column
+  layout should align with the segments and avoid straddling the hinge. A page
+  that intentionally chooses another arrangement remains free to do so.
 - The footer sits at the bottom of short pages (`body` is a flex column).
 
 ## 9. Template API
@@ -182,7 +184,8 @@ Before a second application adopts the contract:
 - [ ] tables and forms have empty, error and forbidden states;
 - [ ] the account menu works with the keyboard and without JavaScript;
 - [ ] the page is usable at 360px wide;
-- [ ] an unfolded or wide screen shows at most two symmetric content columns;
+- [ ] the wide or foldable layout is intentional: one column, two symmetric
+      columns, or a documented exception such as a data table or tile dashboard;
 - [ ] no inline script, no CDN, no business template inside the shared layer.
 
 The 360px check is manual for now: DevTools device toolbar at 360×800, or a
