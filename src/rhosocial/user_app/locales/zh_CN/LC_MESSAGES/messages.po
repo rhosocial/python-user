@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 20:23+0800\n"
+"POT-Creation-Date: 2026-12-16 01:08+0800\n"
 "PO-Revision-Date: 2026-12-15 20:23+0800\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_CN\n"
@@ -17,6 +17,102 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/user_app/errors.py:41
+msgid "OIDC login is not configured."
+msgstr "未配置 OIDC 登录。"
+
+#: src/rhosocial/user_app/errors.py:41 src/rhosocial/user_app/errors.py:44
+#: src/rhosocial/user_app/errors.py:48 src/rhosocial/user_app/errors.py:51
+#: src/rhosocial/user_app/errors.py:54 src/rhosocial/user_app/errors.py:57
+#: src/rhosocial/user_app/errors.py:60 src/rhosocial/user_app/errors.py:98
+msgid "Sign-in failed"
+msgstr "登录失败"
+
+#: src/rhosocial/user_app/errors.py:44
+msgid "The identity provider refused the login."
+msgstr "身份提供方拒绝了本次登录。"
+
+#: src/rhosocial/user_app/errors.py:47
+msgid "The identity provider could not complete the login."
+msgstr "身份提供方无法完成本次登录。"
+
+#: src/rhosocial/user_app/errors.py:51
+msgid "The callback is missing code or state."
+msgstr "回调缺少 code 或 state。"
+
+#: src/rhosocial/user_app/errors.py:54
+msgid "The login state is invalid or expired."
+msgstr "登录状态无效或已过期。"
+
+#: src/rhosocial/user_app/errors.py:57
+msgid "The ID token does not match this login."
+msgstr "ID 令牌与本次登录不匹配。"
+
+#: src/rhosocial/user_app/errors.py:60
+msgid "This account is disabled."
+msgstr "该账户已被禁用。"
+
+#: src/rhosocial/user_app/errors.py:63
+msgid "The CSRF token is missing or mismatched."
+msgstr "CSRF 令牌缺失或不匹配。"
+
+#: src/rhosocial/user_app/errors.py:65 src/rhosocial/user_app/errors.py:70
+#: src/rhosocial/user_app/errors.py:73 src/rhosocial/user_app/errors.py:76
+#: src/rhosocial/user_app/errors.py:79 src/rhosocial/user_app/errors.py:82
+msgid "Forbidden"
+msgstr "禁止访问"
+
+#: src/rhosocial/user_app/errors.py:68
+#, python-format
+msgid "Missing permission %(resource)s:%(action)s."
+msgstr "缺少权限 %(resource)s:%(action)s。"
+
+#: src/rhosocial/user_app/errors.py:73
+msgid "You cannot administer this group."
+msgstr "你无权管理该组。"
+
+#: src/rhosocial/user_app/errors.py:76
+msgid "The selected role is not available."
+msgstr "所选角色不可用。"
+
+#: src/rhosocial/user_app/errors.py:79
+msgid "The profile change was rejected."
+msgstr "资料修改被拒绝。"
+
+#: src/rhosocial/user_app/errors.py:82
+msgid "The group change was rejected."
+msgstr "组修改被拒绝。"
+
+#: src/rhosocial/user_app/errors.py:85
+#, python-format
+msgid "User %(user_id)s was not found."
+msgstr "未找到用户 %(user_id)s。"
+
+#: src/rhosocial/user_app/errors.py:85
+msgid "Not found"
+msgstr "未找到"
+
+#: src/rhosocial/user_app/errors.py:88
+msgid "Unsupported language."
+msgstr "不支持的语言。"
+
+#: src/rhosocial/user_app/errors.py:88
+msgid "Unsupported language"
+msgstr "不支持的语言"
+
+#: src/rhosocial/user_app/errors.py:91
+msgid "This action requires a POST request."
+msgstr "此操作需要 POST 请求。"
+
+#: src/rhosocial/user_app/errors.py:93
+msgid "Method not allowed"
+msgstr "不允许的方法"
+
+#: src/rhosocial/user_app/errors.py:96
+#, python-format
+msgid "An internal error occurred. Reference: %(request_id)s."
+msgstr "发生内部错误。参考编号：%(request_id)s。"
 
 #: src/rhosocial/user_app/templates/_macros.html:12
 msgid "allow"
@@ -32,6 +128,7 @@ msgid "%(count)s shown"
 msgstr "共 %(count)s 条"
 
 #: src/rhosocial/user_app/templates/_users_table.html:10
+#: src/rhosocial/user_app/templates/_users_table.html:19
 #: src/rhosocial/user_app/templates/audits.html:15
 #: src/rhosocial/user_app/templates/group_detail.html:20
 #: src/rhosocial/user_app/templates/groups.html:14
@@ -40,6 +137,7 @@ msgid "ID"
 msgstr "ID"
 
 #: src/rhosocial/user_app/templates/_users_table.html:11
+#: src/rhosocial/user_app/templates/_users_table.html:20
 #: src/rhosocial/user_app/templates/group_detail.html:20
 #: src/rhosocial/user_app/templates/user_detail.html:20
 #: src/rhosocial/user_app/templates/user_detail.html:47
@@ -47,6 +145,7 @@ msgid "Username"
 msgstr "用户名"
 
 #: src/rhosocial/user_app/templates/_users_table.html:12
+#: src/rhosocial/user_app/templates/_users_table.html:21
 #: src/rhosocial/user_app/templates/dashboard.html:13
 #: src/rhosocial/user_app/templates/group_detail.html:20
 #: src/rhosocial/user_app/templates/user_detail.html:24
@@ -55,6 +154,7 @@ msgid "E-mail"
 msgstr "邮箱"
 
 #: src/rhosocial/user_app/templates/_users_table.html:13
+#: src/rhosocial/user_app/templates/_users_table.html:22
 #: src/rhosocial/user_app/templates/user_detail.html:32
 #: src/rhosocial/user_app/templates/user_detail.html:50
 msgid "Status"
@@ -98,64 +198,64 @@ msgstr "原因"
 msgid "No audit entries yet."
 msgstr "暂无审计记录。"
 
-#: src/rhosocial/user_app/templates/base.html:13
+#: src/rhosocial/user_app/templates/base.html:14
 msgid "Skip to content"
 msgstr "跳到主要内容"
 
-#: src/rhosocial/user_app/templates/base.html:23
+#: src/rhosocial/user_app/templates/base.html:24
 msgid "Main"
 msgstr "主导航"
 
-#: src/rhosocial/user_app/templates/base.html:24
-#: src/rhosocial/user_app/templates/base.html:40
+#: src/rhosocial/user_app/templates/base.html:25
+#: src/rhosocial/user_app/templates/base.html:41
 msgid "Overview"
 msgstr "概览"
 
-#: src/rhosocial/user_app/templates/base.html:25
-#: src/rhosocial/user_app/templates/base.html:41
+#: src/rhosocial/user_app/templates/base.html:26
+#: src/rhosocial/user_app/templates/base.html:42
 #: src/rhosocial/user_app/templates/dashboard.html:23
 msgid "Users"
 msgstr "用户"
 
-#: src/rhosocial/user_app/templates/base.html:26
+#: src/rhosocial/user_app/templates/base.html:27
 #: src/rhosocial/user_app/templates/dashboard.html:24
 #: src/rhosocial/user_app/templates/user_detail.html:84
 msgid "Groups"
 msgstr "组"
 
-#: src/rhosocial/user_app/templates/base.html:27
+#: src/rhosocial/user_app/templates/base.html:28
 #: src/rhosocial/user_app/templates/dashboard.html:25
 #: src/rhosocial/user_app/templates/group_detail.html:62
 #: src/rhosocial/user_app/templates/user_detail.html:56
 msgid "Roles"
 msgstr "角色"
 
-#: src/rhosocial/user_app/templates/base.html:28
+#: src/rhosocial/user_app/templates/base.html:29
 #: src/rhosocial/user_app/templates/dashboard.html:26
 msgid "Audits"
 msgstr "审计"
 
-#: src/rhosocial/user_app/templates/base.html:32
+#: src/rhosocial/user_app/templates/base.html:33
 msgid "Account menu"
 msgstr "账户菜单"
 
-#: src/rhosocial/user_app/templates/base.html:38
+#: src/rhosocial/user_app/templates/base.html:39
 msgid "Signed in as"
 msgstr "当前登录"
 
-#: src/rhosocial/user_app/templates/base.html:42
+#: src/rhosocial/user_app/templates/base.html:43
 msgid "Language"
 msgstr "语言"
 
-#: src/rhosocial/user_app/templates/base.html:50
+#: src/rhosocial/user_app/templates/base.html:51
 msgid "Sign out"
 msgstr "退出登录"
 
-#: src/rhosocial/user_app/templates/base.html:72
+#: src/rhosocial/user_app/templates/base.html:73
 msgid "Identity and RBAC for rhosocial-activerecord"
 msgstr "rhosocial-activerecord 的身份与 RBAC"
 
-#: src/rhosocial/user_app/templates/base.html:74
+#: src/rhosocial/user_app/templates/base.html:75
 msgid "Keycloak session · roles resolved on every request"
 msgstr "Keycloak 会话 · 每次请求重新解析角色"
 
@@ -360,93 +460,21 @@ msgstr "搜索"
 msgid "Username or e-mail"
 msgstr "用户名或邮箱"
 
-#, python-format
-msgid "No users match ?%(query)s?."
-msgstr "?????%(query)s?????"
+#~ msgid "No users match ?%(query)s?."
+#~ msgstr "?????%(query)s?????"
 
-msgid "Keycloak session ? roles resolved on every request"
-msgstr "Keycloak ?? ? ??????????"
+#~ msgid "Keycloak session ? roles resolved on every request"
+#~ msgstr "Keycloak ?? ? ??????????"
 
-#, python-format
-msgid "User %(id)s"
-msgstr "用户 %(id)s"
+#~ msgid "User %(id)s"
+#~ msgstr "用户 %(id)s"
 
-#, python-format
-msgid "Group %(id)s"
-msgstr "组 %(id)s"
+#~ msgid "Group %(id)s"
+#~ msgstr "组 %(id)s"
 
-msgid "Signed out"
-msgstr "已退出"
+#~ msgid "Signed out"
+#~ msgstr "已退出"
 
-msgid "Unsupported language"
-msgstr "不支持的语言"
-
-msgid "Sign-in failed"
-msgstr "登录失败"
-
-msgid "Forbidden"
-msgstr "禁止访问"
-
-msgid "Not found"
-msgstr "未找到"
-
-msgid "OIDC login is not configured."
-msgstr "未配置 OIDC 登录。"
-
-msgid "The identity provider refused the login."
-msgstr "身份提供方拒绝了本次登录。"
-
-msgid "The identity provider could not complete the login."
-msgstr "身份提供方无法完成本次登录。"
-
-msgid "The callback is missing code or state."
-msgstr "回调缺少 code 或 state。"
-
-msgid "The login state is invalid or expired."
-msgstr "登录状态无效或已过期。"
-
-msgid "The ID token does not match this login."
-msgstr "ID 令牌与本次登录不匹配。"
-
-msgid "This account is disabled."
-msgstr "该账户已被禁用。"
-
-msgid "The CSRF token is missing or mismatched."
-msgstr "CSRF 令牌缺失或不匹配。"
-
-#, python-format
-msgid "Missing permission %(resource)s:%(action)s."
-msgstr "缺少权限 %(resource)s:%(action)s。"
-
-msgid "You cannot administer this group."
-msgstr "你无权管理该组。"
-
-msgid "The selected role is not available."
-msgstr "所选角色不可用。"
-
-msgid "The profile change was rejected."
-msgstr "资料修改被拒绝。"
-
-msgid "The group change was rejected."
-msgstr "组修改被拒绝。"
-
-#, python-format
-msgid "User %(user_id)s was not found."
-msgstr "未找到用户 %(user_id)s。"
-
-msgid "Unsupported language."
-msgstr "不支持的语言。"
-
-msgid "This action requires a POST request."
-msgstr "此操作需要 POST 请求。"
-
-#, python-format
-msgid "An internal error occurred. Reference: %(request_id)s."
-msgstr "发生内部错误。参考编号：%(request_id)s。"
-
-msgid "Request rejected"
-msgstr "请求被拒绝"
-
-msgid "Method not allowed"
-msgstr "不允许的方法"
+#~ msgid "Request rejected"
+#~ msgstr "请求被拒绝"
 

@@ -31,59 +31,71 @@ class WebError(Exception):
     status: int | None = None
 
 
+def N_(message: str) -> str:
+    """Mark a message for gettext extraction; the runtime value is unchanged."""
+    return message
+
+
 ERROR_SPECS: dict[str, ErrorSpec] = {
     "auth.oidc_not_configured": ErrorSpec(
-        "OIDC login is not configured.", status=503, title="Sign-in failed"
+        N_("OIDC login is not configured."), status=503, title=N_("Sign-in failed")
     ),
     "auth.provider_refused": ErrorSpec(
-        "The identity provider refused the login.", title="Sign-in failed"
+        N_("The identity provider refused the login."), title=N_("Sign-in failed")
     ),
     "auth.provider_error": ErrorSpec(
-        "The identity provider could not complete the login.", title="Sign-in failed"
+        N_("The identity provider could not complete the login."),
+        title=N_("Sign-in failed"),
     ),
     "auth.callback_incomplete": ErrorSpec(
-        "The callback is missing code or state.", title="Sign-in failed"
+        N_("The callback is missing code or state."), title=N_("Sign-in failed")
     ),
     "auth.state_invalid": ErrorSpec(
-        "The login state is invalid or expired.", title="Sign-in failed"
+        N_("The login state is invalid or expired."), title=N_("Sign-in failed")
     ),
     "auth.nonce_mismatch": ErrorSpec(
-        "The ID token does not match this login.", title="Sign-in failed"
+        N_("The ID token does not match this login."), title=N_("Sign-in failed")
     ),
     "auth.user_disabled": ErrorSpec(
-        "This account is disabled.", status=403, title="Sign-in failed"
+        N_("This account is disabled."), status=403, title=N_("Sign-in failed")
     ),
     "auth.csrf_invalid": ErrorSpec(
-        "The CSRF token is missing or mismatched.", status=403, title="Forbidden"
+        N_("The CSRF token is missing or mismatched."),
+        status=403,
+        title=N_("Forbidden"),
     ),
     "permission.missing": ErrorSpec(
-        "Missing permission %(resource)s:%(action)s.", status=403, title="Forbidden"
+        N_("Missing permission %(resource)s:%(action)s."),
+        status=403,
+        title=N_("Forbidden"),
     ),
     "group.forbidden": ErrorSpec(
-        "You cannot administer this group.", status=403, title="Forbidden"
+        N_("You cannot administer this group."), status=403, title=N_("Forbidden")
     ),
     "role.unknown": ErrorSpec(
-        "The selected role is not available.", status=403, title="Forbidden"
+        N_("The selected role is not available."), status=403, title=N_("Forbidden")
     ),
     "profile.invalid": ErrorSpec(
-        "The profile change was rejected.", status=403, title="Forbidden"
+        N_("The profile change was rejected."), status=403, title=N_("Forbidden")
     ),
     "group.invalid": ErrorSpec(
-        "The group change was rejected.", status=403, title="Forbidden"
+        N_("The group change was rejected."), status=403, title=N_("Forbidden")
     ),
     "user.not_found": ErrorSpec(
-        "User %(user_id)s was not found.", status=404, title="Not found"
+        N_("User %(user_id)s was not found."), status=404, title=N_("Not found")
     ),
     "language.unsupported": ErrorSpec(
-        "Unsupported language.", status=400, title="Unsupported language"
+        N_("Unsupported language."), status=400, title=N_("Unsupported language")
     ),
     "http.post_required": ErrorSpec(
-        "This action requires a POST request.", status=405, title="Method not allowed"
+        N_("This action requires a POST request."),
+        status=405,
+        title=N_("Method not allowed"),
     ),
     "common.internal_error": ErrorSpec(
-        "An internal error occurred. Reference: %(request_id)s.",
+        N_("An internal error occurred. Reference: %(request_id)s."),
         status=500,
-        title="Sign-in failed",
+        title=N_("Sign-in failed"),
     ),
 }
 
