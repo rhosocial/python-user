@@ -22,18 +22,34 @@ from . import rbac as _rbac_cli
 
 def cmd_init(args):
     from rhosocial.user.schema import create_all
+    from rhosocial.user import audit as _audit  # noqa: F401  (registers audit_log)
+    from rhosocial.user.identity import deletion as _deletion  # noqa: F401
+    from rhosocial.user.identity import federation as _federation  # noqa: F401
+    from rhosocial.user.identity import password as _password  # noqa: F401
+    from rhosocial.user.identity import profile as _profile  # noqa: F401
+    from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
+    from rhosocial.user.rbac import groups as _groups  # noqa: F401
+    from rhosocial.user.rbac import rebac as _rebac  # noqa: F401
 
-    resolve_backend(args)
+    backend = resolve_backend(args)
     if not args.skip_existing:
         print("Refusing to run: tables may already exist on the target. "
               "Re-run with --skip-existing for an idempotent deployment.",
               file=sys.stderr)
         sys.exit(1)
-    report = create_all(resolve_backend(args),
-                        skip_existing=args.skip_existing)
+    report = create_all(backend, skip_existing=args.skip_existing)
     print(f"created : {', '.join(report['created']) or '(none)'}")
     if report["skipped"]:
         print(f"skipped : {', '.join(report['skipped'])} (already exist)")
+
+    if getattr(args, "seed", True):
+        from rhosocial.user.rbac.defaults import seed_default_rbac
+
+        counts = seed_default_rbac(backend)
+        seeded = ", ".join(
+            f"{kind}={count}" for kind, count in counts.items() if count
+        )
+        print(f"seeded  : {seeded or '(none)'}")
 
 
 def cmd_schema_show(args):
@@ -76,6 +92,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(cli_subcommand=None, command="init")
     p.add_argument("--skip-existing", action="store_true",
                    help="Idempotent re-run: skip tables that already exist")
+    p.add_argument("--seed", dest="seed", action="store_true", default=True,
+                   help="Seed the default roles/permissions (default)")
+    p.add_argument("--no-seed", dest="seed", action="store_false",
+                   help="Create tables only; leave RBAC definitions empty")
     leaf(p, cmd_init, "init")
 
     schema_p = sub.add_parser("schema", help="Schema introspection")

@@ -135,7 +135,12 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-**/.env
+.env
+.env.*
+!.env.example
+dev.env
+*.env
+!*.env.example
 .venv*
 env/
 venv/

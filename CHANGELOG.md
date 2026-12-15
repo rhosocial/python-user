@@ -5,6 +5,31 @@
 First release of rhosocial-user — identity and RBAC authorization for
 rhosocial-activerecord.
 
+### Added
+
+- **Default RBAC policy** (`rhosocial.user.rbac.defaults`): the preset roles
+  `super_admin`, `identity_admin`, `group_admin`, `auditor` and `user`, with
+  scope-shaped permissions (`user.users:read`). `rar-user init` seeds it
+  idempotently (`--no-seed` to skip); seeding creates no users or groups.
+  `"*"` in a permission's `resource` or `action` is now a wildcard, so
+  `super_admin` covers a new permission without editing the role.
+- **Default web application** (`rhosocial.user_app.web`): Keycloak
+  authorization-code + PKCE login, a signed HttpOnly session cookie, a second
+  `RHOSOCIAL_ACCESS` cookie carrying the access token for sibling resource
+  servers, and JIT creation of the local user plus the `external_identities`
+  link on first sight. The REST shell is mounted on the same ASGI app; the
+  session cookie carries no token and no RBAC decision.
+- **Management pages** (`/admin`): server-rendered users, groups, roles and
+  audits, guarded by the local RBAC graph; assigning a role is a
+  CSRF-protected POST.
+
+### Changed
+
+- **PostgreSQL is the only supported backend.** The `mysql`, `mariadb`,
+  `firebird`, `sqlserver`, `oracle` and `all-backends` extras are removed;
+  `postgres` remains, and SQLite is kept only as the zero-configuration
+  in-memory fixture for the pure-logic test suite.
+
 ### Highlights
 
 - **Identity** (`rhosocial.user.identity`): `users` holds `id` and timestamps.
@@ -20,9 +45,9 @@ rhosocial-activerecord.
 - **CLI** `rar-user`: two-level grammar, FQN backend/connection contract,
   deployment preflight (`schema show`) and user/role/permission/check
   commands.
-- **Backends**: SQLite, PostgreSQL, MySQL 8.0.19+, MariaDB 10.6+ and
-  Firebird 5; the schema migration contract is exercised sync and async on
-  all five. Oracle, SQL Server and analytical engines are out of scope.
+- **Backend**: PostgreSQL only. The schema and migration contract are exercised
+  sync and async against PostgreSQL 18; SQLite is kept only as the in-memory
+  fixture for the pure-logic test suite. Other engines are out of scope.
 - **Sync/async symmetry**: every API has an `Async` twin.
 
 ### Notes
@@ -32,9 +57,9 @@ rhosocial-activerecord.
   accessors (`table_name()`, `primary_key()`, …) and mix in
   `DefaultTimestampMixin`; the integer PK comes from `IntegerPKMixin`, so
   models do not redeclare `id`.
-- Backend packages are available as extras (`postgres`, `mysql`, `mariadb`,
-  `firebird`, `sqlserver`, `oracle`, or `all-backends`), pinned to their
-  respective release branches.
+- The `postgres` extra installs the only supported backend package
+  (`rhosocial-activerecord-postgres`), pinned to its release branch. Other
+  backend extras are not provided.
 - The DDL layer targets `base.derivation`: models declare field facts,
   `schema.create_statements()` turns them into `CREATE` / `DROP` statements,
   and `rhosocial.user.migrations` adds versions, dependencies and a group
@@ -42,4 +67,4 @@ rhosocial-activerecord.
 - Backend FQNs are PEP 420 packages: classes come from `<fqn>.backend`, the
   connection config from `<fqn>.config`.
 - Columns that take part in a primary key, `UNIQUE` constraint or index are
-  bounded `VARCHAR`s, so MySQL, MariaDB and Firebird can create them.
+  bounded `VARCHAR`s, not `TEXT`.

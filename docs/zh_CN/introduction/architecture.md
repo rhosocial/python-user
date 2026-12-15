@@ -118,18 +118,26 @@ from rhosocial.user import audit                # audit_log
 实例分给其余模型：
 
 ```python
+from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
+from rhosocial.activerecord.backend.impl.postgres.config import (
+    PostgresConnectionConfig,
+)
 from rhosocial.user.identity import User
 from rhosocial.user.identity.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
-User.configure(cfg, SQLiteBackend)
+cfg = PostgresConnectionConfig(
+    host="localhost", port=5432, database="app",
+    username="app", password="<password>", sslmode="prefer",
+)
+User.configure(cfg, PostgresBackend)
 backend = User.backend()
 for model in (UserInfo, Role, Permission, UserRole, RolePermission):
     model.__backend__ = backend
 ```
 
 `User.configure(cfg, BackendClass)` 只是约定的锚点；任何模型都可以当锚点，
-只要其余模型拿到同一个 backend。
+只要其余模型拿到同一个 backend。PostgreSQL 是唯一受支持的后端。
 
 ## 事务边界
 

@@ -337,6 +337,351 @@ async def list_permission_audits_async(
     return _page(rows, limit, offset)
 
 
+def _role_payload(role, permissions: List[Dict[str, Any]]) -> Dict[str, Any]:
+    return {
+        "id": role.id,
+        "name": role.name,
+        "description": role.description,
+        "permissions": permissions,
+    }
+
+
+def _role_permissions(
+    role_ids: List[int], role_permissions, permissions
+) -> Dict[int, List[Dict[str, Any]]]:
+    by_id = {permission.id: permission for permission in permissions}
+    out: Dict[int, List[Dict[str, Any]]] = {}
+    for link in role_permissions:
+        if link.role_id not in role_ids:
+            continue
+        permission = by_id.get(link.permission_id)
+        if permission is not None:
+            out.setdefault(link.role_id, []).append(_permission_payload(permission))
+    return out
+
+
+def list_roles(
+    *,
+    limit: Optional[int] = None,
+    offset: int = 0,
+) -> List[Dict[str, Any]]:
+    """Every role with the permission names it carries, ordered by id."""
+    from .rbac.models import Permission, Role, RolePermission
+
+    roles = Role.query().all()
+    role_ids = [role.id for role in roles]
+    links = RolePermission.query().all()
+    permissions = Permission.query().all()
+    by_role = _role_permissions(role_ids, links, permissions)
+    rows = [_role_payload(role, by_role.get(role.id, [])) for role in roles]
+    rows.sort(key=lambda row: row["id"])
+    return _page(rows, limit, offset)
+
+
+async def list_roles_async(
+    *,
+    limit: Optional[int] = None,
+    offset: int = 0,
+) -> List[Dict[str, Any]]:
+    """Asynchronous counterpart of :func:`list_roles`."""
+    from .rbac.models import AsyncPermission, AsyncRole, AsyncRolePermission
+
+    roles = await AsyncRole.query().all()
+    role_ids = [role.id for role in roles]
+    links = await AsyncRolePermission.query().all()
+    permissions = await AsyncPermission.query().all()
+    by_role = _role_permissions(role_ids, links, permissions)
+    rows = [_role_payload(role, by_role.get(role.id, [])) for role in roles]
+    rows.sort(key=lambda row: row["id"])
+    return _page(rows, limit, offset)
+
+
+def list_user_roles(user_id: int) -> List[Dict[str, Any]]:
+    """The roles directly assigned to *user_id*."""
+    from .rbac.models import Role, UserRole
+
+    role_ids = [
+        link.role_id for link in UserRole.query().where(UserRole.c.user_id == user_id).all()
+    ]
+    if not role_ids:
+        return []
+    roles = Role.query().where(Role.c.id.in_(role_ids)).all()
+    rows = [{"id": role.id, "name": role.name, "description": role.description} for role in roles]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+async def list_user_roles_async(user_id: int) -> List[Dict[str, Any]]:
+    """Asynchronous counterpart of :func:`list_user_roles`."""
+    from .rbac.models import AsyncRole, AsyncUserRole
+
+    links = await AsyncUserRole.query().where(AsyncUserRole.c.user_id == user_id).all()
+    role_ids = [link.role_id for link in links]
+    if not role_ids:
+        return []
+    roles = await AsyncRole.query().where(AsyncRole.c.id.in_(role_ids)).all()
+    rows = [{"id": role.id, "name": role.name, "description": role.description} for role in roles]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+def list_user_groups(user_id: int) -> List[Dict[str, Any]]:
+    """The groups *user_id* belongs to."""
+    from .rbac.groups import Group, UserGroup
+
+    group_ids = [
+        link.group_id
+        for link in UserGroup.query().where(UserGroup.c.user_id == user_id).all()
+    ]
+    if not group_ids:
+        return []
+    groups = Group.query().where(Group.c.id.in_(group_ids)).all()
+    rows = [_group_payload(group) for group in groups]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+async def list_user_groups_async(user_id: int) -> List[Dict[str, Any]]:
+    """Asynchronous counterpart of :func:`list_user_groups`."""
+    from .rbac.groups import AsyncGroup, AsyncUserGroup
+
+    links = await AsyncUserGroup.query().where(AsyncUserGroup.c.user_id == user_id).all()
+    group_ids = [link.group_id for link in links]
+    if not group_ids:
+        return []
+    groups = await AsyncGroup.query().where(AsyncGroup.c.id.in_(group_ids)).all()
+    rows = [_group_payload(group) for group in groups]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+def list_group_members(group_id: int) -> List[Dict[str, Any]]:
+    """The users belonging to *group_id*."""
+    from .rbac.groups import UserGroup
+
+    user_ids = [
+        link.user_id
+        for link in UserGroup.query().where(UserGroup.c.group_id == group_id).all()
+    ]
+    if not user_ids:
+        return []
+    from .identity.models import User
+    from .identity.profile import UserInfo
+
+    users = User.query().where(User.c.id.in_(user_ids)).all()
+    infos = UserInfo.query().where(UserInfo.c.user_id.in_(user_ids)).all()
+    return _user_rows(users, infos)
+
+
+async def list_group_members_async(group_id: int) -> List[Dict[str, Any]]:
+    """Asynchronous counterpart of :func:`list_group_members`."""
+    from .rbac.groups import AsyncUserGroup
+
+    links = await AsyncUserGroup.query().where(AsyncUserGroup.c.group_id == group_id).all()
+    user_ids = [link.user_id for link in links]
+    if not user_ids:
+        return []
+    from .identity.models import AsyncUser
+    from .identity.profile import AsyncUserInfo
+
+    users = await AsyncUser.query().where(AsyncUser.c.id.in_(user_ids)).all()
+    infos = await AsyncUserInfo.query().where(AsyncUserInfo.c.user_id.in_(user_ids)).all()
+    return _user_rows(users, infos)
+
+
+def list_group_roles(group_id: int) -> List[Dict[str, Any]]:
+    """The roles attached to *group_id* (members inherit them)."""
+    from .rbac.groups import GroupRole
+    from .rbac.models import Role
+
+    role_ids = [
+        link.role_id
+        for link in GroupRole.query().where(GroupRole.c.group_id == group_id).all()
+    ]
+    if not role_ids:
+        return []
+    roles = Role.query().where(Role.c.id.in_(role_ids)).all()
+    rows = [{"id": role.id, "name": role.name, "description": role.description} for role in roles]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+async def list_group_roles_async(group_id: int) -> List[Dict[str, Any]]:
+    """Asynchronous counterpart of :func:`list_group_roles`."""
+    from .rbac.groups import AsyncGroupRole
+    from .rbac.models import AsyncRole
+
+    links = await AsyncGroupRole.query().where(AsyncGroupRole.c.group_id == group_id).all()
+    role_ids = [link.role_id for link in links]
+    if not role_ids:
+        return []
+    roles = await AsyncRole.query().where(AsyncRole.c.id.in_(role_ids)).all()
+    rows = [{"id": role.id, "name": role.name, "description": role.description} for role in roles]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+def _identity_payload(identity) -> Dict[str, Any]:
+    return {
+        "id": identity.id,
+        "provider": identity.provider,
+        "subject": identity.subject,
+        "display_name": identity.display_name,
+    }
+
+
+def list_user_identities(user_id: int) -> List[Dict[str, Any]]:
+    """The external identities linked to *user_id*."""
+    from .identity.federation import ExternalIdentity
+
+    rows = [
+        _identity_payload(identity)
+        for identity in ExternalIdentity.query()
+        .where(ExternalIdentity.c.user_id == user_id)
+        .all()
+    ]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+async def list_user_identities_async(user_id: int) -> List[Dict[str, Any]]:
+    """Asynchronous counterpart of :func:`list_user_identities`."""
+    from .identity.federation import AsyncExternalIdentity
+
+    identities = await AsyncExternalIdentity.query().where(
+        AsyncExternalIdentity.c.user_id == user_id
+    ).all()
+    rows = [_identity_payload(identity) for identity in identities]
+    rows.sort(key=lambda row: row["id"])
+    return rows
+
+
+def update_user_profile(
+    user_id: int,
+    *,
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    display_name: Optional[str] = None,
+    status: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Update profile attributes; ``None`` leaves a field unchanged."""
+    from .identity.models import User
+    from .identity.profile import update_identity
+
+    if status is not None and status not in (ACTIVE_STATUS, DISABLED_STATUS):
+        raise ValueError(f"unknown status {status!r}")
+    user = User.find_one(user_id)
+    if user is None:
+        raise LookupError(f"user {user_id} not found")
+    update_identity(
+        user,
+        username=username,
+        email=email,
+        display_name=display_name,
+        status=status,
+    )
+    return get_user(user_id)  # type: ignore[return-value]
+
+
+async def update_user_profile_async(
+    user_id: int,
+    *,
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    display_name: Optional[str] = None,
+    status: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Asynchronous counterpart of :func:`update_user_profile`."""
+    from .identity.models import AsyncUser
+    from .identity.profile import update_identity_async
+
+    if status is not None and status not in (ACTIVE_STATUS, DISABLED_STATUS):
+        raise ValueError(f"unknown status {status!r}")
+    user = await AsyncUser.find_one(user_id)
+    if user is None:
+        raise LookupError(f"user {user_id} not found")
+    await update_identity_async(
+        user,
+        username=username,
+        email=email,
+        display_name=display_name,
+        status=status,
+    )
+    return await get_user_async(user_id)  # type: ignore[return-value]
+
+
+def add_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
+    """Add a user to a group; ``created`` is 0 when already a member."""
+    from .identity.models import User
+    from .rbac.groups import Group, UserGroup
+
+    if User.find_one(user_id) is None:
+        raise LookupError(f"user {user_id} not found")
+    if Group.find_one(group_id) is None:
+        raise LookupError(f"group {group_id} not found")
+    existing = (
+        UserGroup.query()
+        .where(UserGroup.c.user_id == user_id)
+        .where(UserGroup.c.group_id == group_id)
+        .all()
+    )
+    if existing:
+        return {"user_id": user_id, "group_id": group_id, "created": 0}
+    UserGroup(user_id=user_id, group_id=group_id).save()
+    return {"user_id": user_id, "group_id": group_id, "created": 1}
+
+
+async def add_group_member_async(user_id: int, group_id: int) -> Dict[str, Any]:
+    """Asynchronous counterpart of :func:`add_group_member`."""
+    from .identity.models import AsyncUser
+    from .rbac.groups import AsyncGroup, AsyncUserGroup
+
+    if await AsyncUser.find_one(user_id) is None:
+        raise LookupError(f"user {user_id} not found")
+    if await AsyncGroup.find_one(group_id) is None:
+        raise LookupError(f"group {group_id} not found")
+    existing = await (
+        AsyncUserGroup.query()
+        .where(AsyncUserGroup.c.user_id == user_id)
+        .where(AsyncUserGroup.c.group_id == group_id)
+        .all()
+    )
+    if existing:
+        return {"user_id": user_id, "group_id": group_id, "created": 0}
+    await AsyncUserGroup(user_id=user_id, group_id=group_id).save()
+    return {"user_id": user_id, "group_id": group_id, "created": 1}
+
+
+def remove_group_member(user_id: int, group_id: int) -> Dict[str, Any]:
+    """Remove a user from a group; ``removed`` is 0 when not a member."""
+    from .rbac.groups import UserGroup
+
+    rows = (
+        UserGroup.query()
+        .where(UserGroup.c.user_id == user_id)
+        .where(UserGroup.c.group_id == group_id)
+        .all()
+    )
+    for row in rows:
+        row.delete()
+    return {"user_id": user_id, "group_id": group_id, "removed": len(rows)}
+
+
+async def remove_group_member_async(user_id: int, group_id: int) -> Dict[str, Any]:
+    """Asynchronous counterpart of :func:`remove_group_member`."""
+    from .rbac.groups import AsyncUserGroup
+
+    rows = await (
+        AsyncUserGroup.query()
+        .where(AsyncUserGroup.c.user_id == user_id)
+        .where(AsyncUserGroup.c.group_id == group_id)
+        .all()
+    )
+    for row in rows:
+        await row.delete()
+    return {"user_id": user_id, "group_id": group_id, "removed": len(rows)}
+
+
 __all__ = [
     "ACTIVE_STATUS",
     "DISABLED_STATUS",
@@ -346,10 +691,28 @@ __all__ = [
     "get_user_async",
     "set_user_status",
     "set_user_status_async",
+    "update_user_profile",
+    "update_user_profile_async",
     "list_groups",
     "list_groups_async",
     "create_group",
     "create_group_async",
+    "add_group_member",
+    "add_group_member_async",
+    "remove_group_member",
+    "remove_group_member_async",
+    "list_roles",
+    "list_roles_async",
+    "list_user_roles",
+    "list_user_roles_async",
+    "list_user_groups",
+    "list_user_groups_async",
+    "list_group_members",
+    "list_group_members_async",
+    "list_group_roles",
+    "list_group_roles_async",
+    "list_user_identities",
+    "list_user_identities_async",
     "assign_role",
     "assign_role_async",
     "revoke_role",

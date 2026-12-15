@@ -10,8 +10,8 @@ Three steps: install, configure a backend, create users and roles.
 
 - Python >= 3.8 (the test suite runs on 3.15 as well)
 - `rhosocial-activerecord` @ `release/v1.0.0.dev30` (git-pinned)
-- A backend: SQLite is built in; PostgreSQL / MySQL / MariaDB need their
-  backend package (and driver)
+- A backend: PostgreSQL is the only supported one and needs
+  `rhosocial-activerecord-postgres` plus its driver
 
 ## The shape of the library
 

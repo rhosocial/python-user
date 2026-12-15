@@ -11,14 +11,38 @@ class Settings:
 
     ``connection`` is the existing tests/config-style database selector: a
     named-connection FQN (``connections.<scenario>``) or an already-built
-    activerecord ``ConnectionConfig``.  The host resolves it and configures
-    the library models; the application only carries it in its container.
+    activerecord ``ConnectionConfig``.  The application's web host resolves it
+    and configures the library models.
 
-    ``bearer_token`` is the static operator key every shell accepts in v0
+    ``bearer_token`` is the static operator key the REST and CLI shells accept
     (the "ghat-style" static bearer).  ``trusted_domains`` is the host
     allow-list a shell uses when it has to build absolute links.
+
+    The OIDC fields configure the browser login.  With an issuer and a client
+    id the web shell runs the authorization-code + PKCE flow; without them it
+    refuses to log anyone in rather than inventing a local password form.
+    ``session_secret`` signs the session cookie -- it must be a deployment
+    secret, never a default.
     """
 
     connection: Any = None
     bearer_token: str = ""
     trusted_domains: Tuple[str, ...] = ()
+
+    # --- Keycloak OIDC (web login) -----------------------------------------
+    oidc_issuer: str = ""
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    #: Defaults to ``https://<trusted_domains[0]>/auth/callback``.
+    oidc_redirect_uri: str = ""
+    oidc_scopes: Tuple[str, ...] = ("openid", "profile", "email")
+
+    # --- session cookie -----------------------------------------------------
+    session_secret: str = ""
+    session_cookie: str = "RHOSOCIAL_SESSION"
+    #: A second HttpOnly cookie carrying the Keycloak access token. The tracker
+    #: (a separate resource server) verifies it locally; it cannot verify the
+    #: local HMAC session above.
+    access_cookie: str = "RHOSOCIAL_ACCESS"
+    session_secure: bool = True
+    session_ttl_seconds: int = 3600

@@ -8,6 +8,33 @@ from rhosocial.user.rbac import rebac    # relation tuples
 from rhosocial.user.rbac import audits   # permission_audits
 ```
 
+## Default policy
+
+`rhosocial.user.rbac.defaults` ships a starting policy for the identity system
+itself. `rar-user init` seeds it by default (`--no-seed` leaves the definitions
+empty); an application can call `seed_default_rbac(backend)` instead. Seeding is
+idempotent and creates **no users and no groups** — assignment is a deliberate
+deployment step.
+
+| Role | Grants |
+|---|---|
+| `super_admin` | the wildcard permission `*:*` |
+| `identity_admin` | every `user.*` permission (users, groups, roles, audits) |
+| `group_admin` | `user.groups:admin` plus read access; the scope for a group comes from `group:<id>#admin@user:<id>` |
+| `auditor` | read-only across the domain, including `user.audits:read` |
+| `user` | `user.self:read` / `user.self:write` |
+
+Permission names are scope strings (`user.users:read`), so a token scope and an
+RBAC check spell the same thing. `"*"` in `resource` or `action` is a wildcard;
+deny precedence and instance-level rules still apply.
+
+A group administrator needs both halves: the role grants **what**, the relation
+tuple grants **where**.
+
+A "scenario admin" for another application is a group carrying that
+application's role: create `ghat-admins`, attach `ghat_admin`, add the users.
+Members inherit it through RBAC1; no code change is needed.
+
 ## Group inheritance (RBAC1)
 
 A group carries roles; a user in a child group inherits the roles attached to

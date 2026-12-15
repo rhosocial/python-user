@@ -52,18 +52,8 @@ import 模块并设置 `RelationTuple.__backend__`。
 CLI 需要后端或命名连接：
 
 ```bash
-export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
-# 或：export USER_CONNECTION=myapp.connections.prod_db
+export USER_CONNECTION=myapp.connections.prod_db
 ```
 
-非 SQLite 后端还需要 `--connection`（CLI 不会凭空生成主机与凭据）。
-
-## MySQL/MariaDB：自建表时报 "TEXT column used in key"
-
-参与主键、`UNIQUE` 约束或索引的列必须有界（`VarCharType(n)`），
-不能用 `TextType`。内置表已遵守；自建 DDL 也要遵守。
-
-## Firebird：`The location of Firebird Client Library could not be determined`
-
-`firebird-driver` 需要原生客户端（`fbclient`）。安装 `libfbclient2`
-（Debian/Ubuntu）或对应系统的 Firebird 客户端包。
+PostgreSQL 还需要 `--connection`（CLI 不会凭空生成主机与凭据）；
+只给 `USER_BACKEND` 时只有内置 SQLite 的内存回退路径可用。

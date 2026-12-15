@@ -2,7 +2,8 @@
 """Default application for rhosocial-user.
 
 The library (``rhosocial.user``) stays protocol-free; this package is the
-application that binds it to shells (REST, CLI, and later MCP / web).
+application that binds it to shells: REST, CLI, and the browser (Keycloak
+login + session pages). MCP is not part of this application's identity model.
 """
 
 from .app import build_application

@@ -8,6 +8,29 @@ from rhosocial.user.rbac import rebac    # 关系元组
 from rhosocial.user.rbac import audits   # permission_audits
 ```
 
+## 默认策略
+
+`rhosocial.user.rbac.defaults` 提供身份系统自身的起始策略。`rar-user init`
+默认种入（`--no-seed` 只建表、不种定义）；应用也可以直接调用
+`seed_default_rbac(backend)`。种子是幂等的，且**不建用户、不建组**——分配是
+部署时的显式动作。
+
+| 角色 | 授予 |
+|---|---|
+| `super_admin` | 通配权限 `*:*` |
+| `identity_admin` | 全部 `user.*` 权限（用户、组、角色、审计） |
+| `group_admin` | `user.groups:admin` 与只读权限；具体组的作用域来自 `group:<id>#admin@user:<id>` |
+| `auditor` | 域内只读，含 `user.audits:read` |
+| `user` | `user.self:read` / `user.self:write` |
+
+权限名就是 scope 字符串（`user.users:read`），token scope 与 RBAC 检查用同一
+个词。`resource` 或 `action` 为 `"*"` 表示通配；deny 优先与实例级规则照常生效。
+
+群组管理员需要两半：角色授予**能做什么**，关系元组授予**对哪个组**。
+
+其他应用的"场景管理员"是一个承载该应用角色的组：建 `ghat-admins`、挂
+`ghat_admin`、把用户加进组即可，成员经 RBAC1 继承，无需改代码。
+
 ## 组继承（RBAC1）
 
 组承载角色；子组中的用户继承所有祖先组挂载的角色。

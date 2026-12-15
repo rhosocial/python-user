@@ -1,10 +1,12 @@
 # Quick Start
 
-A complete, runnable example on SQLite.
+A complete, runnable example against PostgreSQL.
 
 ```python
-from rhosocial.activerecord.backend.impl.sqlite.backend import SQLiteBackend
-from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
+from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
+from rhosocial.activerecord.backend.impl.postgres.config import (
+    PostgresConnectionConfig,
+)
 
 from rhosocial.user.schema import create_all
 from rhosocial.user.identity import User
@@ -16,8 +18,11 @@ from rhosocial.user.rbac import (
 )
 
 # 1. Configure one model, share the backend with the rest.
-cfg = SQLiteConnectionConfig(database="app.db")
-User.configure(cfg, SQLiteBackend)
+cfg = PostgresConnectionConfig(
+    host="localhost", port=5432, database="app",
+    username="app", password="<password>", sslmode="prefer",
+)
+User.configure(cfg, PostgresBackend)
 backend = User.backend()
 for model in (UserInfo, Role, Permission, UserRole, RolePermission):
     model.__backend__ = backend
@@ -55,7 +60,7 @@ model. See [The example profile](../identity/profile.md).
 ## The same flow through the CLI
 
 ```bash
-export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
+export USER_CONNECTION=myapp.connections.prod_db
 rar-user init --skip-existing
 rar-user user create --username alice --email alice@acme.io
 rar-user role create --name admin

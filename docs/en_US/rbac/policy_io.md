@@ -4,6 +4,10 @@
 it into a live backend. Useful for seeding an environment, diffing policy
 between environments, or moving roles between deployments.
 
+The identity system's own starting policy lives in `rbac.defaults`: a policy
+dict plus `seed_default_rbac(backend)`, which is exactly `import_policy` with
+that dict.
+
 ```python
 from rhosocial.user.rbac import export_policy, import_policy
 

@@ -1,0 +1,177 @@
+# tests/user_app/test_web_session.py
+"""The signed session cookie and the login/callback routes (no real provider)."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
+
+from fastapi.testclient import TestClient
+from rhosocial.user_app.oidc import LoginResult
+from rhosocial.user_app.serve import _connection_from_env
+from rhosocial.user_app.session import (
+    decode_flow,
+    decode_session,
+    encode_flow,
+    encode_session,
+)
+from rhosocial.user_app.settings import Settings
+from rhosocial.user_app.web import create_web_app
+
+SECRET = "test-session-secret"
+COOKIE = "ut_session"
+
+
+def _settings() -> Settings:
+    return Settings(
+        connection=None,
+        bearer_token="operator-key",
+        trusted_domains=("testserver",),
+        oidc_issuer="https://auth.example/realms/main",
+        oidc_client_id="user_app",
+        oidc_redirect_uri="https://testserver/auth/callback",
+        session_secret=SECRET,
+        session_cookie=COOKIE,
+        session_secure=False,
+    )
+
+
+class _FakeOidc:
+    def __init__(self) -> None:
+        self.nonce = ""
+        self.exchanges: list[tuple[str, str]] = []
+        self.closed = False
+
+    async def authorization_url(self, *, state: str, nonce: str, code_verifier: str) -> str:
+        self.nonce = nonce
+        return f"https://auth.example/login?state={state}&nonce={nonce}"
+
+    async def exchange(self, *, code: str, code_verifier: str) -> LoginResult:
+        self.exchanges.append((code, code_verifier))
+        claims = {
+            "sub": "alice-sub",
+            "name": "Alice",
+            "email": "alice@example.io",
+            "nonce": self.nonce,
+        }
+        return LoginResult(subject="alice-sub", claims=claims, id_token="id", access_token="a")
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+def test_user_db_env_block_builds_a_postgres_config(monkeypatch) -> None:
+    monkeypatch.delenv("USER_CONNECTION", raising=False)
+    monkeypatch.setenv("USER_DB_HOST", "db")
+    monkeypatch.setenv("USER_DB_PORT", "5433")
+    monkeypatch.setenv("USER_DB_NAME", "user")
+    monkeypatch.setenv("USER_DB_USER", "user_app")
+    monkeypatch.setenv("USER_DB_PASSWORD", "secret")
+    monkeypatch.setenv("USER_DB_SSLMODE", "disable")
+
+    config = _connection_from_env()
+
+    assert config.host == "db"
+    assert config.port == 5433
+    assert config.database == "user"
+    assert config.username == "user_app"
+    assert config.sslmode == "disable"
+
+
+class TestSessionCookie:
+    def test_round_trip(self) -> None:
+        token = encode_session(subject="alice", secret=SECRET, ttl_seconds=60)
+        payload = decode_session(token, SECRET)
+        assert payload is not None and payload["sub"] == "alice"
+
+    def test_wrong_secret_or_tampering_is_no_session(self) -> None:
+        token = encode_session(subject="alice", secret=SECRET, ttl_seconds=60)
+        assert decode_session(token, "other") is None
+        body, signature = token.rsplit(".", 1)
+        assert decode_session(f"{body}x.{signature}", SECRET) is None
+
+    def test_expired_session_is_no_session(self) -> None:
+        token = encode_session(subject="alice", secret=SECRET, ttl_seconds=60, now=1000)
+        assert decode_session(token, SECRET, now=1061) is None
+
+    def test_flow_cookie_round_trip_and_expiry(self) -> None:
+        token = encode_flow(
+            state="st", nonce="no", code_verifier="verifier", secret=SECRET, now=1000
+        )
+        flow = decode_flow(token, SECRET, now=1001)
+        assert flow is not None and flow["state"] == "st" and flow["verifier"] == "verifier"
+        assert decode_flow(token, SECRET, now=2000) is None
+
+
+class TestWebRoutes:
+    def _client(self, oidc: _FakeOidc, user_sync=None):
+        app = create_web_app(
+            _settings(),
+            oidc_client=oidc,
+            configure_models=False,
+            user_sync=user_sync,
+        )
+        return TestClient(app)
+
+    def test_anonymous_visitor_is_sent_to_login(self) -> None:
+        with self._client(_FakeOidc()) as client:
+            response = client.get("/", follow_redirects=False)
+            assert response.status_code == 303
+            assert response.headers["location"] == "/auth/login"
+            assert client.get("/me").status_code == 401
+
+    def test_login_sets_a_flow_cookie_and_redirects_to_the_provider(self) -> None:
+        with self._client(_FakeOidc()) as client:
+            response = client.get("/auth/login", follow_redirects=False)
+            assert response.status_code == 303
+            location = response.headers["location"]
+            assert location.startswith("https://auth.example/login")
+            assert client.cookies.get(COOKIE + "_flow")
+            query = parse_qs(urlsplit(location).query)
+            assert query["state"][0]
+            assert query["nonce"][0]
+
+    def test_callback_rejects_a_mismatched_state(self) -> None:
+        with self._client(_FakeOidc()) as client:
+            client.get("/auth/login", follow_redirects=False)
+            response = client.get(
+                "/auth/callback?code=abc&state=forged", follow_redirects=False
+            )
+            assert response.status_code == 400
+
+    def test_callback_creates_a_session_and_syncs_the_user(self) -> None:
+        seen: list[dict] = []
+
+        async def user_sync(claims):
+            seen.append(dict(claims))
+            return SimpleNamespace(id=1)
+
+        oidc = _FakeOidc()
+        with self._client(oidc, user_sync=user_sync) as client:
+            login = client.get("/auth/login", follow_redirects=False)
+            state = parse_qs(urlsplit(login.headers["location"]).query)["state"][0]
+            response = client.get(
+                f"/auth/callback?code=abc&state={state}", follow_redirects=False
+            )
+            assert response.status_code == 303
+            assert response.headers["location"] == "/"
+            assert client.cookies.get(COOKIE)
+            assert client.cookies.get("RHOSOCIAL_ACCESS") == "a"
+
+            me = client.get("/me")
+            assert me.status_code == 200
+            assert me.json()["subject"] == "alice-sub"
+            assert client.get("/").status_code == 200
+
+        assert seen and seen[0]["sub"] == "alice-sub"
+        assert oidc.exchanges and oidc.exchanges[0][0] == "abc"
+        assert oidc.exchanges[0][1]
+
+    def test_logout_clears_the_session(self) -> None:
+        with self._client(_FakeOidc()) as client:
+            client.cookies.set(COOKIE, "junk")
+            response = client.get("/auth/logout", follow_redirects=False)
+            assert response.status_code == 303
+            cleared = response.headers.get("set-cookie", "").lower()
+            assert COOKIE in cleared
+            assert "max-age=0" in cleared

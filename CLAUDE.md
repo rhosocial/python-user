@@ -39,6 +39,7 @@ src/rhosocial/user/
 │   ├── models.py      #   Role/Permission/UserRole/RolePermission + 字段声明
 │   ├── checker.py     #   PermissionChecker / AsyncPermissionChecker
 │   ├── policy.py      #   export_policy / import_policy
+│   ├── defaults.py    #   默认角色/权限预设与幂等种子
 │   ├── groups.py      #   【可选】RBAC1 组继承
 │   ├── rebac.py       #   【可选】Zanzibar 关系元组
 │   └── audits.py      #   【可选】决策审计
@@ -63,7 +64,7 @@ src/rhosocial/user/
 6. **唯一性由数据库约束保证**：`roles.name`、`permissions.name`、
    `user_infos.username/email`、`external_identities(provider,subject)`；
    自建表同样要加唯一约束。
-7. **跨后端兼容**: 模型定义不分叉（差异归方言/适配器/连接配置层）；
+7. **模型与键的约束**: 模型定义不按后端分叉（差异归方言/适配器/连接配置层）；
    参与 UNIQUE/PK 的文本列必须有界（`VarCharType(n)`），不能用 `TextType`
 8. **文件头路径注释**: 每个 .py 首行为自身路径注释
 9. **分层与依赖方向**：
@@ -79,17 +80,38 @@ src/rhosocial/user/
 12. **示例可替换**：`user_infos` 是可选示例模块，应用可用自己的 1:1 模型替代；
     helper 支持 `model=` 参数，不写死
 
+## 默认 RBAC 预设
+
+`rbac/defaults.py` 提供身份系统的起始策略；`rar-user init` 默认幂等种入
+（`--no-seed` 只建表），应用也可直接调用 `seed_default_rbac(backend)`。
+种子只建角色/权限与链接，**不建用户、不建组**——分配是部署时的显式动作。
+
+| 角色 | 授予 |
+|---|---|
+| `super_admin` | 通配权限 `*:*` |
+| `identity_admin` | 全部 `user.*` 权限（用户、组、角色、审计） |
+| `group_admin` | `user.groups:admin` 与只读；具体组作用域要求关系元组 |
+| `auditor` | 域内只读，含 `user.audits:read` |
+| `user` | `user.self:read` / `user.self:write` |
+
+约束：
+
+- 权限名即 scope（`user.users:read`）；`user_app` 的 `ALL_SCOPES` 必须全部落在
+  默认权限里，由 `tests/user_app/test_guard.py` 守住。
+- `resource` / `action` 为 `"*"` 是通配；deny 优先与实例级覆盖语义不变。
+- `group_admin` 只是**能力**；对某个组的管理权还要求
+  `group:<id>#admin@user:<id>` 关系元组（`can_via_relation`）。
+- 其他应用的"场景管理员"= 组 + 该应用角色（如 `ghat-admins` + `ghat_admin`），
+  成员经 RBAC1 继承，不需新增机制。
+
 ## 测试数据库配置（只留在本地）
 
 真实连接配置**不入库**。`tests/config/` 已被 `.gitignore` 覆盖，里面放
-`*_scenarios.yaml`（格式与 `python-activerecord-*` 各后端的
-`tests/config/<backend>_scenarios.yaml` 一致）与可选的 `postgres_root.pem`：
+`postgres_scenarios.yaml`（格式与 `python-activerecord-postgres` 的
+`tests/config/postgres_scenarios.yaml` 一致）与可选的 `postgres_root.pem`：
 
 ```
-tests/config/mysql_scenarios.yaml
-tests/config/mariadb_scenarios.yaml
 tests/config/postgres_scenarios.yaml
-tests/config/firebird_scenarios.yaml
 ```
 
 `tests/connections.py` 在 import 时读取这些文件并注册
@@ -97,40 +119,27 @@ tests/config/firebird_scenarios.yaml
 指定单个文件、`USER_SCENARIOS_CONFIG_DIR` 指定目录。
 模板见 `tests/config.example.yaml`（只有占位值）。
 
-CI 不需要本地文件，也不用 secret：每个 server job 用 GitHub Actions
-service containers 起数据库（`postgres:18` / `mysql:9.7` / `mariadb:13.0` /
-`firebirdsql/firebird:5`），并在测试前把 scenario YAML（`127.0.0.1` + 一次性口令）
+CI 不需要本地文件，也不用 secret：job 用 GitHub Actions service container
+起 PostgreSQL 18，并在测试前把 scenario YAML（`127.0.0.1` + 一次性口令）
 `cat` 进 `tests/config/`——与上游 backend 仓库的 workflow 完全同一套做法。
 
-### 后端矩阵实际验证（2026-11-13）
+### 已验证的后端
 
-migration 契约（`tests/rbac/test_user_migrations.py`，sync+async）已在下列后端通过：
+PostgreSQL 是唯一受支持的后端：migration 契约
+（`tests/rbac/test_user_migrations.py`，sync+async）与代表性 CRUD 子集
+（base / crud / password / federation / links）已在 PostgreSQL 18 上通过。
+SQLite `:memory:` 仍是 `tests/rbac` 的零配置默认，仅用于纯逻辑测试，
+不是部署后端。
 
-| 后端 | 场景 | 结果 |
-|---|---|---|
-| SQLite | `:memory:` | 7 passed |
-| PostgreSQL 17 | `connections.postgres_17` | 7 passed |
-| MySQL 9.7 | 本地 scenario，`ssl_verify_identity=false` | 7 passed |
-| MariaDB 13.0 | `connections.mariadb_130` | 7 passed |
-| Firebird 5 | `connections.firebird_5` | 7 passed |
+对远端持久库的两条约束：
 
-同一批 schema 还通过了代表性 CRUD 子集（base / crud / password / federation / links）：
-Postgres、MariaDB、Firebird 各 36 passed；MySQL 需用
-`ssl_disabled` 或 `ssl_verify_identity=false` 的 scenario（MySQL aio 驱动的
-`start_tls` 不传 `server_hostname`，`ssl_verify_identity=true` 会报
-`check_hostname requires server_hostname`）。
-
-跨后端发现并已处理：
-
-- Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
-  `event_loop_policy`；
 - 远端持久库在 fixture 开始前必须先 `drop_all`，否则上一轮表残留会让
   migration UP 失败；
 - DDL 执行后必须清 introspector 缓存 → `run_migration_group` 统一
-  `clear_cache()`；
-- Firebird 的未引号标识符存为大写，测试断言按大小写两种形式检查；
-- Firebird 需要原生 `fbclient.dll`，按 firebird 仓库的
-  `dev-firebird-client` 技能安装到对应 venv。
+  `clear_cache()`。
+
+Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
+`event_loop_policy`。
 
 
 ## CLI（rar-user）
@@ -139,7 +148,7 @@ Postgres、MariaDB、Firebird 各 36 passed；MySQL 需用
 `USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
 
 ```
-rar-user init --skip-existing    # 幂等建表（created/skipped 报告）
+rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表）
 rar-user schema show             # 已注册表清单（部署预检）
 rar-user user create|list|show|activate|deactivate|set-password
 rar-user role create|list|assign|revoke
@@ -173,6 +182,32 @@ CLI 输出去向与返回码：
 程序内已持有配置好的 backend 时用 `rhosocial.user.migrations.run_migrations`/
 `run_migrations_async`；这是应用侧的小段过程代码，可传 `record_store` 写版本记录。
 
+## 默认应用（rhosocial.user_app）
+
+`user_app` 是库的默认应用形态，不属于库的零协议红线：
+
+- `app.py`：ActionSpec 清单（用户/组/角色/权限/审计）+ 静态 operator bearer。
+- `web.py`：Keycloak authorization code + PKCE、签名会话 cookie、首登 JIT（本地用户 +
+  `external_identities`）；REST 壳挂同一个 ASGI app；`/admin/*` 的
+  用户/组/角色/审计页由 `AsyncPermissionChecker` 守护，角色授予是 CSRF 保护的 POST。
+- `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
+- `serve.py`：`USER_*` 环境变量 → `Settings`。
+
+```bash
+uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 8000
+```
+
+关键环境变量：`USER_CONNECTION`、`USER_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI`、
+`USER_SESSION_SECRET/COOKIE/SECURE`、`USER_STATIC_BEARER`（REST/CLI 开发用）。
+本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
+`USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
+本地开发用一个固定主机名（例如 `<local-host>`）：user-app 8081、Keycloak 8082、
+tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；只有主机名相同才能
+共享会话 cookie（端口不影响 cookie）。具体主机名只写在本机未跟踪的 `.env` 里。
+会话 cookie 有两枚：`RHOSOCIAL_SESSION`（本地签名会话，只存 `sub`/`name`/`email`/`exp`）
+与 `RHOSOCIAL_ACCESS`（Keycloak access token，供 tracker 作为资源服务器本地验签）；
+两者都不含 token 之外的身份结论，角色每次从本地 RBAC 图查询，撤销即时生效。
+
 ## 快速参考
 
 | 操作 | 命令 |
@@ -182,11 +217,11 @@ CLI 输出去向与返回码：
 | 构建 | `.\.venv3.14\Scripts\python.exe -m build` |
 
 > 后端包 FQN 约定（activerecord ≥ 1.0.0.dev30）：`USER_TEST_BACKEND` 直接写后端包根
-> （如 `rhosocial.activerecord.backend.impl.mysql`），类从 `<fqn>.backend` 解析、
+> （如 `rhosocial.activerecord.backend.impl.postgres`），类从 `<fqn>.backend` 解析、
 > 连接配置从 `<fqn>.config` 解析。`impl.<backend>` 本身是 PEP 420 开放包，不导出任何类。
 
 ## 相关仓库
 
 - `python-activerecord` — ORM 核心（上游）
-- `python-activerecord-{mysql,postgres,...}` — 后端实现
+- `python-activerecord-postgres` — 后端实现（唯一受支持后端）
 - `python-activerecord-rbac` — 本项目前身（已转私有归档）

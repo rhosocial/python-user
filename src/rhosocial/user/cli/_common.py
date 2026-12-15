@@ -88,8 +88,9 @@ def _derive_backend_fqn(config) -> str:
 def resolve_backend(args):
     """Configure all models against the resolved backend; return it.
 
-    Supported backends: SQLite / PostgreSQL / MySQL / MariaDB
-    (Firebird best-effort). Analytical engines are out of scope.
+    PostgreSQL is the only supported backend. SQLite stays reachable as the
+    zero-configuration default (an in-memory database) for local inspection;
+    it is not a deployment backend.
 
     Exit codes: 2 missing FQN entirely, 1 resolution failure.
     """
@@ -102,21 +103,37 @@ def resolve_backend(args):
         "USER_CONNECTION")
     backend_fqn = getattr(args, "backend", None) or os.environ.get(
         "USER_BACKEND")
+    db_host = os.environ.get("USER_DB_HOST", "").strip()
 
-    if not conn_fqn and not backend_fqn:
-        print("Error: --connection/--backend FQN or USER_CONNECTION/"
-              "USER_BACKEND env var required", file=sys.stderr)
+    if not conn_fqn and not backend_fqn and not db_host:
+        print("Error: --connection/--backend FQN, USER_CONNECTION/"
+              "USER_BACKEND, or the USER_DB_* block required",
+              file=sys.stderr)
         sys.exit(2)
 
     try:
         if conn_fqn:
             config = NamedConnectionResolver(conn_fqn).load().resolve({})
+        elif db_host:
+            # Container deployment: the app and this CLI read the same
+            # USER_DB_* block, so `rar-user init` works in the image too.
+            from rhosocial.activerecord.backend.impl.postgres.config import (
+                PostgresConnectionConfig,
+            )
+            config = PostgresConnectionConfig(
+                host=db_host,
+                port=int(os.environ.get("USER_DB_PORT", "5432")),
+                database=os.environ.get("USER_DB_NAME", "user"),
+                username=os.environ.get("USER_DB_USER", "user"),
+                password=os.environ.get("USER_DB_PASSWORD", ""),
+                sslmode=os.environ.get("USER_DB_SSLMODE", "disable"),
+            )
         else:
             # Backend-only invocation: SQLite gets an in-memory database;
             # other backends need a real connection config.
             if backend_fqn.rsplit(".", 1)[-1] != "sqlite":
-                print("Error: non-sqlite backends require --connection",
-                      file=sys.stderr)
+                print("Error: non-sqlite backends require --connection "
+                      "or USER_DB_*", file=sys.stderr)
                 sys.exit(2)
             cfg_mod = importlib.import_module(backend_fqn + ".config")
             config = cfg_mod.SQLiteConnectionConfig(database=":memory:")

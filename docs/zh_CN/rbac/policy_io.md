@@ -3,6 +3,9 @@
 `rbac.policy` 把 RBAC 状态序列化成 Casbin 形状的字典，并可恢复到在线后端。
 适合初始化环境、对比环境差异、或在部署之间迁移角色。
 
+身份系统自身的起始策略在 `rbac.defaults`：一份策略字典加
+`seed_default_rbac(backend)`，后者就是拿这份字典调用 `import_policy`。
+
 ```python
 from rhosocial.user.rbac import export_policy, import_policy
 

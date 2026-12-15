@@ -10,19 +10,21 @@ USER_BACKEND / USER_CONNECTION  环境变量
 示例：
 
 ```bash
-export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
-# 或者连真实服务器：
 export USER_CONNECTION=myapp.connections.prod_db
 ```
+
+对 PostgreSQL 来说 `USER_CONNECTION` 是实际用法：后端由连接配置的模块推导，
+CLI 不会凭空生成主机与凭据。
 
 ## 部署
 
 ```bash
 rar-user schema show                  # 已注册表清单（按域分组）
-rar-user init --skip-existing         # 幂等创建已注册集
+rar-user init --skip-existing         # 幂等建表 + 默认 RBAC 种子
 ```
 
 `init` 不带 `--skip-existing` 会拒绝执行（表可能已存在，flag 让重复运行显式化）。
+它幂等地种入预设角色/权限；`--no-seed` 只建表、不种定义，便于自定义策略。
 
 ## 用户
 

@@ -66,6 +66,19 @@ Four rules make the outcome predictable:
    replaces the wildcard tier entirely instead of blending with it.
 4. **Fail-closed ABAC** — an unknown operator or a parse error evaluates to
    `False`, never to "allow".
+5. **Wildcards** — `"*"` in `resource` or `action` matches anything; the preset
+   `super_admin` carries one `(*, *)` permission. Deny precedence and the
+   instance tier still apply.
+
+## Default policy
+
+`rbac.defaults` ships the identity system's starting roles and permissions
+(`super_admin`, `identity_admin`, `group_admin`, `auditor`, `user`). Permission
+names are scope strings (`user.users:read`). `rar-user init` seeds it
+idempotently; `seed_default_rbac(backend)` is the programmatic entry point.
+Seeding creates no users and no groups. `group_admin` is a capability only: the
+scope for a specific group is the relation tuple
+`group:<id>#admin@user:<id>`.
 
 ## Usage
 

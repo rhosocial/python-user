@@ -1,10 +1,12 @@
 # 快速开始
 
-一个可以直接跑通的 SQLite 示例。
+一个可以直接跑通的 PostgreSQL 示例。
 
 ```python
-from rhosocial.activerecord.backend.impl.sqlite.backend import SQLiteBackend
-from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
+from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
+from rhosocial.activerecord.backend.impl.postgres.config import (
+    PostgresConnectionConfig,
+)
 
 from rhosocial.user.schema import create_all
 from rhosocial.user.identity import User
@@ -16,8 +18,11 @@ from rhosocial.user.rbac import (
 )
 
 # 1. 配置一个模型，再把同一个 backend 分给其余模型
-cfg = SQLiteConnectionConfig(database="app.db")
-User.configure(cfg, SQLiteBackend)
+cfg = PostgresConnectionConfig(
+    host="localhost", port=5432, database="app",
+    username="app", password="<password>", sslmode="prefer",
+)
+User.configure(cfg, PostgresBackend)
 backend = User.backend()
 for model in (UserInfo, Role, Permission, UserRole, RolePermission):
     model.__backend__ = backend
@@ -54,7 +59,7 @@ assert user_info(alice).status == "active"
 ## 用 CLI 走同一流程
 
 ```bash
-export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
+export USER_CONNECTION=myapp.connections.prod_db
 rar-user init --skip-existing
 rar-user user create --username alice --email alice@acme.io
 rar-user role create --name admin

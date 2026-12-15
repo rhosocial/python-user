@@ -58,20 +58,8 @@ are not bound to a backend). Import the module and assign
 The CLI needs a backend or a named connection:
 
 ```bash
-export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
-# or: export USER_CONNECTION=myapp.connections.prod_db
+export USER_CONNECTION=myapp.connections.prod_db
 ```
 
-Non-SQLite backends also need `--connection` (the CLI will not invent host
-credentials).
-
-## MySQL/MariaDB: "TEXT column used in key" while creating your own tables
-
-Columns that take part in a primary key, a `UNIQUE` constraint or an index
-must be bounded (`VarCharType(n)`), not `TextType`. The bundled tables follow
-this rule already; custom DDL must too.
-
-## Firebird: "The location of Firebird Client Library could not be determined"
-
-`firebird-driver` needs the native client (`fbclient`). Install
-`libfbclient2` (Debian/Ubuntu) or the Firebird client package for your OS.
+PostgreSQL needs `--connection` (the CLI will not invent host credentials);
+`USER_BACKEND` alone only reaches the built-in SQLite in-memory fallback.

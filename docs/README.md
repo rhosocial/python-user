@@ -20,7 +20,8 @@ Please select your language / 请选择语言:
   identity links, group inheritance (RBAC1), ReBAC relation tuples,
   permission-decision audit, entity-change audit.
 - **`rar-user` CLI** and sync/async symmetric APIs.
-- Backends: SQLite, PostgreSQL, MySQL, MariaDB (Firebird best-effort).
+- Backend: PostgreSQL (`rhosocial-activerecord-postgres`); SQLite is only a
+  zero-configuration fixture for the pure-logic test suite.
 
 ## License
 

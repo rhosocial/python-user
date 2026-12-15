@@ -15,8 +15,8 @@ PYTHONPATH=src:tests .venv3.14/bin/python -m pytest tests/ -q
 ## 连真实数据库跑
 
 连接配置**只留在本地**、绝不提交：`tests/config/` 在本仓库与各后端仓库中
-都被 gitignore。格式见 `tests/config.example.yaml`；把目标后端的配置复制成
-`tests/config/<backend>_scenarios.yaml` 后运行：
+都被 gitignore。格式见 `tests/config.example.yaml`；把 PostgreSQL 配置复制成
+`tests/config/postgres_scenarios.yaml` 后运行：
 
 ```bash
 export USER_TEST_BACKEND=rhosocial.activerecord.backend.impl.postgres
@@ -32,13 +32,6 @@ PYTHONPATH=src:tests pytest tests/rbac -q
 显式指定 `USER_TEST_CONNECTION` 却无法解析时，fixture 会**失败**而不是
 skip——"静默全 skip"会让绿色毫无意义。
 
-## Firebird
-
-- `firebird-driver` 需要原生客户端（`libfbclient2` 或等价物）。
-- 加载器先用 scenario 文件里的数据库路径；若服务器无法打开或创建，
-  则回退到 `/tmp` 下的每会话数据库（本地开发服务器不能写
-  `/var/lib/firebird/data`）。
-
 ## 基准
 
 `tests/rbac/test_rbac_benchmark.py` 被默认的
@@ -50,7 +43,6 @@ PYTHONPATH=src:tests pytest tests/rbac -m benchmark -s
 
 ## CI 说明
 
-仓库 workflow 用 GitHub Actions service containers
-（`postgres:18`、`mysql:9.7`、`mariadb:13.0`、`firebirdsql/firebird:5`）
-与 SQLite 跑同一套件。每个 server job 在运行时把自己的 scenario YAML 写入
-`tests/config/`——不提交任何文件，也不涉及 secret。
+仓库 workflow 用一个 GitHub Actions service container（`postgres:18`）跑套件，
+纯逻辑测试则跑在内存 SQLite 上。server job 在运行时把自己的 scenario YAML
+写入 `tests/config/`——不提交任何文件，也不涉及 secret。

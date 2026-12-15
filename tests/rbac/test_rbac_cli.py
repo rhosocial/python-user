@@ -73,9 +73,9 @@ class TestFQNContract:
 class TestDeploymentFlow:
 
     def test_init_then_full_flow(self, cli_db, capsys):
-        out = run(capsys, "init", "--skip-existing")
+        out = run(capsys, "init", "--skip-existing", "--no-seed")
         assert "created" in out and "users" in out
-        out = run(capsys, "init", "--skip-existing")
+        out = run(capsys, "init", "--skip-existing", "--no-seed")
         assert "skipped" in out
 
         out = run(capsys, "schema", "show")
@@ -101,7 +101,7 @@ class TestDeploymentFlow:
         assert "DENY" in out
 
     def test_matrix_output(self, cli_db, capsys):
-        run(capsys, "init", "--skip-existing")
+        run(capsys, "init", "--skip-existing", "--no-seed")
         run(capsys, "user", "create", "--username", "alice",
             "--email", "a@x.io")
         run(capsys, "role", "create", "--name", "admin")
@@ -109,3 +109,17 @@ class TestDeploymentFlow:
         out = run(capsys, "matrix")
         assert "Permission Matrix" in out
         assert "alice" in out
+
+    def test_init_seeds_the_preset_roles_by_default(self, cli_db, capsys):
+        out = run(capsys, "init", "--skip-existing")
+        assert "seeded" in out and "roles=" in out
+
+        roles = run(capsys, "role", "list")
+        for name in ("super_admin", "identity_admin", "group_admin",
+                     "auditor", "user"):
+            assert name in roles
+
+    def test_no_seed_leaves_the_definitions_empty(self, cli_db, capsys):
+        out = run(capsys, "init", "--skip-existing", "--no-seed")
+        assert "seeded" not in out
+        assert "(no roles)" in run(capsys, "role", "list")

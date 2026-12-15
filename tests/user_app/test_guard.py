@@ -41,3 +41,12 @@ def test_app_package_stays_typed_and_bridge_free():
 def test_library_layer_never_imports_the_app():
     for path in LIBRARY_ROOT.rglob("*.py"):
         assert "user_app" not in path.read_text(encoding="utf-8"), path
+
+
+def test_every_app_scope_is_a_seeded_permission():
+    """The app's scope strings and the preset policy cannot drift apart."""
+    from rhosocial.user.rbac.defaults import DEFAULT_PERMISSIONS
+    from rhosocial.user_app.app import ALL_SCOPES
+
+    seeded = {permission["name"] for permission in DEFAULT_PERMISSIONS}
+    assert ALL_SCOPES <= seeded, sorted(ALL_SCOPES - seeded)

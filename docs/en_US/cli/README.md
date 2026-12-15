@@ -10,20 +10,23 @@ USER_BACKEND / USER_CONNECTION  environment variables
 Example:
 
 ```bash
-export USER_BACKEND=rhosocial.activerecord.backend.impl.sqlite
-# or, for a real server:
 export USER_CONNECTION=myapp.connections.prod_db
 ```
+
+`USER_CONNECTION` is the practical form for PostgreSQL: the backend derives
+from the config's module, and the CLI never invents host credentials.
 
 ## Deployment
 
 ```bash
 rar-user schema show                  # registered tables, grouped by domain
-rar-user init --skip-existing         # idempotent create of the registered set
+rar-user init --skip-existing         # idempotent create + default RBAC seed
 ```
 
 `init` refuses to run without `--skip-existing` (tables may already exist;
-the flag makes re-runs explicit).
+the flag makes re-runs explicit). It seeds the preset roles/permissions
+idempotently; `--no-seed` creates the tables only, leaving the definitions
+empty for a custom policy.
 
 ## Users
 

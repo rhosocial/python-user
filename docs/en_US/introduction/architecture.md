@@ -123,18 +123,27 @@ Every model resolves its backend through `Model.backend()`. Configure one
 model and share the backend instance with the rest:
 
 ```python
+from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
+from rhosocial.activerecord.backend.impl.postgres.config import (
+    PostgresConnectionConfig,
+)
 from rhosocial.user.identity import User
 from rhosocial.user.identity.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
-User.configure(cfg, SQLiteBackend)
+cfg = PostgresConnectionConfig(
+    host="localhost", port=5432, database="app",
+    username="app", password="<password>", sslmode="prefer",
+)
+User.configure(cfg, PostgresBackend)
 backend = User.backend()
 for model in (UserInfo, Role, Permission, UserRole, RolePermission):
     model.__backend__ = backend
 ```
 
 `User.configure(cfg, BackendClass)` is the conventional anchor; any model can
-be the anchor as long as the others receive the same backend.
+be the anchor as long as the others receive the same backend. PostgreSQL is
+the only supported backend.
 
 ## Transaction boundaries
 

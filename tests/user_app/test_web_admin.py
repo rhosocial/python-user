@@ -1,0 +1,196 @@
+# tests/user_app/test_web_admin.py
+"""Management pages: RBAC guard, SSR tables and the one CSRF-protected write."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+from rhosocial.user.identity import federation
+from rhosocial.user.identity.profile import create_user_async
+from rhosocial.user.rbac.models import (
+    AsyncPermission,
+    AsyncRole,
+    AsyncRolePermission,
+    AsyncUserRole,
+)
+from rhosocial.user_app.session import encode_session
+from rhosocial.user_app.settings import Settings
+from rhosocial.user_app.web import create_web_app
+
+SECRET = "admin-session-secret"
+COOKIE = "ut_session"
+ADMIN_SUB = "admin-sub"
+PLAIN_SUB = "plain-sub"
+
+
+def _settings() -> Settings:
+    return Settings(
+        connection=None,
+        bearer_token="operator-key",
+        trusted_domains=("testserver",),
+        session_secret=SECRET,
+        session_cookie=COOKIE,
+        session_secure=False,
+    )
+
+
+async def _grant(role, resource: str, action: str) -> None:
+    permission = AsyncPermission(name=f"{resource}:{action}", resource=resource, action=action)
+    await permission.save()
+    await AsyncRolePermission(role_id=role.id, permission_id=permission.id).save()
+
+
+async def _admin_role() -> AsyncRole:
+    role = AsyncRole(name="admin", description="test administrator")
+    await role.save()
+    await _grant(role, "user.users", "read")
+    await _grant(role, "user.users", "write")
+    await _grant(role, "user.roles", "read")
+    await _grant(role, "user.roles", "write")
+    await _grant(role, "user.groups", "read")
+    await _grant(role, "user.groups", "write")
+    await _grant(role, "user.audits", "read")
+    return role
+
+
+def _client(app) -> TestClient:
+    return TestClient(app, base_url="https://testserver")
+
+
+def _login(client: TestClient, subject: str, name: str = "Admin") -> None:
+    client.cookies.set(
+        COOKIE, encode_session(subject=subject, secret=SECRET, ttl_seconds=300, name=name)
+    )
+
+
+async def test_an_admin_can_read_the_user_and_group_pages(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+        assert client.get("/admin/users").status_code == 200
+        detail = client.get(f"/admin/users/{admin.id}")
+        assert detail.status_code == 200
+        assert "admin@example.io" in detail.text
+        assert client.get("/admin/groups").status_code == 200
+        assert client.get("/admin/roles").status_code == 200
+        assert client.get("/admin/audits").status_code == 200
+
+
+async def test_a_user_without_the_permission_is_refused(db):
+    plain = await create_user_async("plain", "plain@example.io")
+    await federation.link_external_identity_async(plain, "keycloak", PLAIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, PLAIN_SUB, "Plain")
+        response = client.get("/admin/users")
+        assert response.status_code == 403
+        assert "user.users:read" in response.text
+
+
+async def test_assigning_a_role_checks_csrf_and_writes_the_link(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    target = await create_user_async("target", "target@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+        detail = client.get(f"/admin/users/{target.id}")
+        assert detail.status_code == 200
+        token = client.cookies.get("csrf_token")
+        assert token
+
+        refused = client.post(
+            f"/admin/users/{target.id}/roles",
+            data={"role_id": str(role.id), "csrf_token": "forged"},
+        )
+        assert refused.status_code == 403
+
+        accepted = client.post(
+            f"/admin/users/{target.id}/roles",
+            data={"role_id": str(role.id), "csrf_token": token},
+            follow_redirects=False,
+        )
+        assert accepted.status_code == 303
+
+    links = await AsyncUserRole.query().where(AsyncUserRole.c.user_id == target.id).all()
+    assert [link.role_id for link in links] == [role.id]
+
+
+async def test_group_create_member_add_remove_and_profile_edit(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    target = await create_user_async("target", "target@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+
+        groups_page = client.get("/admin/groups")
+        token = client.cookies.get("csrf_token")
+        created = client.post(
+            "/admin/groups",
+            data={"name": "platform", "csrf_token": token},
+            follow_redirects=False,
+        )
+        assert created.status_code == 303
+
+        from rhosocial.user.rbac.groups import AsyncGroup, AsyncUserGroup
+
+        group = (await AsyncGroup.query().where(AsyncGroup.c.name == "platform").all())[0]
+        client.get(f"/admin/groups/{group.id}")
+        token = client.cookies.get("csrf_token")
+        added = client.post(
+            f"/admin/groups/{group.id}/members",
+            data={"user_id": str(target.id), "csrf_token": token},
+            follow_redirects=False,
+        )
+        assert added.status_code == 303
+        members = await AsyncUserGroup.query().where(
+            AsyncUserGroup.c.group_id == group.id
+        ).all()
+        assert [row.user_id for row in members] == [target.id]
+
+        client.get(f"/admin/groups/{group.id}")
+        token = client.cookies.get("csrf_token")
+        removed = client.post(
+            f"/admin/groups/{group.id}/members/{target.id}/remove",
+            data={"csrf_token": token},
+            follow_redirects=False,
+        )
+        assert removed.status_code == 303
+        assert await AsyncUserGroup.query().where(
+            AsyncUserGroup.c.group_id == group.id
+        ).all() == []
+
+        client.get(f"/admin/users/{target.id}")
+        token = client.cookies.get("csrf_token")
+        edited = client.post(
+            f"/admin/users/{target.id}/profile",
+            data={
+                "username": "target-renamed",
+                "email": "target-renamed@example.io",
+                "display_name": "Renamed Target",
+                "status": "disabled",
+                "csrf_token": token,
+            },
+            follow_redirects=False,
+        )
+        assert edited.status_code == 303
+
+    from rhosocial.user.management import get_user_async
+
+    data = await get_user_async(target.id)
+    assert data is not None
+    assert data["username"] == "target-renamed"
+    assert data["status"] == "disabled"
+    assert groups_page.status_code == 200

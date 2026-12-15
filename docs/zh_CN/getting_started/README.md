@@ -10,7 +10,7 @@
 
 - Python >= 3.8（测试套件同时覆盖 3.15）
 - `rhosocial-activerecord` @ `release/v1.0.0.dev30`（git 固定）
-- 一个后端：SQLite 内置；PostgreSQL / MySQL / MariaDB 需要对应后端包（及驱动）
+- 一个后端：唯一受支持的是 PostgreSQL，需要 `rhosocial-activerecord-postgres` 及其驱动
 
 ## 库的形状
 

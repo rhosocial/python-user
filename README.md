@@ -15,6 +15,19 @@ supported backend.
   implementation you may copy or replace.
 - **RBAC decision engine** — `checker.can(user, action, resource)` with
   deny-precedence and instance-level overrides (RBAC2).
+- **Default policy** — a seedable preset (`super_admin`, `identity_admin`,
+  `group_admin`, `auditor`, `user`) whose permissions are scope-shaped
+  (`user.users:read`). `rar-user init` seeds it idempotently, creating no users
+  or groups; `--no-seed` leaves the definitions empty.
+- **Web login (optional)** — Keycloak authorization code + PKCE, a signed
+  HttpOnly session cookie plus a second `RHOSOCIAL_ACCESS` cookie carrying the
+  access token for sibling resource servers, and JIT creation of the local user
+  + `external_identities` link on first sight. Served by
+  `uvicorn rhosocial.user_app.web:from_environment --factory`.
+- **Management pages** — server-rendered users, groups, roles and audits under
+  `/admin`, guarded by the local RBAC graph (`user.users:read`,
+  `user.groups:read`, `user.roles:read`, `user.audits:read`); role assignment is
+  a CSRF-protected POST (`user.roles:write`).
 - **Group inheritance** (RBAC1, optional) — roles propagate along the group
   tree via a `parent_id` ancestor walk.
 - **ABAC conditions** — attribute rules on permissions
@@ -43,12 +56,17 @@ from rhosocial.user.rbac import (
     Role, Permission, UserRole, RolePermission, PermissionChecker,
 )
 
-from rhosocial.activerecord.backend.impl.sqlite.backend import SQLiteBackend
-from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
+from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
+from rhosocial.activerecord.backend.impl.postgres.config import (
+    PostgresConnectionConfig,
+)
 from rhosocial.user.migrations import run_migrations
 
-cfg = SQLiteConnectionConfig(database="app.db")
-User.configure(cfg, SQLiteBackend)
+cfg = PostgresConnectionConfig(
+    host="localhost", port=5432, database="app",
+    username="app", password="<password>", sslmode="prefer",
+)
+User.configure(cfg, PostgresBackend)
 backend = User.backend()
 run_migrations(backend)                 # the library's full schema
 
@@ -86,22 +104,43 @@ env vars):
 ```bash
 export USER_CONNECTION=myapp.connections.prod_db
 rar-user schema show                      # preflight: registered tables
-rar-user init --skip-existing             # idempotent table creation
+rar-user init --skip-existing             # idempotent tables + preset RBAC seed
 
 # Versioned schema process through the ActiveRecord CLI
 rhosocial-activerecord migrate \
   rhosocial.user.migrations:create_identity_tables \
   rhosocial.user.migrations:create_rbac_tables \
   rhosocial.user.migrations:create_audit_tables \
-  --backend-class rhosocial.activerecord.backend.impl.sqlite.backend:SQLiteBackend \
-  --config-class rhosocial.activerecord.backend.impl.sqlite.config:SQLiteConnectionConfig \
-  --config database=app.db --record-store user-migrations.json
+  --connection myapp.connections.prod_db \
+  --record-store user-migrations.json
 rar-user user create --username alice --email a@x.io --password secret
 rar-user role create --name admin
 rar-user role assign --user 1 --role 1
 rar-user permission grant --role 1 --resource doc --action read
 rar-user check --user 1 --action read --resource doc --explain
 ```
+
+### Local development (plain HTTP)
+
+Use one hostname for every service (for example `<local-host>`); cookies are
+host-scoped, so user-app and tracker-web must share it. Ports are free as long
+as they do not collide. One workable map (user-app 8081, Keycloak 8082,
+tracker 8083–8086) keeps the session cookie shared without a proxy:
+
+```bash
+export USER_CONNECTION=myapp.connections.local
+export USER_PUBLIC_URL=http://<local-host>:8081
+export USER_OIDC_ISSUER=http://<local-host>:8082/realms/rhosocial
+export USER_OIDC_CLIENT_ID=user_app
+export USER_OIDC_REDIRECT_URI=http://<local-host>:8081/auth/callback
+export USER_SESSION_SECRET="$(openssl rand -base64 32)"
+export USER_SESSION_SECURE=false          # plain HTTP locally
+uvicorn rhosocial.user_app.web:from_environment --factory \
+    --host 0.0.0.0 --port 8081
+```
+
+`USER_SESSION_SECURE` must stay `true` behind TLS; `false` is only for the
+local HTTP run. The Keycloak client must list the same redirect URI.
 
 Migration CLI output and exit codes:
 
@@ -193,28 +232,29 @@ concurrent inserts from taking the same username or email.
 
 ## Test matrix
 
-CI runs the suite against shared development servers: MySQL 9.7 / 9.4,
-MariaDB 13.0 / 12.3, PostgreSQL 18 / 17 and Firebird 6 / 5, two scenarios per
-backend. Connection profiles are **local-only**: `tests/config/` is gitignored
-here and in the backend repositories. CI does not need them: GitHub Actions
-service containers provide the databases, and each job writes its own scenario
-YAML (127.0.0.1, throwaway credentials) into `tests/config/` before running —
-the same pattern the `python-activerecord` backend repositories use.
-SQLite in-memory is the local default.
+PostgreSQL is the only backend CI tests: one job runs the suite against
+PostgreSQL 18 on Python 3.15, started as a GitHub Actions service container.
+Connection profiles are **local-only**: `tests/config/` is gitignored here and
+in the backend repositories. CI does not need them: the job writes its own
+scenario YAML (127.0.0.1, throwaway credentials) into `tests/config/` before
+running — the same pattern the `python-activerecord` backend repositories use.
+
+The `tests/rbac` suite also runs unchanged on SQLite in memory, which is the
+zero-configuration default for pure-logic tests. SQLite is a test fixture
+here, not a supported deployment backend.
 
 Local usage:
 
 ```bash
-cp tests/config.example.yaml tests/config/mysql_scenarios.yaml   # fill real values
-USER_TEST_BACKEND=rhosocial.activerecord.backend.impl.mysql \
-USER_TEST_CONNECTION=connections.mysql_local \
+cp tests/config.example.yaml tests/config/postgres_scenarios.yaml  # fill real values
+USER_TEST_BACKEND=rhosocial.activerecord.backend.impl.postgres \
+USER_TEST_CONNECTION=connections.postgres_18 \
 PYTHONPATH=src:tests python -m pytest tests/rbac -q
 ```
 
-Firebird needs the native client library installed (`fbclient.dll` on Windows);
-it is part of the tested five-backend matrix (SQLite, PostgreSQL, MySQL,
-MariaDB, Firebird), not best-effort. Oracle, SQL Server and analytical engines
-remain out of scope.
+The other engines named in earlier releases (MySQL, MariaDB, Firebird, Oracle,
+SQL Server and the analytical engines) are no longer supported; see
+`CHANGELOG.md` for the change.
 
 ## Documentation
 

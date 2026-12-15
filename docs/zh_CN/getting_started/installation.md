@@ -5,15 +5,14 @@
 - Python >= 3.8
 - `rhosocial-activerecord` 取自 `release/v1.0.0.dev30` 分支
   （在 `pyproject.toml` 中以 git URL 固定；尚未使用 PyPI 发行版）
-- 一个后端包（也可通过下方 extras 安装）：
+- PostgreSQL 后端包（也可通过下方 extra 安装）：
 
 | 后端 | 包 | 驱动 |
 |---|---|---|
-| SQLite | `rhosocial-activerecord` 内置 | `sqlite3`（标准库） |
 | PostgreSQL | `rhosocial-activerecord-postgres` | `psycopg[binary]` |
-| MySQL | `rhosocial-activerecord-mysql` | `mysql-connector-python` |
-| MariaDB | `rhosocial-activerecord-mariadb` | `mariadb` |
-| Firebird | `rhosocial-activerecord-firebird` | `firebird-driver` + 原生客户端 |
+
+PostgreSQL 是唯一受支持的后端。SQLite 随 `rhosocial-activerecord` 内置，
+仅供纯逻辑测试套件使用，不是部署目标。
 
 ## 从源码安装
 
@@ -28,8 +27,7 @@ pip install -e .
 再通过 extra 安装后端：
 
 ```bash
-pip install -e ".[postgres]"        # 或 mysql / mariadb / firebird
-pip install -e ".[all-backends]"    # 全部六个后端
+pip install -e ".[postgres]"
 ```
 
 ## 开发安装
@@ -39,7 +37,7 @@ release ref，保证改动立即生效：
 
 ```bash
 pip install -e ../python-activerecord                 # release/v1.0.0.dev30
-pip install -e ../python-activerecord-postgres        # 可选
+pip install -e ../python-activerecord-postgres        # 唯一后端 extra
 pip install -e ".[dev]"
 ```
 
@@ -48,16 +46,11 @@ pip install -e ".[dev]"
 | Extra | 安装内容 |
 |---|---|
 | `dev` | `pytest`、`pytest-asyncio`、`aiosqlite`、`pyyaml`、`ruff`、`mypy`、`black` |
-| `mysql` | `rhosocial-activerecord-mysql` @ `release/v1.0.0.dev20` |
-| `mariadb` | `rhosocial-activerecord-mariadb` @ `release/v1.0.0.dev3` |
+| `app` | `rhosocial-agentplane`、`fastapi`、`jinja2`、`uvicorn` |
 | `postgres` | `rhosocial-activerecord-postgres` @ `release/v1.0.0.dev17` |
-| `firebird` | `rhosocial-activerecord-firebird` @ `release/v1.0.0.dev2` |
-| `sqlserver` | `rhosocial-activerecord-sqlserver` @ `release/v1.0.0.dev3` |
-| `oracle` | `rhosocial-activerecord-oracle` @ `release/v1.0.0.dev3` |
-| `all-backends` | 以上全部六个 |
 
-例如 `pip install -e ".[postgres,mysql]"`。SQL Server 和 Oracle 可安装，
-但不在 schema/迁移测试范围内。密码哈希使用标准库（`hashlib.scrypt`）。
+`dev` 里仍保留 `aiosqlite`，因为纯逻辑套件跑在内存 SQLite 上。
+密码哈希使用标准库（`hashlib.scrypt`）。
 
 ## 验证安装
 

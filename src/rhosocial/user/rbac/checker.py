@@ -58,6 +58,19 @@ def _condition_ok(p: Permission, resource_attrs: Optional[dict], user) -> bool:
     return eval_condition(p.condition, resource_attrs, user)
 
 
+def _matches(p, action: str, resource: str) -> bool:
+    """Whether a permission covers ``(resource, action)``.
+
+    ``"*"`` in either column is a wildcard: the preset ``super_admin`` role
+    carries one ``(*, *)`` permission instead of a row per action, so adding a
+    new permission does not silently leave the superuser unable to use it.
+    """
+    return (
+        (p.resource == resource or p.resource == "*")
+        and (p.action == action or p.action == "*")
+    )
+
+
 def _effective_tier(
     perms: List[Permission], instance: Optional[str],
     resource_attrs: Optional[dict] = None, user=None,
@@ -261,7 +274,7 @@ class PermissionChecker:
             if role:
                 for rp in role.role_permissions():
                     p = rp.permission()
-                    if p and p.resource == resource and p.action == action:
+                    if p and _matches(p, action, resource):
                         perms.append(p)
 
         # Q2+Q3: Group-inherited roles (only when the module is registered).
@@ -333,7 +346,7 @@ class PermissionChecker:
             .all()
         )
         return [p for p in perms
-                if p.resource == resource and p.action == action]
+                if _matches(p, action, resource)]
 
     def _existing_user_role_pairs(
         self, user_ids: List[int], role_ids: List[int]
@@ -513,7 +526,7 @@ class AsyncPermissionChecker:
             if role:
                 for rp in await role.role_permissions():
                     p = await rp.permission()
-                    if p and p.resource == resource and p.action == action:
+                    if p and _matches(p, action, resource):
                         perms.append(p)
 
         if _groups_bound(True):
@@ -582,7 +595,7 @@ class AsyncPermissionChecker:
             .all()
         )
         return [p for p in perms
-                if p.resource == resource and p.action == action]
+                if _matches(p, action, resource)]
 
     async def _existing_user_role_pairs(
         self, user_ids: List[int], role_ids: List[int]

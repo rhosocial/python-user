@@ -22,8 +22,10 @@ import pytest_asyncio
 from rhosocial.activerecord.backend.migration import MigrationDirection
 from rhosocial.user import audit as _audit  # noqa: F401  (registers audit_log)
 from rhosocial.user.audit import AsyncAuditLog
+from rhosocial.user.identity import deletion as _deletion  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
 from rhosocial.user.identity import password as _password  # noqa: F401
+from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentityTombstone
 from rhosocial.user.identity.federation import AsyncExternalIdentity
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
@@ -51,6 +53,8 @@ ASYNC_MODELS = [
     AsyncUserInfo,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
+    AsyncDeletionRequest,
+    AsyncIdentityTombstone,
     AsyncRole,
     AsyncPermission,
     AsyncUserRole,

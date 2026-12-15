@@ -5,15 +5,15 @@
 - Python >= 3.8
 - `rhosocial-activerecord` from the `release/v1.0.0.dev30` branch (git-pinned
   in `pyproject.toml`; no PyPI release is used yet)
-- A backend package (also available as extras — see below):
+- The PostgreSQL backend package, also available as an extra (see below):
 
 | Backend | Package | Driver |
 |---|---|---|
-| SQLite | built into `rhosocial-activerecord` | `sqlite3` (stdlib) |
 | PostgreSQL | `rhosocial-activerecord-postgres` | `psycopg[binary]` |
-| MySQL | `rhosocial-activerecord-mysql` | `mysql-connector-python` |
-| MariaDB | `rhosocial-activerecord-mariadb` | `mariadb` |
-| Firebird | `rhosocial-activerecord-firebird` | `firebird-driver` + client library |
+
+PostgreSQL is the only supported backend. SQLite ships with
+`rhosocial-activerecord` and is used by the pure-logic test suite only; it is
+not a deployment target.
 
 ## Install from source
 
@@ -25,11 +25,10 @@ pip install "rhosocial-activerecord @ git+https://github.com/rhosocial/python-ac
 pip install -e .
 ```
 
-Add a backend with an extra:
+Add the backend with its extra:
 
 ```bash
-pip install -e ".[postgres]"        # or mysql / mariadb / firebird
-pip install -e ".[all-backends]"    # all six backends
+pip install -e ".[postgres]"
 ```
 
 ## Install for development
@@ -39,7 +38,7 @@ From a checkout, use the same release refs that `pyproject.toml` and
 
 ```bash
 pip install -e ../python-activerecord                 # release/v1.0.0.dev30
-pip install -e ../python-activerecord-postgres        # optional
+pip install -e ../python-activerecord-postgres        # the only backend extra
 pip install -e ".[dev]"
 ```
 
@@ -48,17 +47,11 @@ pip install -e ".[dev]"
 | Extra | Installs |
 |---|---|
 | `dev` | `pytest`, `pytest-asyncio`, `aiosqlite`, `pyyaml`, `ruff`, `mypy`, `black` |
-| `mysql` | `rhosocial-activerecord-mysql` @ `release/v1.0.0.dev20` |
-| `mariadb` | `rhosocial-activerecord-mariadb` @ `release/v1.0.0.dev3` |
+| `app` | `rhosocial-agentplane`, `fastapi`, `jinja2`, `uvicorn` |
 | `postgres` | `rhosocial-activerecord-postgres` @ `release/v1.0.0.dev17` |
-| `firebird` | `rhosocial-activerecord-firebird` @ `release/v1.0.0.dev2` |
-| `sqlserver` | `rhosocial-activerecord-sqlserver` @ `release/v1.0.0.dev3` |
-| `oracle` | `rhosocial-activerecord-oracle` @ `release/v1.0.0.dev3` |
-| `all-backends` | all six of the above |
 
-Example: `pip install -e ".[postgres,mysql]"`. SQL Server and Oracle are
-installable but remain out of scope for schema/migration tests. Password
-hashing uses the standard library (`hashlib.scrypt`).
+`aiosqlite` stays in `dev` because the pure-logic suite runs on SQLite in
+memory. Password hashing uses the standard library (`hashlib.scrypt`).
 
 ## Verify the installation
 

@@ -19,6 +19,13 @@ from .models import (
 )
 from .checker import PermissionChecker, AsyncPermissionChecker
 from .policy import export_policy, import_policy
+from .defaults import (
+    DEFAULT_PERMISSIONS,
+    DEFAULT_ROLES,
+    DEFAULT_ROLE_PERMISSIONS,
+    default_policy,
+    seed_default_rbac,
+)
 
 __all__ = [
     "Role", "AsyncRole",
@@ -27,4 +34,6 @@ __all__ = [
     "RolePermission", "AsyncRolePermission",
     "PermissionChecker", "AsyncPermissionChecker",
     "export_policy", "import_policy",
+    "DEFAULT_PERMISSIONS", "DEFAULT_ROLES", "DEFAULT_ROLE_PERMISSIONS",
+    "default_policy", "seed_default_rbac",
 ]
