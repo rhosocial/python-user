@@ -387,3 +387,46 @@ async def test_unknown_preference_values_are_rejected(db):
 
         assert response.status_code == 400
         assert "preference.invalid" in response.text
+
+
+async def test_a_social_handle_can_be_registered_from_the_account_page(db):
+    from rhosocial.user_app.contacts import AsyncUserSocialAccount
+
+    user = await create_user_async("social-owner", "social@example.io")
+    await federation.link_external_identity_async(user, "keycloak", PLAIN_SUB)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, PLAIN_SUB)
+        page = client.get("/")
+        assert "Social accounts" in page.text or "社交账号" in page.text
+        token = client.cookies.get("csrf_token")
+
+        response = client.post(
+            "/account/social",
+            data={
+                "provider": "github",
+                "handle": "social-owner",
+                "display_name": "Social Owner",
+                "csrf_token": token,
+            },
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 303
+        rows = await AsyncUserSocialAccount.query().all()
+        assert [(row.provider, row.handle) for row in rows] == [
+            ("github", "social-owner")
+        ]
+
+        rejected = client.post(
+            "/account/social",
+            data={
+                "provider": "myspace",
+                "handle": "owner",
+                "csrf_token": token,
+            },
+            follow_redirects=False,
+        )
+        assert rejected.status_code == 400
+        assert "social.invalid" in rejected.text

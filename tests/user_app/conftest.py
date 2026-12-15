@@ -29,6 +29,11 @@ from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentity
 from rhosocial.user.identity.federation import AsyncExternalIdentity
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
+from rhosocial.user_app.contacts import (
+    AsyncUserContact,
+    AsyncUserSensitive,
+    AsyncUserSocialAccount,
+)
 from rhosocial.user_app.preferences import AsyncUserPreferences
 from rhosocial.user_app.profile import AsyncUserInfo
 from rhosocial.user_app.migrations import run_migrations_async
@@ -53,6 +58,9 @@ ASYNC_MODELS = [
     AsyncUser,
     AsyncUserInfo,
     AsyncUserPreferences,
+    AsyncUserContact,
+    AsyncUserSensitive,
+    AsyncUserSocialAccount,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,

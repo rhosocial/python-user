@@ -23,6 +23,9 @@ def test_the_sample_creates_the_whole_organisation(sync_db):
     assert report.users == len(SAMPLE_USERS)
     assert report.groups == len(SAMPLE_GROUPS)
     assert report.relations == 2
+    assert report.contacts == 10
+    assert report.sensitive == 2
+    assert report.social_accounts == 4
     assert report.memberships > 0
     assert report.user_roles > 0
     assert report.group_roles == len(SAMPLE_GROUPS)
@@ -40,6 +43,9 @@ def test_a_second_run_creates_nothing(sync_db):
         "group_roles": 0,
         "memberships": 0,
         "relations": 0,
+        "contacts": 0,
+        "sensitive": 0,
+        "social_accounts": 0,
         "skipped": [],
     }
 

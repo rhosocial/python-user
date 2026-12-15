@@ -29,11 +29,14 @@ from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
 from rhosocial.user.rbac.models import Role, UserRole
 from rhosocial.user.rbac.rebac import RelationTuple
 
+from .contacts import UserContact, UserSensitive, UserSocialAccount
 from .profile import UserInfo, create_user, find_by_username
 
 __all__ = [
     "SAMPLE_GROUPS",
     "SAMPLE_USERS",
+    "SAMPLE_CONTACTS",
+    "SAMPLE_SOCIAL_ACCOUNTS",
     "SAMPLE_GROUP_ADMINS",
     "SampleSeedReport",
     "seed_sample_organization",
@@ -67,6 +70,53 @@ class SampleGroupAdmin:
     username: str
     group: str
     relation: str = "admin"
+
+
+@dataclass(frozen=True)
+class SampleContact:
+    """Phone plus the optional sensitive fields of one sample user."""
+
+    username: str
+    phone: str
+    phone_verified: bool = True
+    national_id: Optional[str] = None
+    address: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class SampleSocialAccount:
+    """A registered handle; it does not authenticate anyone."""
+
+    username: str
+    provider: str
+    handle: str
+    display_name: Optional[str] = None
+
+
+#: Phone numbers are fictional and use reserved-looking ranges only.
+SAMPLE_CONTACTS: Tuple[SampleContact, ...] = (
+    SampleContact("root", "13800000001", national_id="110101199001010011",
+                  address="北京市朝阳区示例路 1 号"),
+    SampleContact("identity.admin", "13800000002"),
+    SampleContact("platform.lead", "13800000003"),
+    SampleContact("support.lead", "13800000004"),
+    SampleContact("support.agent", "13800000005", phone_verified=False),
+    SampleContact("finance.operator", "13800000006"),
+    SampleContact("security.auditor", "13800000007"),
+    SampleContact("alice", "13800000008", national_id="110101199202020022",
+                  address="上海市浦东新区示例路 2 号"),
+    SampleContact("bob", "13800000009"),
+    SampleContact("contractor", "13800000010"),
+)
+
+SAMPLE_SOCIAL_ACCOUNTS: Tuple[SampleSocialAccount, ...] = (
+    SampleSocialAccount("alice", "github", "alice-chen", "Alice Chen"),
+    SampleSocialAccount("bob", "wechat", "bob_patel", "Bob Patel"),
+    SampleSocialAccount("platform.lead", "microsoft", "platform.lead@example.io",
+                        "Platform Lead"),
+    SampleSocialAccount("identity.admin", "google", "identity.admin@example.io",
+                        "Identity Administrator"),
+)
 
 
 #: Groups are listed parents-first.
@@ -164,6 +214,9 @@ class SampleSeedReport:
     group_roles: int = 0
     memberships: int = 0
     relations: int = 0
+    contacts: int = 0
+    sensitive: int = 0
+    social_accounts: int = 0
     skipped: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -174,6 +227,9 @@ class SampleSeedReport:
             "group_roles": self.group_roles,
             "memberships": self.memberships,
             "relations": self.relations,
+            "contacts": self.contacts,
+            "sensitive": self.sensitive,
+            "social_accounts": self.social_accounts,
             "skipped": list(self.skipped),
         }
 
@@ -188,6 +244,9 @@ def _bind(backend) -> None:
         Role,
         UserRole,
         RelationTuple,
+        UserContact,
+        UserSensitive,
+        UserSocialAccount,
     ):
         model.__backend__ = backend
 
@@ -309,5 +368,48 @@ def seed_sample_organization(backend) -> SampleSeedReport:
                 subject_id=str(user.id),
             ).save()
             report.relations += 1
+
+    for spec in SAMPLE_CONTACTS:
+        user = find_by_username(spec.username)
+        if user is None:
+            report.skipped.append(f"user:{spec.username}")
+            continue
+        rows = UserContact.query().where(UserContact.c.user_id == user.id).all()
+        if not rows:
+            UserContact(
+                user_id=user.id,
+                phone=spec.phone,
+                phone_verified=spec.phone_verified,
+            ).save()
+            report.contacts += 1
+        if spec.national_id or spec.address:
+            rows = UserSensitive.query().where(UserSensitive.c.user_id == user.id).all()
+            if not rows:
+                UserSensitive(
+                    user_id=user.id,
+                    national_id=spec.national_id,
+                    address=spec.address,
+                ).save()
+                report.sensitive += 1
+
+    for spec in SAMPLE_SOCIAL_ACCOUNTS:
+        user = find_by_username(spec.username)
+        if user is None:
+            report.skipped.append(f"user:{spec.username}")
+            continue
+        rows = (
+            UserSocialAccount.query()
+            .where(UserSocialAccount.c.user_id == user.id)
+            .where(UserSocialAccount.c.provider == spec.provider)
+            .all()
+        )
+        if not rows:
+            UserSocialAccount(
+                user_id=user.id,
+                provider=spec.provider,
+                handle=spec.handle,
+                display_name=spec.display_name,
+            ).save()
+            report.social_accounts += 1
 
     return report

@@ -36,6 +36,8 @@ Realm 为 `rhosocial`，应用使用**公共**客户端 `user_app`，标准流 +
 
 `email` scope 必须输出 `email` 与 `email_verified`。应用只信任 `email_verified=true`，绝不根据地址本身推断已验证。
 
+手机号登录遵循同一规则：启用能输出 `phone_number` 与 `phone_number_verified` 的 `phone` client scope 后，首次登录才可按 `app_user_contacts` 的已验证手机号匹配。没有该 scope 时，手机号只是已登记联系方式；当前开发 realm 未提供 `phone` scope，因此在那里仍以邮箱作为自动标识。
+
 主机名必须一致。Cookie 按主机隔离；从 `localhost` 打开却被重定向到别的主机名，会丢失 OIDC 流程 cookie，得到 `auth.state_invalid`。
 
 ## 3. 启动应用
@@ -82,6 +84,10 @@ rar-user user link --id <本地用户 id> --provider keycloak --subject <sub>
 |---|---|
 | 以 `demo.root` 登录 | 概览显示 Keycloak subject 与 `root@example.io` |
 | 账号页 | 已关联身份中出现 `keycloak / <sub>` |
+| 手机号字段 | 显示示例手机号；只有已验证行显示“已验证” |
+| 身份信息 | 身份证号显示掩码；住址只对本人显示 |
+| 社交账号 | 示例账号显示为“已登记”，不作为登录链接 |
+| 登记社交账号 | 账号页保存成功；未知 provider 返回 400 |
 | 以 root 打开 `/admin/users` | 10 个示例用户 |
 | 以 root 打开 `/admin/groups` | 7 个群组，含嵌套 `platform → engineering → contractors` |
 | 以 `demo.alice` 登录 | 概览正常；`/admin/users` 返回 403 与 `permission.missing` |

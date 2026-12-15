@@ -50,6 +50,15 @@ flowchart TD
 | `bob` | — | `engineering` | ordinary user |
 | `contractor` | — | `contractors` | nested-group inheritance |
 
+## Registered contact and social data
+
+Every sample user has a phone in `app_user_contacts`; five are verified and
+`support.agent` deliberately has an unverified number. `root` and `alice` also
+have a national ID and an address in `app_user_sensitive`, which the account
+page renders masked. Four social handles are registered in
+`app_user_social_accounts` (GitHub, WeChat, Microsoft, Google); they are
+labels for future binding and never authenticate anyone.
+
 ## Why domain administrators are two rows, not one
 
 `group_admin` is a capability, not a scope. The sample grants the role to the

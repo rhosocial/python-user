@@ -81,6 +81,16 @@ from .oidc import (
     new_state,
 )
 from .preferences import ensure_preferences_async, update_preferences_async
+from .contacts import (
+    SOCIAL_PROVIDERS,
+    ensure_contact_async,
+    find_by_phone_async,
+    get_contact_async,
+    get_sensitive_async,
+    list_social_accounts_async,
+    mask_national_id,
+    register_social_account_async,
+)
 from .serve import settings_from_environment
 from .session import decode_flow, decode_session, encode_flow, encode_session
 from .settings import Settings
@@ -198,13 +208,18 @@ def _email_is_verified(claims: Mapping[str, Any]) -> bool:
     return value is True or str(value).lower() == "true"
 
 
+def _phone_is_verified(claims: Mapping[str, Any]) -> bool:
+    value = claims.get("phone_number_verified")
+    return value is True or str(value).lower() == "true"
+
+
 async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
     """Resolve ``(keycloak, sub)`` to a local user, creating it on first sight.
 
     An existing account is reused only when the link is already recorded or
-    when the provider asserts ``email_verified``. An unverified email is never
-    trusted as an account identifier: it would let whoever can set that claim
-    take over an existing local account.
+    when the provider asserts a verified email or phone. Unverified identifiers
+    are never trusted: they would let whoever can set that claim take over an
+    existing local account.
     """
     subject = str(claims.get("sub") or "")
     if not subject:
@@ -216,17 +231,21 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
         return await _refuse_if_disabled(existing)
 
     claimed_email = str(claims.get("email") or "")
-    verified = bool(claimed_email) and _email_is_verified(claims)
+    email_verified = bool(claimed_email) and _email_is_verified(claims)
+    claimed_phone = str(claims.get("phone_number") or "")
+    phone_verified = bool(claimed_phone) and _phone_is_verified(claims)
 
     user = None
-    if verified:
+    if email_verified:
         user = await find_by_email_async(claimed_email)
+    if user is None and phone_verified:
+        user = await find_by_phone_async(claimed_phone)
 
     username_source = str(
         claims.get("preferred_username") or claimed_email or f"kc-{subject[:16]}"
     )
     display_name = claims.get("name")
-    email = claimed_email if verified else f"{subject}@keycloak.invalid"
+    email = claimed_email if email_verified else f"{subject}@keycloak.invalid"
 
     if user is None:
         username = await _generate_username(username_source, subject)
@@ -240,7 +259,7 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
             # A concurrent first login may have won the unique username/email;
             # a verified email means it is the same account, otherwise retry
             # with a subject-suffixed name instead of adopting someone else's.
-            if verified:
+            if email_verified:
                 recovered = await find_by_email_async(claimed_email)
                 if recovered is not None:
                     user = recovered
@@ -260,6 +279,19 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
         if linked is None:
             raise
         user = linked
+    if phone_verified:
+        contact = await get_contact_async(user)
+        phone_owner = await find_by_phone_async(claimed_phone)
+        if contact is None and (phone_owner is None or phone_owner.id == user.id):
+            await ensure_contact_async(
+                user, phone=claimed_phone, phone_verified=True
+            )
+        elif phone_owner is not None and phone_owner.id != user.id:
+            logger.warning(
+                "verified phone already belongs to user %s; not attaching it to %s",
+                phone_owner.id,
+                user.id,
+            )
     return await _refuse_if_disabled(user)
 
 
@@ -412,9 +444,15 @@ def create_web_app(
             user = None
         preferences = None
         identities = []
+        contact = None
+        sensitive = None
+        social_accounts = []
         if user is not None:
             preferences = await ensure_preferences_async(user)
             identities = await list_user_identities_async(user.id)
+            contact = await get_contact_async(user)
+            sensitive = await get_sensitive_async(user)
+            social_accounts = await list_social_accounts_async(user)
         expires_at = None
         exp = payload.get("exp")
         if isinstance(exp, (int, float)):
@@ -428,6 +466,13 @@ def create_web_app(
             expires_at=expires_at,
             preferences=preferences,
             identities=identities,
+            contact=contact,
+            sensitive=sensitive,
+            social_accounts=social_accounts,
+            masked_national_id=mask_national_id(
+                sensitive.national_id if sensitive else None
+            ),
+            social_providers=SOCIAL_PROVIDERS,
         )
 
     @app.post("/account/preferences")
@@ -467,6 +512,34 @@ def create_web_app(
             path="/",
         )
         return response
+
+    @app.post("/account/social")
+    async def save_social_account(request: Request) -> Response:
+        payload = _session(request)
+        if payload is None:
+            return RedirectResponse("/auth/login", status_code=303)
+        user = await _current_user(request)
+        if user is None:
+            return RedirectResponse("/auth/login", status_code=303)
+        form = {key: str(value) for key, value in (await request.form()).items()}
+        if not check(
+            csrf,
+            method=request.method,
+            cookie=request.cookies.get(csrf.cookie_name),
+            form=form,
+        ):
+            return _error(request, "auth.csrf_invalid")
+        try:
+            await register_social_account_async(
+                user,
+                form.get("provider", ""),
+                form.get("handle", ""),
+                display_name=form.get("display_name") or None,
+            )
+        except ValueError as exc:
+            logger.info("social account registration rejected: %s", exc)
+            return _error(request, "social.invalid")
+        return RedirectResponse("/", status_code=303)
 
     @app.get("/me")
     async def me(request: Request) -> Response:

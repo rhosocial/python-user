@@ -217,6 +217,9 @@ CLI 输出去向与返回码：
   create/lookup/update helpers；以 `user_id` 指向 `identity.users`。
 - `preferences.py`：应用表 `app_user_preferences`，保存规范代码
   （BCP 47 locale、IANA 时区、ISO 4217 货币）；展示层负责翻译与格式化。
+- `contacts.py`：`app_user_contacts`（手机号 + 验证标记）、
+  `app_user_sensitive`（身份证号、住址）、`app_user_social_accounts`
+  （微信/Google/Facebook/Microsoft/GitHub，仅登记，不作登录链接）。
 - `models.py`：派生 `AppUser(User)` / `AsyncAppUser`，混入 `info` /
   `preferences` 两个 1:1 关系，是应用挂接自有数据的参考写法。
 - `links.py`：`user_with_profile` 关系工厂；框架的 `rhosocial.user.links` 不再含 profile。

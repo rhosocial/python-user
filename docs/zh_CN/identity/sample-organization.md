@@ -46,6 +46,10 @@ flowchart TD
 | `bob` | — | `engineering` | 普通用户 |
 | `contractor` | — | `contractors` | 嵌套组继承 |
 
+## 已登记的联系方式与社交账号
+
+每个示例用户在 `app_user_contacts` 中有手机号；其中五个已验证，`support.agent` 故意保留未验证号码。`root` 与 `alice` 在 `app_user_sensitive` 中还登记了身份证号与住址，账号页只显示掩码。`app_user_social_accounts` 登记了四个社交账号（GitHub、微信、Microsoft、Google），它们只是未来绑定的登记信息，绝不用于登录。
+
 ## 领域管理员为什么是两行
 
 `group_admin` 是能力，不是作用域。示例把角色授予负责人，并为每个组加一条关系元组：

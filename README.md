@@ -25,6 +25,9 @@ only supported backend.
 - **Sample organisation** — `rar-user sample seed` creates a small but complete
   demo: a super administrator, scoped domain administrators (role + relation
   tuple), ordinary users, nested groups and an auditor. Idempotent and opt-in.
+- **Local contact data** — verified phone numbers, masked national ID and
+  address, plus registered WeChat / Google / Facebook / Microsoft / GitHub
+  handles. Social handles are labels for future binding, never login links.
 - **Web login (optional)** — Keycloak authorization code + PKCE, a signed
   HttpOnly session cookie plus a second `RHOSOCIAL_ACCESS` cookie carrying the
   access token for sibling resource servers, and JIT creation of the local user

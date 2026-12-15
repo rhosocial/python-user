@@ -15,7 +15,9 @@ def seed(args):
         "created : "
         f"users={data['users']} groups={data['groups']} "
         f"user_roles={data['user_roles']} group_roles={data['group_roles']} "
-        f"memberships={data['memberships']} relations={data['relations']}"
+        f"memberships={data['memberships']} relations={data['relations']} "
+        f"contacts={data['contacts']} sensitive={data['sensitive']} "
+        f"social={data['social_accounts']}"
     )
     if data["skipped"]:
         print("skipped : " + ", ".join(sorted(set(data["skipped"]))))

@@ -24,6 +24,11 @@ from rhosocial.user.identity import deletion as _deletion  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
 from rhosocial.user.identity import password as _password  # noqa: F401
 from rhosocial.user_app import profile as _profile  # noqa: F401
+from rhosocial.user_app.contacts import (
+    AsyncUserContact,
+    AsyncUserSensitive,
+    AsyncUserSocialAccount,
+)
 from rhosocial.user_app.preferences import AsyncUserPreferences
 from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentityTombstone
 from rhosocial.user.identity.federation import AsyncExternalIdentity
@@ -50,6 +55,9 @@ ASYNC_MODELS = (
     AsyncUser,
     AsyncUserInfo,
     AsyncUserPreferences,
+    AsyncUserContact,
+    AsyncUserSensitive,
+    AsyncUserSocialAccount,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,

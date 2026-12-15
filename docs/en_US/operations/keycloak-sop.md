@@ -25,7 +25,8 @@ rar-user sample seed
 `app_user_preferences`) and seeds the default roles. `sample seed` is
 idempotent; run it again and every count must be zero.
 
-Expected sample size: 10 users, 7 groups, 9 memberships, 2 relation tuples.
+Expected sample size: 10 users, 7 groups, 9 memberships, 2 relation tuples,
+10 contacts, 2 sensitive profiles and 4 registered social accounts.
 
 ## 2. Prepare Keycloak
 
@@ -44,6 +45,12 @@ The realm is `rhosocial`. The application uses a **public** client named
 The `email` scope must emit `email` and `email_verified`. The application
 trusts `email_verified=true` only; it never infers verification from the
 address.
+
+Phone sign-in uses the same rule: enable a `phone` client scope that emits
+`phone_number` and `phone_number_verified`, then the first login may match an
+existing `app_user_contacts` row. Without that scope, the phone remains a
+registered contact for future use; the development realm currently ships no
+`phone` scope, so email remains the automatic identifier there.
 
 Both names must be the same host. Cookies are host-scoped, so starting at
 `localhost` and being redirected to another hostname loses the OIDC flow
@@ -99,6 +106,10 @@ Do **not** link an account through an unverified address.
 |---|---|
 | Sign in as `demo.root` | dashboard shows the Keycloak subject and `root@example.io` |
 | Account page | linked identity `keycloak / <sub>` is listed |
+| Phone field | the sample phone is shown; `verified` appears only for verified rows |
+| Identity details | national ID is masked; address is shown only to its owner |
+| Social accounts | the sample handles are listed as `registered`, not as login links |
+| Register a social handle | the account page stores it; an unknown provider returns 400 |
 | `/admin/users` as root | 10 sample users |
 | `/admin/groups` as root | 7 groups, including nested `platform → engineering → contractors` |
 | Sign in as `demo.alice` | dashboard works; `/admin/users` returns 403 with `permission.missing` |

@@ -204,6 +204,14 @@ from rhosocial.user.identity.password import (  # noqa: E402
     AsyncPasswordAuth,
     PasswordAuth,
 )
+from rhosocial.user_app.contacts import (  # noqa: E402
+    AsyncUserContact,
+    AsyncUserSensitive,
+    AsyncUserSocialAccount,
+    UserContact,
+    UserSensitive,
+    UserSocialAccount,
+)
 from rhosocial.user_app.preferences import (  # noqa: E402
     AsyncUserPreferences,
     UserPreferences,
@@ -251,6 +259,9 @@ SYNC_MODELS: List[Type] = [
     User,
     UserInfo,
     UserPreferences,
+    UserContact,
+    UserSensitive,
+    UserSocialAccount,
     PasswordAuth,
     ExternalIdentity,
     DeletionRequest,
@@ -270,6 +281,9 @@ ASYNC_MODELS: List[Type] = [
     AsyncUser,
     AsyncUserInfo,
     AsyncUserPreferences,
+    AsyncUserContact,
+    AsyncUserSensitive,
+    AsyncUserSocialAccount,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,

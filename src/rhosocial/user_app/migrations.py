@@ -6,6 +6,8 @@ This module adds the tables the application attaches to the identity anchor:
 
 - ``user_infos`` -- the example profile (username, email, display name);
 - ``app_user_preferences`` -- canonical locale/timezone/currency codes;
+- ``app_user_contacts`` / ``app_user_sensitive`` -- phone, national ID, address;
+- ``app_user_social_accounts`` -- registered social handles.
 - future application-owned tables follow the same pattern.
 
 Deploy only the application tables (the framework ones must exist first)::
@@ -31,14 +33,23 @@ from rhosocial.user.migrations import (
     SYNC_MIGRATIONS as CORE_SYNC_MIGRATIONS,
     create_identity_tables,
 )
-from rhosocial.user.schema import create_statements, drop_statements, models_for_domain
+from rhosocial.user.schema import create_statements, drop_statements
 
 from . import preferences as _preferences  # noqa: F401  (registers app_user_preferences)
 from . import profile as _profile  # noqa: F401  (registers user_infos)
+from .contacts import (
+    UserContact,
+    UserSensitive,
+    UserSocialAccount,
+)
+from .preferences import UserPreferences
+from .profile import UserInfo
 
 __all__ = [
     "create_user_app_tables",
     "create_user_app_tables_async",
+    "create_contact_tables",
+    "create_contact_tables_async",
     "SYNC_MIGRATIONS",
     "ASYNC_MIGRATIONS",
     "run_migrations",
@@ -46,10 +57,13 @@ __all__ = [
 ]
 
 V004 = "v004_user_app_tables"
+V005 = "v005_user_app_contact_tables"
+
+V004_MODELS = (UserInfo, UserPreferences)
+V005_MODELS = (UserContact, UserSensitive, UserSocialAccount)
 
 
-def _domain_statements(ctx, domain: str):
-    models = models_for_domain(domain)
+def _model_statements(ctx, models):
     if ctx.direction == MigrationDirection.UP:
         return create_statements(ctx.backend, sources=models)
     return drop_statements(ctx.backend, sources=models)
@@ -62,17 +76,39 @@ def _domain_statements(ctx, domain: str):
 )
 def create_user_app_tables(ctx):
     """user_infos and app_user_preferences: application tables on the anchor."""
-    ctx.apply(*_domain_statements(ctx, "user_app"))
+    ctx.apply(*_model_statements(ctx, V004_MODELS))
 
 
 @migration(V004, dependencies=(create_identity_tables.__migration__.version,))
 async def create_user_app_tables_async(ctx):
     """Asynchronous counterpart of :func:`create_user_app_tables`."""
-    await ctx.apply(*_domain_statements(ctx, "user_app"))
+    await ctx.apply(*_model_statements(ctx, V004_MODELS))
 
 
-SYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (create_user_app_tables,)
-ASYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (create_user_app_tables,)
+@migration(
+    V005,
+    dependencies=(V004,),
+    async_variant="rhosocial.user_app.migrations:create_contact_tables_async",
+)
+def create_contact_tables(ctx):
+    """Phone, sensitive profile and registered social accounts."""
+    ctx.apply(*_model_statements(ctx, V005_MODELS))
+
+
+@migration(V005, dependencies=(V004,))
+async def create_contact_tables_async(ctx):
+    """Asynchronous counterpart of :func:`create_contact_tables`."""
+    await ctx.apply(*_model_statements(ctx, V005_MODELS))
+
+
+SYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
+    create_user_app_tables,
+    create_contact_tables,
+)
+ASYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
+    create_user_app_tables,
+    create_contact_tables,
+)
 
 
 def run_migrations(

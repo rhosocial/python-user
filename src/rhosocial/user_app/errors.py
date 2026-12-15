@@ -83,6 +83,11 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
         status=400,
         title=N_("Preferences"),
     ),
+    "social.invalid": ErrorSpec(
+        N_("The social account was rejected."),
+        status=400,
+        title=N_("Social accounts"),
+    ),
     "group.invalid": ErrorSpec(
         N_("The group change was rejected."), status=403, title=N_("Forbidden")
     ),

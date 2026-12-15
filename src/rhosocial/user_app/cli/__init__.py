@@ -27,6 +27,7 @@ def cmd_init(args):
     from rhosocial.user.identity import deletion as _deletion  # noqa: F401
     from rhosocial.user.identity import federation as _federation  # noqa: F401
     from rhosocial.user.identity import password as _password  # noqa: F401
+    from rhosocial.user_app import contacts as _contacts  # noqa: F401
     from rhosocial.user_app import preferences as _preferences  # noqa: F401
     from rhosocial.user_app import profile as _profile  # noqa: F401
     from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401

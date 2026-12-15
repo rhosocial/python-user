@@ -13,6 +13,7 @@
       <div><dt>{{ gettext("E-mail") }}</dt><dd>{{ account.email if account and account.email else '—' }}</dd></div>
       <div><dt>{{ gettext("Name") }}</dt><dd>{{ account.name if account and account.name else '—' }}</dd></div>
       <div><dt>{{ gettext("Session expires") }}</dt><dd>{{ expires_at|format_datetime if expires_at else '—' }}</dd></div>
+      <div><dt>{{ gettext("Phone") }}</dt><dd>{{ contact.phone if contact and contact.phone else '—' }}{% if contact and contact.phone and contact.phone_verified %} <span class="muted">{{ gettext("verified") }}</span>{% endif %}</dd></div>
     </dl>
   </section>
 
@@ -86,6 +87,68 @@
     {% else %}
     <p class="muted">{{ gettext("No linked identities.") }}</p>
     {% endif %}
+  </section>
+</div>
+
+<div class="grid grid--two">
+  <section class="card">
+    <h2>{{ gettext("Identity details") }}</h2>
+    <p class="muted">{{ gettext("Sensitive fields are kept apart from the profile. Only a masked value is shown here.") }}</p>
+    <dl class="facts">
+      <div><dt>{{ gettext("National ID") }}</dt><dd class="mono">{{ masked_national_id or '—' }}</dd></div>
+      <div><dt>{{ gettext("Address") }}</dt><dd>{{ sensitive.address if sensitive and sensitive.address else '—' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>{{ gettext("Social accounts") }}</h2>
+    <p class="muted">{{ gettext("Registered for future binding only. A handle never authenticates anyone.") }}</p>
+    {% if social_accounts %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ gettext("Provider") }}</th>
+            <th scope="col">{{ gettext("Handle") }}</th>
+            <th scope="col">{{ gettext("State") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for account in social_accounts %}
+          <tr>
+            <td>{{ {'wechat': '微信', 'google': 'Google', 'facebook': 'Facebook', 'microsoft': 'Microsoft', 'github': 'GitHub'}.get(account.provider, account.provider) }}</td>
+            <td class="mono">{{ account.handle }}</td>
+            <td>{{ gettext("registered") }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">{{ gettext("No social accounts registered.") }}</p>
+    {% endif %}
+    <form method="post" action="/account/social" class="form-grid">
+      {{ csrf_input(csrf_field, token) }}
+      <label class="field">
+        <span>{{ gettext("Provider") }}</span>
+        <select name="provider">
+          {% for provider in social_providers %}
+          <option value="{{ provider }}">{{ {'wechat': '微信', 'google': 'Google', 'facebook': 'Facebook', 'microsoft': 'Microsoft', 'github': 'GitHub'}.get(provider, provider) }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ gettext("Handle") }}</span>
+        <input name="handle" required maxlength="255" placeholder="wxid_... / @username">
+      </label>
+      <label class="field">
+        <span>{{ gettext("Display name") }}</span>
+        <input name="display_name" maxlength="255">
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">{{ gettext("Register account") }}</button>
+      </div>
+    </form>
   </section>
 </div>
 {% endblock %}
