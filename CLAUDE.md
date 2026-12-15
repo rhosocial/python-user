@@ -211,11 +211,16 @@ CLI 输出去向与返回码：
 - `serve.py`：`USER_*` 环境变量 → `Settings`。
 - `profile.py`：应用表 `user_infos`（username/email/display_name/status）与
   create/lookup/update helpers；以 `user_id` 指向 `identity.users`。
+- `preferences.py`：应用表 `app_user_preferences`，保存规范代码
+  （BCP 47 locale、IANA 时区、ISO 4217 货币）；展示层负责翻译与格式化。
+- `models.py`：派生 `AppUser(User)` / `AsyncAppUser`，混入 `info` /
+  `preferences` 两个 1:1 关系，是应用挂接自有数据的参考写法。
 - `links.py`：`user_with_profile` 关系工厂；框架的 `rhosocial.user.links` 不再含 profile。
 - `management.py`：协议无关的管理操作（用户资料、角色、组、权限）；框架只提供
   checker / models 等原语，门面属于应用组合根。
 - `migrations.py`：`create_user_app_tables`（v004）建立在核心迁移之后；
-  `run_migrations` 一次运行框架 + 应用两组。
+  `run_migrations` 一次运行框架 + 应用两组（含 `user_infos` 与
+  `app_user_preferences`）。
 
 ```bash
 uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 8000

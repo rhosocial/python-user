@@ -29,6 +29,7 @@ from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentity
 from rhosocial.user.identity.federation import AsyncExternalIdentity
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
+from rhosocial.user_app.preferences import AsyncUserPreferences
 from rhosocial.user_app.profile import AsyncUserInfo
 from rhosocial.user_app.migrations import run_migrations_async
 from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
@@ -51,6 +52,7 @@ from rhosocial.user_app import Settings, build_application
 ASYNC_MODELS = [
     AsyncUser,
     AsyncUserInfo,
+    AsyncUserPreferences,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
     AsyncDeletionRequest,
@@ -161,6 +163,9 @@ async def _seed() -> Dict[str, Any]:
     )
 
     user = await create_user_async("alice", "alice@example.io", display_name="Alice")
+    from rhosocial.user_app.preferences import ensure_preferences_async
+
+    await ensure_preferences_async(user)
     role = AsyncRole(name="admin", description="administrator")
     await role.save()
     permission = AsyncPermission(name="read_doc", resource="doc", action="read")

@@ -5,6 +5,7 @@ The framework owns the identity and RBAC tables (``rhosocial.user.migrations``).
 This module adds the tables the application attaches to the identity anchor:
 
 - ``user_infos`` -- the example profile (username, email, display name);
+- ``app_user_preferences`` -- canonical locale/timezone/currency codes;
 - future application-owned tables follow the same pattern.
 
 Deploy only the application tables (the framework ones must exist first)::
@@ -32,6 +33,7 @@ from rhosocial.user.migrations import (
 )
 from rhosocial.user.schema import create_statements, drop_statements, models_for_domain
 
+from . import preferences as _preferences  # noqa: F401  (registers app_user_preferences)
 from . import profile as _profile  # noqa: F401  (registers user_infos)
 
 __all__ = [
@@ -59,7 +61,7 @@ def _domain_statements(ctx, domain: str):
     async_variant="rhosocial.user_app.migrations:create_user_app_tables_async",
 )
 def create_user_app_tables(ctx):
-    """user_infos: the application profile attached to the identity anchor."""
+    """user_infos and app_user_preferences: application tables on the anchor."""
     ctx.apply(*_domain_statements(ctx, "user_app"))
 
 
