@@ -6,6 +6,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from rhosocial.user.identity import federation
 from rhosocial.user.identity.profile import create_user_async
+from rhosocial.user.management import update_user_profile_async
 from rhosocial.user.rbac.models import (
     AsyncPermission,
     AsyncRole,
@@ -251,3 +252,28 @@ async def test_user_search_filters_and_renders_a_partial_for_htmx(db):
         assert "nobody@example.io" not in partial.text
         assert "<html" not in partial.text.lower()
         assert "<nav" not in partial.text.lower()
+
+
+async def test_user_content_is_html_escaped_in_text_and_attributes(db):
+    admin = await create_user_async("admin", "admin@example.io")
+    target = await create_user_async("target", "target@example.io")
+    role = await _admin_role()
+    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
+    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
+
+    hostile = "\"><script>alert('x')</script>"
+    await update_user_profile_async(target.id, display_name=hostile)
+
+    app = create_web_app(_settings(), configure_models=False)
+    with _client(app) as client:
+        _login(client, ADMIN_SUB)
+
+        detail = client.get(f"/admin/users/{target.id}")
+        assert detail.status_code == 200
+        assert "&lt;script&gt;" in detail.text
+        assert hostile not in detail.text
+
+        search = client.get("/admin/users", params={"q": hostile})
+        assert search.status_code == 200
+        assert "&lt;script&gt;" in search.text
+        assert hostile not in search.text
