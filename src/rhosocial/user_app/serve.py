@@ -97,11 +97,20 @@ def settings_from_environment() -> Settings:
         keycloak_admin_realm=os.environ.get(
             "USER_KEYCLOAK_ADMIN_REALM", "rhosocial"
         ).strip(),
+        keycloak_admin_auth_realm=os.environ.get(
+            "USER_KEYCLOAK_ADMIN_AUTH_REALM", ""
+        ).strip(),
         keycloak_admin_client_id=os.environ.get(
             "USER_KEYCLOAK_ADMIN_CLIENT_ID", ""
         ).strip(),
         keycloak_admin_client_secret=os.environ.get(
             "USER_KEYCLOAK_ADMIN_CLIENT_SECRET", ""
+        ),
+        keycloak_admin_username=os.environ.get(
+            "USER_KEYCLOAK_ADMIN_USERNAME", ""
+        ).strip(),
+        keycloak_admin_password=os.environ.get(
+            "USER_KEYCLOAK_ADMIN_PASSWORD", ""
         ),
         keycloak_admin_timeout=float(
             os.environ.get("USER_KEYCLOAK_ADMIN_TIMEOUT", "5")

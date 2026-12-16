@@ -24,6 +24,8 @@ from rhosocial.user.identity.federation import ExternalIdentity
 from rhosocial.user.rbac.models import (
     Role, Permission, UserRole, RolePermission,
 )
+from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.rbac.rebac import RelationTuple
 from rhosocial.user.audit import AuditLog
 from rhosocial.user import audit as _audit  # noqa: F401  (subscribes writer)
 
@@ -32,6 +34,7 @@ SYNC_MODELS = [
     SyncEvent, BreakGlassRequest, RbacEpoch,
     PasswordAuth, ExternalIdentity,
     Role, Permission, UserRole, RolePermission,
+    Group, GroupRole, UserGroup, RelationTuple,
     AuditLog,
 ]
 

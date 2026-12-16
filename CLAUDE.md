@@ -247,6 +247,11 @@ uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 
 `USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
 `manage-users` 的服务账号；配置后禁用/启用本地账户会先同步 Keycloak
 （`enabled=false` + 撤销会话），失败则拒绝本地状态变更。
+`USER_KEYCLOAK_ADMIN_AUTH_REALM` 是**签发服务账号令牌的 realm**（默认与目标
+realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通常挂在 `master`，
+两者分开配置。`USER_KEYCLOAK_ADMIN_USERNAME/PASSWORD` 是只在本机联调时可用的
+替代方式：不配客户端密钥时用该管理员账号的密码授权取得令牌。生产仍应有专用的
+`manage-users` 服务账号，且只授予管理**目标 realm** 所需的最小角色。
 `USER_TRACKER_SYNC_URL` / `USER_TRACKER_SYNC_TOKEN` 可选地同步 tracker 的
 `ghat_users.disabled_at`；同步失败进入 `app_sync_events` outbox，由 Web lifespan
 或 `rar-user sync flush` 重试。

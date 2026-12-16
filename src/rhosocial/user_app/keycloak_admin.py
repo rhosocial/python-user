@@ -43,8 +43,12 @@ class KeycloakAdminConfig:
 
     base_url: str
     realm: str = "rhosocial"
+    #: Realm that hosts the service account; master for the admin API in Keycloak.
+    auth_realm: str = ""
     client_id: str = ""
     client_secret: str = ""
+    username: str = ""
+    password: str = ""
     timeout: float = 5.0
 
     @classmethod
@@ -53,6 +57,9 @@ class KeycloakAdminConfig:
         base = str(getattr(settings, "keycloak_admin_url", "") or "").strip()
         realm = str(
             getattr(settings, "keycloak_admin_realm", "") or ""
+        ).strip()
+        auth_realm = str(
+            getattr(settings, "keycloak_admin_auth_realm", "") or ""
         ).strip()
         issuer = str(getattr(settings, "oidc_issuer", "") or "").strip()
         if issuer and (not base or not realm):
@@ -64,16 +71,27 @@ class KeycloakAdminConfig:
         client_id = str(
             getattr(settings, "keycloak_admin_client_id", "") or ""
         ).strip()
+        username = str(
+            getattr(settings, "keycloak_admin_username", "") or ""
+        ).strip()
+        password = str(
+            getattr(settings, "keycloak_admin_password", "") or ""
+        )
         client_secret = str(
             getattr(settings, "keycloak_admin_client_secret", "") or ""
         )
-        if not base or not realm or not client_id or not client_secret:
+        if not base or not realm or not client_id:
+            return None
+        if not client_secret and not (username and password):
             return None
         return cls(
             base_url=base.rstrip("/"),
             realm=realm,
+            auth_realm=auth_realm or realm,
             client_id=client_id,
             client_secret=client_secret,
+            username=username,
+            password=password,
             timeout=float(getattr(settings, "keycloak_admin_timeout", 5.0)),
         )
 
@@ -83,6 +101,7 @@ class KeycloakAdminConfig:
         issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
         base = os.environ.get("USER_KEYCLOAK_ADMIN_URL", "").strip()
         realm = os.environ.get("USER_KEYCLOAK_ADMIN_REALM", "").strip()
+        auth_realm = os.environ.get("USER_KEYCLOAK_ADMIN_AUTH_REALM", "").strip()
         if issuer and (not base or not realm):
             parsed = urlsplit(issuer)
             prefix, _, suffix = parsed.path.partition("/realms/")
@@ -90,14 +109,21 @@ class KeycloakAdminConfig:
                 base = base or f"{parsed.scheme}://{parsed.netloc}{prefix}"
                 realm = realm or suffix.split("/", 1)[0]
         client_id = os.environ.get("USER_KEYCLOAK_ADMIN_CLIENT_ID", "").strip()
+        username = os.environ.get("USER_KEYCLOAK_ADMIN_USERNAME", "").strip()
+        password = os.environ.get("USER_KEYCLOAK_ADMIN_PASSWORD", "")
         client_secret = os.environ.get("USER_KEYCLOAK_ADMIN_CLIENT_SECRET", "")
-        if not base or not realm or not client_id or not client_secret:
+        if not base or not realm or not client_id:
+            return None
+        if not client_secret and not (username and password):
             return None
         return cls(
             base_url=base.rstrip("/"),
             realm=realm,
+            auth_realm=auth_realm or realm,
             client_id=client_id,
             client_secret=client_secret,
+            username=username,
+            password=password,
             timeout=float(os.environ.get("USER_KEYCLOAK_ADMIN_TIMEOUT", "5")),
         )
 
@@ -111,17 +137,23 @@ class KeycloakAdmin:
 
     async def _token(self) -> str:
         url = (
-            f"{self.config.base_url}/realms/{self.config.realm}"
+            f"{self.config.base_url}/realms/{self.config.auth_realm or self.config.realm}"
             "/protocol/openid-connect/token"
         )
-        response = await self._http.post(
-            url,
-            data={
+        if self.config.username and self.config.password:
+            form = {
+                "grant_type": "password",
+                "client_id": self.config.client_id or "admin-cli",
+                "username": self.config.username,
+                "password": self.config.password,
+            }
+        else:
+            form = {
                 "grant_type": "client_credentials",
                 "client_id": self.config.client_id,
                 "client_secret": self.config.client_secret,
-            },
-        )
+            }
+        response = await self._http.post(url, data=form)
         if response.status_code != 200:
             raise KeycloakAdminError(
                 f"Keycloak service account token failed: HTTP {response.status_code}"

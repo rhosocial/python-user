@@ -114,3 +114,45 @@ def test_config_can_be_derived_from_the_issuer() -> None:
     assert config.base_url == "http://auth.example:8082"
     assert config.realm == "rhosocial"
     assert config.timeout == 3.0
+
+
+async def test_the_token_comes_from_the_auth_realm_not_the_target_realm() -> None:
+    http = _Http()
+    config = KeycloakAdminConfig(
+        base_url="http://auth.example:8082",
+        realm="rhosocial",
+        auth_realm="master",
+        client_id="user-app-admin",
+        client_secret="secret",
+    )
+
+    await KeycloakAdmin(config, http=http).enable_user("user-123")
+
+    assert http.token_calls[0][0] == (
+        "http://auth.example:8082/realms/master/protocol/openid-connect/token"
+    )
+    assert http.requests[0][1] == (
+        "http://auth.example:8082/admin/realms/rhosocial/users/user-123"
+    )
+
+
+async def test_an_admin_password_grant_replaces_the_client_secret() -> None:
+    http = _Http()
+    config = KeycloakAdminConfig(
+        base_url="http://auth.example:8082",
+        realm="rhosocial",
+        auth_realm="master",
+        client_id="admin-cli",
+        username="operator",
+        password="pw",
+    )
+
+    await KeycloakAdmin(config, http=http).disable_user("user-123")
+
+    assert http.token_calls[0][1] == {
+        "grant_type": "password",
+        "client_id": "admin-cli",
+        "username": "operator",
+        "password": "pw",
+    }
+

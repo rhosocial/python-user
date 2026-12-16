@@ -40,8 +40,11 @@ class Settings:
     # --- Keycloak Admin API (account lifecycle) ----------------------------
     keycloak_admin_url: str = ""
     keycloak_admin_realm: str = "rhosocial"
+    keycloak_admin_auth_realm: str = ""
     keycloak_admin_client_id: str = ""
     keycloak_admin_client_secret: str = ""
+    keycloak_admin_username: str = ""
+    keycloak_admin_password: str = ""
     keycloak_admin_timeout: float = 5.0
 
     # --- tracker local directory sync --------------------------------------
