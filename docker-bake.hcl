@@ -16,6 +16,14 @@ variable "AGENTPLANE_CONTEXT" {
   default = "../python-agentplane"
 }
 
+variable "ACTIVERECORD_CONTEXT" {
+  default = "../python-activerecord"
+}
+
+variable "ACTIVERECORD_POSTGRES_CONTEXT" {
+  default = "../python-activerecord-postgres"
+}
+
 group "default" {
   targets = ["user-app"]
 }
@@ -27,7 +35,11 @@ function "tag" {
 
 target "user-app" {
   dockerfile = "Dockerfile"
-  contexts   = { agentplane = AGENTPLANE_CONTEXT }
+  contexts = {
+    agentplane            = AGENTPLANE_CONTEXT
+    activerecord          = ACTIVERECORD_CONTEXT
+    activerecord-postgres = ACTIVERECORD_POSTGRES_CONTEXT
+  }
   platforms  = ["linux/amd64", "linux/arm64/v8"]
   tags       = [tag("user-app")]
 }

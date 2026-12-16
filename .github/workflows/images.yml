@@ -1,4 +1,4 @@
-# .github/workflows/images.yml
+﻿# .github/workflows/images.yml
 #
 # Publishes the python-user application image (`user_app`) to the registries a
 # deployment can reach: Aliyun (domestic China) and Docker Hub. Each destination
@@ -23,6 +23,14 @@ on:
         description: "python-agentplane ref to bake into the image"
         required: false
         default: "main"
+      activerecord_ref:
+        description: "python-activerecord ref (newest line, not on release yet)"
+        required: false
+        default: "feature/backend-suggestions"
+      activerecord_postgres_ref:
+        description: "python-activerecord-postgres ref"
+        required: false
+        default: "feature/backend-suggestions"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.sha }}
@@ -52,7 +60,21 @@ jobs:
         with:
           repository: rhosocial/python-agentplane
           ref: ${{ inputs.agentplane_ref }}
-          path: agentplane
+          path: siblings/agentplane
+
+      - name: Check out the activerecord sibling
+        uses: actions/checkout@v4
+        with:
+          repository: rhosocial/python-activerecord
+          ref: ${{ inputs.activerecord_ref }}
+          path: siblings/activerecord
+
+      - name: Check out the postgres backend sibling
+        uses: actions/checkout@v4
+        with:
+          repository: rhosocial/python-activerecord-postgres
+          ref: ${{ inputs.activerecord_postgres_ref }}
+          path: siblings/activerecord-postgres
 
       # The image is published worldwide; a proxy or mirror is a deployment
       # choice, not a build input. Keep it out of published layers.
@@ -164,8 +186,14 @@ jobs:
           context: .
           file: ./Dockerfile
           build-contexts: |
-            agentplane=./agentplane
+            agentplane=siblings/agentplane
+            activerecord=siblings/activerecord
+            activerecord-postgres=siblings/activerecord-postgres
           platforms: linux/amd64,linux/arm64
           push: ${{ steps.publish.outputs.push == 'true' }}
           provenance: false
           tags: ${{ steps.publish.outputs.list }}
+
+
+
+

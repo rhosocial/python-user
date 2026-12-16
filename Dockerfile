@@ -29,15 +29,29 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# The agentplane shell is a local sibling, not an index package. The build
-# mounts it as the named context ``agentplane`` (see docker-bake.hcl and
-# images.yml); a local build points the name at the worktree it wants.
+# The siblings are local sources, not index packages: core, its Postgres
+# backend and the agentplane shell ride in as named build contexts (see
+# docker-bake.hcl and images.yml). Core and Postgres use the feature pair
+# (both backend-suggestions): the core renamed its DDL
+# mixins and split the ALTER answer per operation, and the backend branch is
+# kept in step with that API.
+COPY --from=activerecord . /build/activerecord
+COPY --from=activerecord-postgres . /build/activerecord-postgres
+RUN pip install /build/activerecord /build/activerecord-postgres
+
 COPY --from=agentplane . /build/agentplane
 RUN pip install /build/agentplane
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install ".[app,postgres]"
+# Install the application itself without resolving its direct-URL siblings: the
+# local checkouts above are already installed, and a direct URL would otherwise
+# pull the release branch over the newest core line. The runtime dependencies
+# are listed explicitly so the image stays reproducible.
+RUN pip install "pydantic>=2.12.0" "typing-extensions>=4.12.0" \
+    "babel>=2.12" fastapi httpx jinja2 python-multipart \
+    "pyjwt[crypto]>=2.10.1" uvicorn \
+    && pip install --no-deps ".[app,postgres]"
 
 # Unprivileged: the app writes nothing to its own filesystem.
 RUN useradd --create-home --uid 10001 appuser

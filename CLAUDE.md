@@ -354,21 +354,26 @@ tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；
 
 ## 容器镜像
 
-`Dockerfile` 需要 `python-agentplane` 兄弟仓库作为命名构建上下文，因为它不在任何包
-索引上：
+`Dockerfile` 需要三个兄弟仓库作为命名构建上下文，因为它们都不在包索引上，且 core 的
+最新线 `feature/backend-suggestions` 尚未合入 release；它需要配套的
+`feature/activerecord-migration` 后端（release/dev17 仍在导入旧的 `TableNameMixin`）。
 
 ```powershell
-# 本地：把当前 worktree 的 agentplane 打进镜像
 $env:AGENTPLANE_CONTEXT = "..\python-agentplane"
+$env:ACTIVERECORD_CONTEXT = "..\python-activerecord"
+$env:ACTIVERECORD_POSTGRES_CONTEXT = "..\python-activerecord-postgres"
 docker buildx bake --load
 
 # 不用 bake 时
-docker build --build-context agentplane=..\python-agentplane -t user-app:local .
+docker build --build-context agentplane=..\python-agentplane `
+  --build-context activerecord=..\python-activerecord `
+  --build-context activerecord-postgres=..\python-activerecord-postgres `
+  -t user-app:local .
 ```
 
-`images.yml` 手动发布 `vistart/user-app:latest` 与阿里云镜像；`agentplane_ref` 输入
-决定把兄弟仓库的哪个分支打进镜像。`.dockerignore` 把 `agentplane/` 排除出主上下文，
-命名上下文仍然可用。
+`images.yml` 手动发布 `vistart/user-app:latest` 与阿里云镜像；三个 `*_ref` 输入决定
+把兄弟仓库的哪个分支打进镜像。`.dockerignore` 把 `agentplane/` 与 `siblings/` 排除出
+主上下文，命名上下文仍然可用。
 
 ## 快速参考
 
