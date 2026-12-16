@@ -422,8 +422,12 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   .footer__inner { align-items: flex-start; flex-direction: column; }
 }
 
-.menu__lang { display: flex; gap: 0.25rem; }
-.menu__lang .menu__item { flex: 1; text-align: center; }
+.menu__lang {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.menu__lang .menu__item { text-align: center; }
 .menu__item.is-active { background: var(--surface-2); font-weight: 600; }
 
 
@@ -442,4 +446,21 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
     color: var(--muted);
     min-width: 5.5rem;
   }
+}
+
+/* Right to left. Only the rules that carry layout are mirrored: spacing,
+ * the popover's anchor edge and table alignment. Everything else is
+ * direction-neutral and follows the document direction on its own. */
+[dir="rtl"] .skip-link { left: auto; right: -999px; }
+[dir="rtl"] .skip-link:focus { right: 0.5rem; }
+[dir="rtl"] .account { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .menu__trigger { padding: 0.25rem 0.25rem 0.25rem 0.5rem; }
+[dir="rtl"] .menu__caret { margin: 0 0.1rem 0.2rem 0.2rem; }
+[dir="rtl"] .menu__panel { left: 0; right: auto; }
+[dir="rtl"] .menu__item--button { text-align: right; }
+[dir="rtl"] .table th,
+[dir="rtl"] .table td { text-align: right; }
+
+@media (max-width: 640px) {
+  [dir="rtl"] .menu__trigger { padding-left: 0.4rem; }
 }

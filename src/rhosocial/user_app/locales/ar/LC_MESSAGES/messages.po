@@ -1,0 +1,588 @@
+# Arabic translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-16 04:15+0800\n"
+"PO-Revision-Date: 2026-12-16 12:00+0800\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ar\n"
+"Language-Team: ar\n"
+"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n %"
+" 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 >= 11 && n % 100 <= 99 ? 4 : 5);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/user_app/errors.py:41
+msgid "OIDC login is not configured."
+msgstr "لم يتم إعداد تسجيل الدخول عبر OIDC."
+
+#: src/rhosocial/user_app/errors.py:41 src/rhosocial/user_app/errors.py:44
+#: src/rhosocial/user_app/errors.py:48 src/rhosocial/user_app/errors.py:51
+#: src/rhosocial/user_app/errors.py:54 src/rhosocial/user_app/errors.py:57
+#: src/rhosocial/user_app/errors.py:60 src/rhosocial/user_app/errors.py:113
+msgid "Sign-in failed"
+msgstr "فشل تسجيل الدخول"
+
+#: src/rhosocial/user_app/errors.py:44
+msgid "The identity provider refused the login."
+msgstr "رفض مزوّد الهوية تسجيل الدخول."
+
+#: src/rhosocial/user_app/errors.py:47
+msgid "The identity provider could not complete the login."
+msgstr "تعذّر على مزوّد الهوية إكمال تسجيل الدخول."
+
+#: src/rhosocial/user_app/errors.py:51
+msgid "The callback is missing code or state."
+msgstr "يفتقد عنوان العودة إلى code أو state."
+
+#: src/rhosocial/user_app/errors.py:54
+msgid "Your sign-in has expired; please sign in again."
+msgstr "انتهت صلاحية تسجيل دخولك؛ يرجى تسجيل الدخول مرة أخرى."
+
+#: src/rhosocial/user_app/errors.py:57
+msgid "The ID token does not match this login."
+msgstr "لا يتطابق رمز الهوية (ID token) مع عملية تسجيل الدخول هذه."
+
+#: src/rhosocial/user_app/errors.py:60
+msgid "This account is disabled."
+msgstr "تم تعطيل هذا الحساب."
+
+#: src/rhosocial/user_app/errors.py:63
+msgid "The CSRF token is missing or mismatched."
+msgstr "رمز CSRF مفقود أو غير مطابق."
+
+#: src/rhosocial/user_app/errors.py:65 src/rhosocial/user_app/errors.py:70
+#: src/rhosocial/user_app/errors.py:73 src/rhosocial/user_app/errors.py:76
+#: src/rhosocial/user_app/errors.py:79 src/rhosocial/user_app/errors.py:97
+msgid "Forbidden"
+msgstr "محظور"
+
+#: src/rhosocial/user_app/errors.py:68
+#, python-format
+msgid "Missing permission %(resource)s:%(action)s."
+msgstr "الصلاحية %(resource)s:%(action)s مفقودة."
+
+#: src/rhosocial/user_app/errors.py:73
+msgid "You cannot administer this group."
+msgstr "لا يمكنك إدارة هذه المجموعة."
+
+#: src/rhosocial/user_app/errors.py:76
+msgid "The selected role is not available."
+msgstr "الدور المحدد غير متاح."
+
+#: src/rhosocial/user_app/errors.py:79
+msgid "The profile change was rejected."
+msgstr "تم رفض تعديل الملف الشخصي."
+
+#: src/rhosocial/user_app/errors.py:82
+msgid "The preference change was rejected."
+msgstr "تم رفض تعديل التفضيلات."
+
+#: src/rhosocial/user_app/errors.py:84
+#: src/rhosocial/user_app/templates/dashboard.html:21
+msgid "Preferences"
+msgstr "التفضيلات"
+
+#: src/rhosocial/user_app/errors.py:87
+msgid "The social account was rejected."
+msgstr "تم رفض حساب التواصل الاجتماعي."
+
+#: src/rhosocial/user_app/errors.py:89
+#: src/rhosocial/user_app/templates/dashboard.html:104
+msgid "Social accounts"
+msgstr "حسابات التواصل الاجتماعي"
+
+#: src/rhosocial/user_app/errors.py:92
+msgid "Keycloak administration is unavailable."
+msgstr "إدارة Keycloak غير متاحة."
+
+#: src/rhosocial/user_app/errors.py:94
+msgid "Unavailable"
+msgstr "غير متاح"
+
+#: src/rhosocial/user_app/errors.py:97
+msgid "The group change was rejected."
+msgstr "تم رفض تعديل المجموعة."
+
+#: src/rhosocial/user_app/errors.py:100
+#, python-format
+msgid "User %(user_id)s was not found."
+msgstr "لم يتم العثور على المستخدم %(user_id)s."
+
+#: src/rhosocial/user_app/errors.py:100
+msgid "Not found"
+msgstr "غير موجود"
+
+#: src/rhosocial/user_app/errors.py:103
+msgid "Unsupported language."
+msgstr "لغة غير مدعومة."
+
+#: src/rhosocial/user_app/errors.py:103
+msgid "Unsupported language"
+msgstr "لغة غير مدعومة"
+
+#: src/rhosocial/user_app/errors.py:106
+msgid "This action requires a POST request."
+msgstr "يتطلب هذا الإجراء طلب POST."
+
+#: src/rhosocial/user_app/errors.py:108
+msgid "Method not allowed"
+msgstr "الطريقة غير مسموح بها"
+
+#: src/rhosocial/user_app/errors.py:111
+#, python-format
+msgid "An internal error occurred. Reference: %(request_id)s."
+msgstr "حدث خطأ داخلي. المرجع: %(request_id)s."
+
+#: src/rhosocial/user_app/templates/_macros.html:12
+msgid "allow"
+msgstr "سماح"
+
+#: src/rhosocial/user_app/templates/_macros.html:12
+msgid "deny"
+msgstr "رفض"
+
+#: src/rhosocial/user_app/templates/_users_table.html:3
+#, python-format
+msgid "%(count)s shown"
+msgstr "تم عرض %(count)s"
+
+#: src/rhosocial/user_app/templates/_users_table.html:10
+#: src/rhosocial/user_app/templates/_users_table.html:19
+#: src/rhosocial/user_app/templates/audits.html:15
+#: src/rhosocial/user_app/templates/group_detail.html:20
+#: src/rhosocial/user_app/templates/groups.html:14
+#: src/rhosocial/user_app/templates/roles.html:15
+msgid "ID"
+msgstr "المعرّف"
+
+#: src/rhosocial/user_app/templates/_users_table.html:11
+#: src/rhosocial/user_app/templates/_users_table.html:20
+#: src/rhosocial/user_app/templates/group_detail.html:20
+#: src/rhosocial/user_app/templates/user_detail.html:20
+#: src/rhosocial/user_app/templates/user_detail.html:47
+msgid "Username"
+msgstr "اسم المستخدم"
+
+#: src/rhosocial/user_app/templates/_users_table.html:12
+#: src/rhosocial/user_app/templates/_users_table.html:21
+#: src/rhosocial/user_app/templates/dashboard.html:13
+#: src/rhosocial/user_app/templates/group_detail.html:20
+#: src/rhosocial/user_app/templates/user_detail.html:24
+#: src/rhosocial/user_app/templates/user_detail.html:48
+msgid "E-mail"
+msgstr "البريد الإلكتروني"
+
+#: src/rhosocial/user_app/templates/_users_table.html:13
+#: src/rhosocial/user_app/templates/_users_table.html:22
+#: src/rhosocial/user_app/templates/user_detail.html:32
+#: src/rhosocial/user_app/templates/user_detail.html:50
+msgid "Status"
+msgstr "الحالة"
+
+#: src/rhosocial/user_app/templates/_users_table.html:30
+#, python-format
+msgid "No users match “%(query)s”."
+msgstr "لا يوجد مستخدمون يطابقون «%(query)s»."
+
+#: src/rhosocial/user_app/templates/_users_table.html:30
+msgid "No users yet."
+msgstr "لا يوجد مستخدمون بعد."
+
+#: src/rhosocial/user_app/templates/audits.html:5
+msgid "Every guarded decision, newest first (up to 200 rows)."
+msgstr "كل قرار خاضع للتحقق، من الأحدث إلى الأقدم (حتى 200 صف)."
+
+#: src/rhosocial/user_app/templates/audits.html:15
+#: src/rhosocial/user_app/templates/group_detail.html:51
+msgid "User"
+msgstr "المستخدم"
+
+#: src/rhosocial/user_app/templates/audits.html:16
+msgid "Action"
+msgstr "الإجراء"
+
+#: src/rhosocial/user_app/templates/audits.html:16
+msgid "Resource"
+msgstr "المورد"
+
+#: src/rhosocial/user_app/templates/audits.html:17
+msgid "Decision"
+msgstr "القرار"
+
+#: src/rhosocial/user_app/templates/audits.html:17
+msgid "Reason"
+msgstr "السبب"
+
+#: src/rhosocial/user_app/templates/audits.html:35
+msgid "No audit entries yet."
+msgstr "لا توجد سجلات تدقيق بعد."
+
+#: src/rhosocial/user_app/templates/base.html:14
+msgid "Skip to content"
+msgstr "تجاوز إلى المحتوى"
+
+#: src/rhosocial/user_app/templates/base.html:24
+msgid "Main"
+msgstr "التنقل الرئيسي"
+
+#: src/rhosocial/user_app/templates/base.html:25
+#: src/rhosocial/user_app/templates/base.html:41
+msgid "Overview"
+msgstr "نظرة عامة"
+
+#: src/rhosocial/user_app/templates/base.html:26
+#: src/rhosocial/user_app/templates/base.html:42
+#: src/rhosocial/user_app/templates/dashboard.html:56
+msgid "Users"
+msgstr "المستخدمون"
+
+#: src/rhosocial/user_app/templates/base.html:27
+#: src/rhosocial/user_app/templates/dashboard.html:57
+#: src/rhosocial/user_app/templates/user_detail.html:84
+msgid "Groups"
+msgstr "المجموعات"
+
+#: src/rhosocial/user_app/templates/base.html:28
+#: src/rhosocial/user_app/templates/dashboard.html:58
+#: src/rhosocial/user_app/templates/group_detail.html:62
+#: src/rhosocial/user_app/templates/user_detail.html:56
+msgid "Roles"
+msgstr "الأدوار"
+
+#: src/rhosocial/user_app/templates/base.html:29
+#: src/rhosocial/user_app/templates/dashboard.html:59
+msgid "Audits"
+msgstr "سجلات التدقيق"
+
+#: src/rhosocial/user_app/templates/base.html:33
+msgid "Account menu"
+msgstr "قائمة الحساب"
+
+#: src/rhosocial/user_app/templates/base.html:39
+msgid "Signed in as"
+msgstr "مسجّل الدخول باسم"
+
+#: src/rhosocial/user_app/templates/base.html:43
+#: src/rhosocial/user_app/templates/dashboard.html:27
+msgid "Language"
+msgstr "اللغة"
+
+#: src/rhosocial/user_app/templates/base.html:51
+msgid "Sign out"
+msgstr "تسجيل الخروج"
+
+#: src/rhosocial/user_app/templates/base.html:73
+msgid "Identity and RBAC for rhosocial-activerecord"
+msgstr "الهوية والتحكم بالوصول القائم على الأدوار لـ rhosocial-activerecord"
+
+#: src/rhosocial/user_app/templates/base.html:75
+msgid "Keycloak session · roles resolved on every request"
+msgstr "جلسة Keycloak · تُستنتج الأدوار عند كل طلب"
+
+#: src/rhosocial/user_app/templates/dashboard.html:4
+msgid ""
+"Signed in through Keycloak. Roles are read from the local graph on every "
+"request."
+msgstr "تم تسجيل الدخول عبر Keycloak. تُقرأ الأدوار من الرسم المحلي عند كل طلب."
+
+#: src/rhosocial/user_app/templates/dashboard.html:10
+msgid "Account"
+msgstr "الحساب"
+
+#: src/rhosocial/user_app/templates/dashboard.html:12
+#: src/rhosocial/user_app/templates/dashboard.html:72
+msgid "Subject"
+msgstr "المعرّف (subject)"
+
+#: src/rhosocial/user_app/templates/dashboard.html:14
+#: src/rhosocial/user_app/templates/groups.html:14
+#: src/rhosocial/user_app/templates/groups.html:38
+#: src/rhosocial/user_app/templates/roles.html:15
+msgid "Name"
+msgstr "الاسم"
+
+#: src/rhosocial/user_app/templates/dashboard.html:15
+msgid "Session expires"
+msgstr "انتهاء الجلسة"
+
+#: src/rhosocial/user_app/templates/dashboard.html:16
+msgid "Phone"
+msgstr "الهاتف"
+
+#: src/rhosocial/user_app/templates/dashboard.html:16
+msgid "verified"
+msgstr "مُوثَّق"
+
+#: src/rhosocial/user_app/templates/dashboard.html:23
+msgid "Stored as canonical codes; the interface translates and formats them."
+msgstr "تُخزَّن كرموز معيارية؛ وتتولى الواجهة ترجمتها وتنسيقها."
+
+#: src/rhosocial/user_app/templates/dashboard.html:34
+msgid "Time zone"
+msgstr "المنطقة الزمنية"
+
+#: src/rhosocial/user_app/templates/dashboard.html:38
+msgid "Currency"
+msgstr "العملة"
+
+#: src/rhosocial/user_app/templates/dashboard.html:42
+msgid "Save preferences"
+msgstr "حفظ التفضيلات"
+
+#: src/rhosocial/user_app/templates/dashboard.html:46
+msgid "Local account not linked."
+msgstr "الحساب المحلي غير مرتبط."
+
+#: src/rhosocial/user_app/templates/dashboard.html:53
+msgid "Management"
+msgstr "الإدارة"
+
+#: src/rhosocial/user_app/templates/dashboard.html:54
+msgid "User, group, role and audit pages are guarded by the local RBAC graph."
+msgstr ""
+"صفحات المستخدمين والمجموعات والأدوار والتدقيق محمية بالرسم المحلي للتحكم "
+"بالوصول."
+
+#: src/rhosocial/user_app/templates/dashboard.html:56
+msgid "Profiles, status and role assignments"
+msgstr "الملفات الشخصية والحالة وإسناد الأدوار"
+
+#: src/rhosocial/user_app/templates/dashboard.html:57
+msgid "Memberships and inherited roles"
+msgstr "العضويات والأدوار الموروثة"
+
+#: src/rhosocial/user_app/templates/dashboard.html:58
+msgid "Permissions bundled per role"
+msgstr "الصلاحيات المجمّعة لكل دور"
+
+#: src/rhosocial/user_app/templates/dashboard.html:59
+msgid "Allow and deny decisions"
+msgstr "قرارات السماح والرفض"
+
+#: src/rhosocial/user_app/templates/dashboard.html:64
+msgid "Linked identities"
+msgstr "الهويات المرتبطة"
+
+#: src/rhosocial/user_app/templates/dashboard.html:65
+msgid ""
+"External providers bound to this local account. Credentials and MFA stay "
+"with the provider."
+msgstr ""
+"مزوّدون خارجيون مرتبطون بهذا الحساب المحلي. تبقى بيانات الاعتماد والتحقق "
+"متعدد العوامل لدى المزوّد."
+
+#: src/rhosocial/user_app/templates/dashboard.html:71
+#: src/rhosocial/user_app/templates/dashboard.html:111
+#: src/rhosocial/user_app/templates/dashboard.html:133
+msgid "Provider"
+msgstr "المزوّد"
+
+#: src/rhosocial/user_app/templates/dashboard.html:73
+#: src/rhosocial/user_app/templates/dashboard.html:145
+#: src/rhosocial/user_app/templates/user_detail.html:28
+#: src/rhosocial/user_app/templates/user_detail.html:49
+msgid "Display name"
+msgstr "الاسم المعروض"
+
+#: src/rhosocial/user_app/templates/dashboard.html:88
+msgid "No linked identities."
+msgstr "لا توجد هويات مرتبطة."
+
+#: src/rhosocial/user_app/templates/dashboard.html:95
+msgid "Identity details"
+msgstr "تفاصيل الهوية"
+
+#: src/rhosocial/user_app/templates/dashboard.html:96
+msgid ""
+"Sensitive fields are kept apart from the profile. Only a masked value is "
+"shown here."
+msgstr "تُحفظ الحقول الحساسة منفصلة عن الملف الشخصي، ولا يُعرض هنا سوى قيمة مُقنَّعة."
+
+#: src/rhosocial/user_app/templates/dashboard.html:98
+msgid "National ID"
+msgstr "الرقم الوطني للهوية"
+
+#: src/rhosocial/user_app/templates/dashboard.html:99
+msgid "Address"
+msgstr "العنوان"
+
+#: src/rhosocial/user_app/templates/dashboard.html:105
+msgid "Registered for future binding only. A handle never authenticates anyone."
+msgstr "مسجّل للربط مستقبلًا فقط؛ لا يُستخدم اسم الحساب للمصادقة أبدًا."
+
+#: src/rhosocial/user_app/templates/dashboard.html:112
+#: src/rhosocial/user_app/templates/dashboard.html:141
+msgid "Handle"
+msgstr "اسم الحساب"
+
+#: src/rhosocial/user_app/templates/dashboard.html:113
+msgid "State"
+msgstr "الوضع"
+
+#: src/rhosocial/user_app/templates/dashboard.html:121
+msgid "registered"
+msgstr "مسجّل"
+
+#: src/rhosocial/user_app/templates/dashboard.html:128
+msgid "No social accounts registered."
+msgstr "لا توجد حسابات تواصل اجتماعي مسجّلة."
+
+#: src/rhosocial/user_app/templates/dashboard.html:149
+msgid "Register account"
+msgstr "تسجيل حساب"
+
+#: src/rhosocial/user_app/templates/group_detail.html:6
+msgid "All groups"
+msgstr "كل المجموعات"
+
+#: src/rhosocial/user_app/templates/group_detail.html:7
+#: src/rhosocial/user_app/templates/user_detail.html:7
+msgid "local id"
+msgstr "المعرّف المحلي"
+
+#: src/rhosocial/user_app/templates/group_detail.html:14
+msgid "Members"
+msgstr "الأعضاء"
+
+#: src/rhosocial/user_app/templates/group_detail.html:34
+msgid "Remove"
+msgstr "إزالة"
+
+#: src/rhosocial/user_app/templates/group_detail.html:44
+msgid "No members yet."
+msgstr "لا يوجد أعضاء بعد."
+
+#: src/rhosocial/user_app/templates/group_detail.html:48
+msgid "Add a member"
+msgstr "إضافة عضو"
+
+#: src/rhosocial/user_app/templates/group_detail.html:56
+msgid "Add member"
+msgstr "إضافة"
+
+#: src/rhosocial/user_app/templates/group_detail.html:70
+msgid "No roles attached to this group."
+msgstr "لا توجد أدوار مرتبطة بهذه المجموعة."
+
+#: src/rhosocial/user_app/templates/groups.html:5
+msgid "Hierarchies are expressed with parent_id."
+msgstr "يُعبَّر عن التسلسلات الهرمية بواسطة parent_id."
+
+#: src/rhosocial/user_app/templates/groups.html:14
+msgid "Parent"
+msgstr "المجموعة الأصل"
+
+#: src/rhosocial/user_app/templates/groups.html:28
+msgid "No groups yet."
+msgstr "لا توجد مجموعات بعد."
+
+#: src/rhosocial/user_app/templates/groups.html:34
+msgid "Create a group"
+msgstr "إنشاء مجموعة"
+
+#: src/rhosocial/user_app/templates/groups.html:42
+msgid "Parent id"
+msgstr "معرّف المجموعة الأصل"
+
+#: src/rhosocial/user_app/templates/groups.html:42
+msgid "optional"
+msgstr "اختياري"
+
+#: src/rhosocial/user_app/templates/groups.html:46
+msgid "Create group"
+msgstr "إنشاء"
+
+#: src/rhosocial/user_app/templates/roles.html:5
+msgid "A role is a named bundle of permissions."
+msgstr "الدور حزمة مسماة من الصلاحيات."
+
+#: src/rhosocial/user_app/templates/roles.html:16
+msgid "Description"
+msgstr "الوصف"
+
+#: src/rhosocial/user_app/templates/roles.html:16
+msgid "Permissions"
+msgstr "الصلاحيات"
+
+#: src/rhosocial/user_app/templates/roles.html:32
+msgid "No roles defined."
+msgstr "لا توجد أدوار معرّفة."
+
+#: src/rhosocial/user_app/templates/signed_out.html:5
+msgid "You have signed out. The local session and the tracker token are gone."
+msgstr "لقد سجّلت الخروج. انتهت الجلسة المحلية ورمز tracker."
+
+#: src/rhosocial/user_app/templates/signed_out.html:6
+msgid "Sign in again"
+msgstr "تسجيل الدخول مرة أخرى"
+
+#: src/rhosocial/user_app/templates/user_detail.html:6
+msgid "All users"
+msgstr "كل المستخدمين"
+
+#: src/rhosocial/user_app/templates/user_detail.html:16
+#: src/rhosocial/user_app/templates/user_detail.html:45
+msgid "Profile"
+msgstr "الملف الشخصي"
+
+#: src/rhosocial/user_app/templates/user_detail.html:34
+msgid "active"
+msgstr "نشط"
+
+#: src/rhosocial/user_app/templates/user_detail.html:35
+msgid "disabled"
+msgstr "معطّل"
+
+#: src/rhosocial/user_app/templates/user_detail.html:39
+msgid "Save profile"
+msgstr "حفظ الملف الشخصي"
+
+#: src/rhosocial/user_app/templates/user_detail.html:64
+msgid "No roles assigned."
+msgstr "لم تُسنَد أي أدوار."
+
+#: src/rhosocial/user_app/templates/user_detail.html:68
+msgid "Assign a role"
+msgstr "إسناد دور"
+
+#: src/rhosocial/user_app/templates/user_detail.html:71
+msgid "Role"
+msgstr "الدور"
+
+#: src/rhosocial/user_app/templates/user_detail.html:76
+msgid "Assign"
+msgstr "إسناد"
+
+#: src/rhosocial/user_app/templates/user_detail.html:92
+msgid "No group memberships."
+msgstr "لا عضويات في أي مجموعة."
+
+#: src/rhosocial/user_app/templates/user_detail.html:97
+msgid "External identities"
+msgstr "الهويات الخارجية"
+
+#: src/rhosocial/user_app/templates/user_detail.html:105
+msgid "No external identity linked."
+msgstr "لا توجد هوية خارجية مرتبطة."
+
+#: src/rhosocial/user_app/templates/users.html:4
+msgid "Accounts created by first login (JIT) or by the CLI."
+msgstr "حسابات أُنشئت عند أول تسجيل دخول (JIT) أو عبر سطر الأوامر."
+
+#: src/rhosocial/user_app/templates/users.html:11
+#: src/rhosocial/user_app/templates/users.html:17
+msgid "Search"
+msgstr "بحث"
+
+#: src/rhosocial/user_app/templates/users.html:12
+msgid "Username or e-mail"
+msgstr "اسم المستخدم أو البريد الإلكتروني"
+

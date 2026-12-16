@@ -18,6 +18,11 @@ from rhosocial.user_app.preferences import (
 
 def test_canonical_value_validation():
     assert normalize_preference_locale("zh-CN") == "zh_CN"
+    assert normalize_preference_locale("zh-TW") == "zh_CN"
+    assert normalize_preference_locale("ar-EG") == "ar"
+    assert normalize_preference_locale("fr-CA") == "fr"
+    assert normalize_preference_locale("ru") == "ru"
+    assert normalize_preference_locale("es-419") == "es"
     assert normalize_timezone("Asia/Shanghai") == "Asia/Shanghai"
     assert normalize_currency("cny") == "CNY"
 
@@ -31,7 +36,7 @@ def test_bootstrap_binds_the_preferences_model():
 @pytest.mark.parametrize(
     "call,value",
     [
-        (normalize_preference_locale, "fr"),
+        (normalize_preference_locale, "de"),
         (normalize_timezone, "Mars/Olympus"),
         (normalize_currency, "RMB1"),
     ],

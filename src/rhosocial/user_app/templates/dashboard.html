@@ -28,6 +28,10 @@
         <select name="locale">
           <option value="en"{% if preferences.locale == 'en' %} selected{% endif %}>English</option>
           <option value="zh_CN"{% if preferences.locale == 'zh_CN' %} selected{% endif %}>简体中文</option>
+          <option value="ar"{% if preferences.locale == 'ar' %} selected{% endif %}>العربية</option>
+          <option value="fr"{% if preferences.locale == 'fr' %} selected{% endif %}>Français</option>
+          <option value="ru"{% if preferences.locale == 'ru' %} selected{% endif %}>Русский</option>
+          <option value="es"{% if preferences.locale == 'es' %} selected{% endif %}>Español</option>
         </select>
       </label>
       <label class="field">

@@ -4,7 +4,8 @@
 One row per user, keyed by ``user_id``. Values are canonical codes, never
 localized labels:
 
-- ``locale``   -- BCP 47 tag normalized to a shipped catalogue (``en`` / ``zh_CN``);
+- ``locale``   -- BCP 47 tag normalized to a shipped catalogue
+  (``en`` / ``zh_CN`` / ``ar`` / ``fr`` / ``ru`` / ``es``);
 - ``timezone`` -- IANA time zone name;
 - ``currency`` -- ISO 4217 alphabetic code.
 

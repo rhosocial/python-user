@@ -79,6 +79,7 @@ from .i18n import (
     locale_tag,
     normalize_locale,
     resolve_locale,
+    text_direction,
     translations,
 )
 from .oidc import (
@@ -125,6 +126,7 @@ def _templates_for(locale: str) -> Jinja2Templates:
         template_set = Jinja2Templates(directory=str(TEMPLATES_DIR))
         template_set.env.add_extension("jinja2.ext.i18n")
         template_set.env.install_gettext_translations(translations(locale), newstyle=True)
+        template_set.env.globals["text_direction"] = text_direction
         template_set.env.filters["format_datetime"] = (
             lambda value: format_datetime_value(value, locale=locale)
         )

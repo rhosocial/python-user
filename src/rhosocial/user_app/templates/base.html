@@ -1,6 +1,6 @@
 {% from "_macros.html" import csrf_input %}
 <!doctype html>
-<html lang="{{ locale|replace('_', '-') }}">
+<html lang="{{ locale|replace('_', '-') }}" dir="{{ text_direction(locale) }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,6 +44,10 @@
             <div class="menu__lang">
               <a class="menu__item{% if locale == 'en' %} is-active{% endif %}" href="/locale/en?next={{ request.url.path }}">English</a>
               <a class="menu__item{% if locale == 'zh_CN' %} is-active{% endif %}" href="/locale/zh-CN?next={{ request.url.path }}">简体中文</a>
+              <a class="menu__item{% if locale == 'ar' %} is-active{% endif %}" href="/locale/ar?next={{ request.url.path }}">العربية</a>
+              <a class="menu__item{% if locale == 'fr' %} is-active{% endif %}" href="/locale/fr?next={{ request.url.path }}">Français</a>
+              <a class="menu__item{% if locale == 'ru' %} is-active{% endif %}" href="/locale/ru?next={{ request.url.path }}">Русский</a>
+              <a class="menu__item{% if locale == 'es' %} is-active{% endif %}" href="/locale/es?next={{ request.url.path }}">Español</a>
             </div>
             <hr class="menu__sep">
             <form method="post" action="/auth/logout" class="menu__form">

@@ -580,22 +580,3 @@ msgstr "搜索"
 #: src/rhosocial/user_app/templates/users.html:12
 msgid "Username or e-mail"
 msgstr "用户名或邮箱"
-
-#~ msgid "No users match ?%(query)s?."
-#~ msgstr "?????%(query)s?????"
-
-#~ msgid "Keycloak session ? roles resolved on every request"
-#~ msgstr "Keycloak ?? ? ??????????"
-
-#~ msgid "User %(id)s"
-#~ msgstr "用户 %(id)s"
-
-#~ msgid "Group %(id)s"
-#~ msgstr "组 %(id)s"
-
-#~ msgid "Signed out"
-#~ msgstr "已退出"
-
-#~ msgid "Request rejected"
-#~ msgstr "请求被拒绝"
-

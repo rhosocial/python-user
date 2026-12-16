@@ -20,7 +20,7 @@ from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 
 #: The languages this application ships. English is the source language.
-SUPPORTED_LOCALES: tuple[str, ...] = ("en", "zh_CN")
+SUPPORTED_LOCALES: tuple[str, ...] = ("en", "zh_CN", "ar", "fr", "ru", "es")
 
 #: The fallback when neither the cookie nor the request names a supported language.
 DEFAULT_LOCALE = "en"
@@ -31,20 +31,62 @@ LOCALE_COOKIE = "RHOSOCIAL_LOCALE"
 #: Where the package keeps its catalogs.
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 
+#: Right-to-left languages; the base template flips the document direction.
+RTL_LOCALES: frozenset[str] = frozenset({"ar"})
+
+#: Shipped primary language subtags and the catalogue each one selects. The
+#: regional part is ignored: a request for any ``zh_*`` variant is served by
+#: the single Simplified Chinese catalogue, never by English.
+_PRIMARY_LOCALES: dict[str, str] = {
+    "en": "en",
+    "zh": "zh_CN",
+    "ar": "ar",
+    "fr": "fr",
+    "ru": "ru",
+    "es": "es",
+}
+
+#: Close languages served by the nearest shipped catalogue instead of English.
+#: Only the primary subtag is consulted, so ``pt_BR`` and ``uk_UA`` land here.
+#: Keep this list explicit and short; a language that reads acceptably in a
+#: neighbouring catalogue is a courtesy, not a promise of good style.
+_ALIAS_LOCALES: dict[str, str] = {
+    # Romance: Catalan, Galician and Portuguese read acceptably as Spanish.
+    "ca": "es",
+    "gl": "es",
+    "pt": "es",
+    # East Slavic: Belarusian and Ukrainian read acceptably as Russian.
+    "be": "ru",
+    "uk": "ru",
+    # Arabic script: Persian and Urdu are right to left like Arabic.
+    "fa": "ar",
+    "ur": "ar",
+}
+
 
 def normalize_locale(value: str | None) -> str | None:
-    """Map a BCP 47-ish tag onto one of the shipped locales, or ``None``."""
+    """Map a BCP 47-ish tag onto one of the shipped locales, or ``None``.
+
+    Exact primary subtags win; close languages fall back to the alias table;
+    everything else returns ``None`` so the caller can use English.
+    """
     if not value:
         return None
     tag = value.strip().replace("-", "_")
     if not tag:
         return None
-    lowered = tag.lower()
-    if lowered == "en" or lowered.startswith("en_"):
-        return "en"
-    if lowered == "zh" or lowered.startswith("zh_"):
-        return "zh_CN"
-    return None
+    primary = tag.split("_", 1)[0].lower()
+    if not primary:
+        return None
+    locale = _PRIMARY_LOCALES.get(primary)
+    if locale is not None:
+        return locale
+    return _ALIAS_LOCALES.get(primary)
+
+
+def text_direction(locale: str | None) -> str:
+    """The ``dir`` attribute matching a catalogue name."""
+    return "rtl" if locale in RTL_LOCALES else "ltr"
 
 
 def locale_tag(locale: str) -> str:
@@ -109,10 +151,12 @@ __all__ = [
     "DEFAULT_LOCALE",
     "LOCALES_DIR",
     "LOCALE_COOKIE",
+    "RTL_LOCALES",
     "SUPPORTED_LOCALES",
     "locale_tag",
     "normalize_locale",
     "preferred_locale",
     "resolve_locale",
+    "text_direction",
     "translations",
 ]
