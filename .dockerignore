@@ -1,0 +1,23 @@
+# Keep the build context to the package itself. The application image needs no
+# tests, development environment or local planning documents.
+.git
+.gitignore
+.github
+.claude
+.venv*
+.deps
+.docker
+tests
+scripts
+*.md
+!README.md
+.env*
+*.log
+__pycache__
+*.pyc
+.pytest_cache
+.benchmarks
+build
+dist
+# The agentplane sibling is a named build context, not part of this context.
+agentplane

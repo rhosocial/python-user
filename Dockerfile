@@ -28,6 +28,13 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_ROOT_USER_ACTION=ignore
 
 WORKDIR /app
+
+# The agentplane shell is a local sibling, not an index package. The build
+# mounts it as the named context ``agentplane`` (see docker-bake.hcl and
+# images.yml); a local build points the name at the worktree it wants.
+COPY --from=agentplane . /build/agentplane
+RUN pip install /build/agentplane
+
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 RUN pip install ".[app,postgres]"

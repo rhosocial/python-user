@@ -352,6 +352,24 @@ tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；
 与 `RHOSOCIAL_ACCESS`（Keycloak access token，供 tracker 作为资源服务器本地验签）；
 两者都不含 token 之外的身份结论，角色每次从本地 RBAC 图查询，撤销即时生效。
 
+## 容器镜像
+
+`Dockerfile` 需要 `python-agentplane` 兄弟仓库作为命名构建上下文，因为它不在任何包
+索引上：
+
+```powershell
+# 本地：把当前 worktree 的 agentplane 打进镜像
+$env:AGENTPLANE_CONTEXT = "..\python-agentplane"
+docker buildx bake --load
+
+# 不用 bake 时
+docker build --build-context agentplane=..\python-agentplane -t user-app:local .
+```
+
+`images.yml` 手动发布 `vistart/user-app:latest` 与阿里云镜像；`agentplane_ref` 输入
+决定把兄弟仓库的哪个分支打进镜像。`.dockerignore` 把 `agentplane/` 排除出主上下文，
+命名上下文仍然可用。
+
 ## 快速参考
 
 | 操作 | 命令 |

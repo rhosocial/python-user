@@ -1,0 +1,171 @@
+# .github/workflows/images.yml
+#
+# Publishes the python-user application image (`user_app`) to the registries a
+# deployment can reach: Aliyun (domestic China) and Docker Hub. Each destination
+# is independent -- a missing pair of secrets means that one is skipped, and the
+# other still publishes.
+#
+# Manual only, and `latest` is the only tag. A push to main runs the tests and
+# never builds an image: publishing is a deliberate act. Run it from the
+# Actions tab or `gh workflow run images.yml --ref main`.
+#
+# The application depends on the agentplane shell, which is not on an index.
+# The workflow checks it out beside this repository and mounts it as the
+# Dockerfile's named build context. A dispatch names the ref to bake so a
+# feature branch can be built without merging first.
+
+name: Publish images
+
+on:
+  workflow_dispatch:
+    inputs:
+      agentplane_ref:
+        description: "python-agentplane ref to bake into the image"
+        required: false
+        default: "main"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ALIYUN_REGISTRY: registry.cn-shanghai.aliyuncs.com
+  ALIYUN_NAMESPACE: vistart_public
+  DOCKERHUB_REGISTRY: docker.io
+  DOCKERHUB_NAMESPACE: vistart
+  IMAGE: user-app
+
+jobs:
+  user-app:
+    name: Application image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Check out the agentplane sibling
+        uses: actions/checkout@v4
+        with:
+          repository: rhosocial/python-agentplane
+          ref: ${{ inputs.agentplane_ref }}
+          path: agentplane
+
+      # The image is published worldwide; a proxy or mirror is a deployment
+      # choice, not a build input. Keep it out of published layers.
+      - name: Guard against proxy configuration in the image
+        run: |-
+          if grep -nEi -- 'https?_proxy|all_proxy|no_proxy|pip_index_url|pip_trusted_host|mirrors\.aliyun\.com' \
+            Dockerfile .dockerignore docker-bake.hcl; then
+            echo "::error::proxy or mirror configuration must stay runtime-only"
+            exit 1
+          fi
+          echo "no proxy or mirror configuration in the image inputs"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Check registry credentials
+        id: check
+        env:
+          ALIYUN_USERNAME: ${{ secrets.ALIYUN_REGISTRY_USERNAME }}
+          ALIYUN_PASSWORD: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_REGISTRY_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_REGISTRY_PASSWORD }}
+        run: |-
+          if [ -n "$ALIYUN_USERNAME" ] && [ -n "$ALIYUN_PASSWORD" ]; then
+            echo "aliyun=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "aliyun=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Skipped: Aliyun"
+              echo
+              echo "Missing secrets ALIYUN_REGISTRY_USERNAME / ALIYUN_REGISTRY_PASSWORD."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_PASSWORD" ]; then
+            echo "dockerhub=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dockerhub=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Skipped: Docker Hub"
+              echo
+              echo "Missing secrets DOCKERHUB_REGISTRY_USERNAME / DOCKERHUB_REGISTRY_PASSWORD."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Decide what to publish
+        id: publish
+        env:
+          REF: ${{ github.ref }}
+          ALIYUN: ${{ steps.check.outputs.aliyun }}
+          DOCKERHUB: ${{ steps.check.outputs.dockerhub }}
+        run: |-
+          list=""
+          case "$REF" in
+            refs/heads/main)
+              echo "::notice::publishing latest from main" ;;
+            refs/*)
+              echo "push=false" >> "$GITHUB_OUTPUT"
+              echo "list=" >> "$GITHUB_OUTPUT"
+              echo "::notice::$REF is not main; building without publishing" |
+                tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0 ;;
+            *)
+              echo "::notice::publishing commit $REF (a dispatch, honoured)" ;;
+          esac
+
+          if [ "$ALIYUN" = "true" ]; then
+            list="$ALIYUN_REGISTRY/$ALIYUN_NAMESPACE/$IMAGE:latest"
+          fi
+          if [ "$DOCKERHUB" = "true" ]; then
+            entry="$DOCKERHUB_REGISTRY/$DOCKERHUB_NAMESPACE/$IMAGE:latest"
+            list="${list:+$list$'\n'}$entry"
+          fi
+          if [ -z "$list" ]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "list=" >> "$GITHUB_OUTPUT"
+            echo "::notice::no usable credentials; building without publishing" |
+              tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "push=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "list<<TAGS"
+            printf '%s\n' "$list"
+            echo "TAGS"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Aliyun
+        if: steps.publish.outputs.push == 'true' && steps.check.outputs.aliyun == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ALIYUN_REGISTRY }}
+          username: ${{ secrets.ALIYUN_REGISTRY_USERNAME }}
+          password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
+
+      - name: Log in to Docker Hub
+        if: steps.publish.outputs.push == 'true' && steps.check.outputs.dockerhub == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.DOCKERHUB_REGISTRY }}
+          username: ${{ secrets.DOCKERHUB_REGISTRY_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_REGISTRY_PASSWORD }}
+
+      - name: Build and publish the application image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          build-contexts: |
+            agentplane=./agentplane
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.publish.outputs.push == 'true' }}
+          provenance: false
+          tags: ${{ steps.publish.outputs.list }}
