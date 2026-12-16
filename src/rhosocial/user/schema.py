@@ -11,12 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from rhosocial.activerecord.backend.options import ExecutionOptions
 from rhosocial.activerecord.backend.schema import StatementType
-from rhosocial.activerecord.base.derivation import (
-    build_comment_statements,
-    build_create_index_statements,
-    build_create_table_statement,
-    build_drop_table_statement,
-)
+from rhosocial.activerecord.base.derivation import _TableDeriver
 
 from ._sources import (
     SOURCES,
@@ -47,18 +42,17 @@ def _create_model_statements(backend, model):
     """Every statement that creates *model*'s table and extras."""
     inline_indexes = _inline_indexes(backend)
     inline_comments = _inline_comments(backend)
+    deriver = _TableDeriver(model, backend.dialect)
     statements = [
-        build_create_table_statement(
-            model,
-            backend.dialect,
+        deriver.create_statement(
             include_indexes=inline_indexes,
             include_comments=inline_comments,
         )
     ]
     if not inline_indexes:
-        statements.extend(build_create_index_statements(model, backend.dialect))
+        statements.extend(deriver.create_index_statements())
     if not inline_comments:
-        statements.extend(build_comment_statements(model, backend.dialect))
+        statements.extend(deriver.comment_statements())
     return statements
 
 
@@ -80,7 +74,7 @@ def drop_statements(backend, *, sources=None):
     models = list(sources) if sources is not None else all_sources()
     if_exists = _if_exists(backend)
     return [
-        build_drop_table_statement(model, backend.dialect, if_exists=if_exists)
+        _TableDeriver(model, backend.dialect).drop_statement(if_exists=if_exists)
         for model in reversed(models)
     ]
 
@@ -127,8 +121,8 @@ def drop_all(
     options = _execution_options()
     if_exists = _if_exists(backend)
     for model in reversed(models):
-        statement = build_drop_table_statement(
-            model, backend.dialect, if_exists=if_exists
+        statement = _TableDeriver(model, backend.dialect).drop_statement(
+            if_exists=if_exists
         )
         try:
             sql, params = statement.to_sql()
@@ -174,8 +168,8 @@ async def drop_all_async(
     options = _execution_options()
     if_exists = _if_exists(backend)
     for model in reversed(models):
-        statement = build_drop_table_statement(
-            model, backend.dialect, if_exists=if_exists
+        statement = _TableDeriver(model, backend.dialect).drop_statement(
+            if_exists=if_exists
         )
         try:
             sql, params = statement.to_sql()
