@@ -42,8 +42,8 @@ msgid "The callback is missing code or state."
 msgstr "回调缺少 code 或 state。"
 
 #: src/rhosocial/user_app/errors.py:54
-msgid "The login state is invalid or expired."
-msgstr "登录状态无效或已过期。"
+msgid "Your sign-in has expired; please sign in again."
+msgstr "登录已过期，请重新登录。"
 
 #: src/rhosocial/user_app/errors.py:57
 msgid "The ID token does not match this login."

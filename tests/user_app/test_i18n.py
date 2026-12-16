@@ -110,6 +110,18 @@ def test_switching_language_sets_the_cookie_and_keeps_relative_redirects() -> No
     assert unknown.status_code == 400
 
 
+def test_an_expired_login_asks_the_person_to_sign_in_again() -> None:
+    app = create_web_app(_settings(), configure_models=False)
+    with TestClient(app, base_url="https://testserver") as client:
+        english = client.get("/auth/callback?code=code&state=stale")
+        client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
+        chinese = client.get("/auth/callback?code=code&state=stale")
+
+    assert "auth.state_invalid" in english.text
+    assert "Your sign-in has expired; please sign in again." in english.text
+    assert "登录已过期，请重新登录。" in chinese.text
+
+
 async def test_not_found_is_localized_and_carries_a_code(db):
     client = await _admin_client()
     with client:

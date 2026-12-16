@@ -51,7 +51,8 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
         N_("The callback is missing code or state."), title=N_("Sign-in failed")
     ),
     "auth.state_invalid": ErrorSpec(
-        N_("The login state is invalid or expired."), title=N_("Sign-in failed")
+        N_("Your sign-in has expired; please sign in again."),
+        title=N_("Sign-in failed"),
     ),
     "auth.nonce_mismatch": ErrorSpec(
         N_("The ID token does not match this login."), title=N_("Sign-in failed")
