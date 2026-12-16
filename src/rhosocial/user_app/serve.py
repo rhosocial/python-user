@@ -93,6 +93,7 @@ def settings_from_environment() -> Settings:
         oidc_client_secret=os.environ.get("USER_OIDC_CLIENT_SECRET", ""),
         oidc_redirect_uri=os.environ.get("USER_OIDC_REDIRECT_URI", "").strip(),
         oidc_scopes=_scopes(),
+        step_up_acr=os.environ.get("USER_STEP_UP_ACR", "").strip(),
         keycloak_admin_url=os.environ.get("USER_KEYCLOAK_ADMIN_URL", "").strip(),
         keycloak_admin_realm=os.environ.get(
             "USER_KEYCLOAK_ADMIN_REALM", "rhosocial"

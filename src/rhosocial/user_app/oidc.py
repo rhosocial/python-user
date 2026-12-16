@@ -135,8 +135,22 @@ class KeycloakOidcClient:
             self._discovery = document
         return self._discovery
 
-    async def authorization_url(self, *, state: str, nonce: str, code_verifier: str) -> str:
-        """Where the browser goes to log in."""
+    async def authorization_url(
+        self,
+        *,
+        state: str,
+        nonce: str,
+        code_verifier: str,
+        acr_values: str | None = None,
+        prompt: str | None = None,
+        max_age: int | None = None,
+    ) -> str:
+        """Where the browser goes to log in.
+
+        ``acr_values`` asks the issuer for a specific authentication context
+        (MFA, for example); ``prompt``/``max_age`` force a fresh authentication
+        instead of reusing the provider session. They are the step-up knobs.
+        """
         document = await self.discovery()
         params = {
             "response_type": "code",
@@ -148,6 +162,12 @@ class KeycloakOidcClient:
             "code_challenge": code_challenge(code_verifier),
             "code_challenge_method": "S256",
         }
+        if acr_values:
+            params["acr_values"] = acr_values
+        if prompt:
+            params["prompt"] = prompt
+        if max_age is not None:
+            params["max_age"] = str(max_age)
         return f"{document['authorization_endpoint']}?{urlencode(params)}"
 
     async def end_session_url(self) -> str:

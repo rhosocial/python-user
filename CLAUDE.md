@@ -311,6 +311,7 @@ realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通�
 `USER_BREAK_GLASS_REQUEST_TOKEN` / `USER_BREAK_GLASS_APPROVE_TOKEN` 是双人恢复的
 两个独立密钥；请求默认 15 分钟过期，批准后写审计。
 本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
+`USER_STEP_UP_ACR` 指定 `/auth/step-up` 向 Keycloak 请求的认证上下文（留空则不指定）；该端点用 `prompt=login` 与 `max_age=0` 强制重新认证，然后回到受信的 `next`。资源服务器根据令牌里的 `auth_time` / `acr` 判断证据是否足够，本地会话 cookie 不回答这个问题。
 `USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
 
 ### 本地开发数据库（固定）

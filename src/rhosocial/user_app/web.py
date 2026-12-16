@@ -201,6 +201,45 @@ def _safe_next(settings: Settings, value: str) -> str:
     return candidate if parsed.hostname.lower() in hosts else "/"
 
 
+async def _begin_flow(
+    settings: Settings,
+    oidc: Any,
+    target: str,
+    *,
+    acr_values: str | None = None,
+    prompt: str | None = None,
+    max_age: int | None = None,
+) -> Response:
+    """Start an authorization-code flow and remember it in the flow cookie."""
+    state, nonce, verifier = new_state(), new_nonce(), new_code_verifier()
+    url = await oidc.authorization_url(
+        state=state,
+        nonce=nonce,
+        code_verifier=verifier,
+        acr_values=acr_values,
+        prompt=prompt,
+        max_age=max_age,
+    )
+    response = RedirectResponse(url, status_code=303)
+    response.set_cookie(
+        settings.session_cookie + FLOW_COOKIE_SUFFIX,
+        encode_flow(
+            state=state,
+            nonce=nonce,
+            code_verifier=verifier,
+            secret=settings.session_secret,
+            ttl_seconds=FLOW_TTL_SECONDS,
+            next=target,
+        ),
+        max_age=FLOW_TTL_SECONDS,
+        httponly=True,
+        secure=settings.session_secure,
+        samesite="lax",
+        path="/auth",
+    )
+    return response
+
+
 async def _refuse_if_disabled(user: Any) -> Any:
     info = await user_info_async(user)
     if info is not None and info.status == "disabled":
@@ -892,29 +931,32 @@ def create_web_app(
     async def login(request: Request, next: str = "/") -> Response:
         if oidc is None:
             return _error(request, "auth.oidc_not_configured")
-        target = _safe_next(settings, next)
-        state, nonce, verifier = new_state(), new_nonce(), new_code_verifier()
-        url = await oidc.authorization_url(
-            state=state, nonce=nonce, code_verifier=verifier
+        return await _begin_flow(settings, oidc, _safe_next(settings, next))
+
+    @app.get("/auth/step-up")
+    async def step_up(request: Request, next: str = "/") -> Response:
+        """Re-authenticate for a sensitive operation, then return to *next*.
+
+        ``prompt=login`` and ``max_age=0`` force the issuer to authenticate the
+        person again instead of reusing its session; ``USER_STEP_UP_ACR`` names
+        the authentication context (an MFA level, for example). The resource
+        server decides whether the resulting token carries enough evidence.
+        """
+        if oidc is None:
+            return _error(request, "auth.oidc_not_configured")
+        if _session(request) is None:
+            return RedirectResponse(
+                f"/auth/login?next={quote(_safe_next(settings, next), safe='')}",
+                status_code=303,
+            )
+        return await _begin_flow(
+            settings,
+            oidc,
+            _safe_next(settings, next),
+            acr_values=settings.step_up_acr or None,
+            prompt="login",
+            max_age=0,
         )
-        response = RedirectResponse(url, status_code=303)
-        response.set_cookie(
-            settings.session_cookie + FLOW_COOKIE_SUFFIX,
-            encode_flow(
-                state=state,
-                nonce=nonce,
-                code_verifier=verifier,
-                secret=settings.session_secret,
-                ttl_seconds=FLOW_TTL_SECONDS,
-                next=target,
-            ),
-            max_age=FLOW_TTL_SECONDS,
-            httponly=True,
-            secure=settings.session_secure,
-            samesite="lax",
-            path="/auth",
-        )
-        return response
 
     @app.get("/auth/callback")
     async def callback(

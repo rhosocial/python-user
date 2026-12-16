@@ -36,6 +36,8 @@ class Settings:
     #: Defaults to ``https://<trusted_domains[0]>/auth/callback``.
     oidc_redirect_uri: str = ""
     oidc_scopes: Tuple[str, ...] = ("openid", "profile", "email")
+    #: ``acr_values`` requested by /auth/step-up (empty: no acr request).
+    step_up_acr: str = ""
 
     # --- Keycloak Admin API (account lifecycle) ----------------------------
     keycloak_admin_url: str = ""
