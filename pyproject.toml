@@ -32,7 +32,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "rhosocial-activerecord @ git+https://github.com/rhosocial/python-activerecord.git@release/v1.0.0.dev30",
+    "rhosocial-activerecord @ git+https://github.com/rhosocial/python-activerecord.git@feature/backend-suggestions",
     "pydantic>=2.12.0; python_version >= '3.9'",
     "pydantic>=2.10.6; python_version == '3.8'",
     "typing-extensions>=4.12.0",
@@ -51,22 +51,22 @@ dev = [
 
 # 可选后端驱动：直接引用各后端仓库的最新 release 分支。
 mysql = [
-    "rhosocial-activerecord-mysql @ git+https://github.com/rhosocial/python-activerecord-mysql.git@release/v1.0.0.dev20",
+    "rhosocial-activerecord-mysql @ git+https://github.com/rhosocial/python-activerecord-mysql.git@feature/backend-suggestions",
 ]
 mariadb = [
-    "rhosocial-activerecord-mariadb @ git+https://github.com/rhosocial/python-activerecord-mariadb.git@release/v1.0.0.dev3",
+    "rhosocial-activerecord-mariadb @ git+https://github.com/rhosocial/python-activerecord-mariadb.git@feature/backend-suggestions",
 ]
 postgres = [
-    "rhosocial-activerecord-postgres @ git+https://github.com/rhosocial/python-activerecord-postgres.git@release/v1.0.0.dev17",
+    "rhosocial-activerecord-postgres @ git+https://github.com/rhosocial/python-activerecord-postgres.git@feature/backend-suggestions",
 ]
 firebird = [
-    "rhosocial-activerecord-firebird @ git+https://github.com/rhosocial/python-activerecord-firebird.git@release/v1.0.0.dev2",
+    "rhosocial-activerecord-firebird @ git+https://github.com/rhosocial/python-activerecord-firebird.git@feature/backend-suggestions",
 ]
 sqlserver = [
-    "rhosocial-activerecord-sqlserver @ git+https://github.com/rhosocial/python-activerecord-sqlserver.git@release/v1.0.0.dev3",
+    "rhosocial-activerecord-sqlserver @ git+https://github.com/rhosocial/python-activerecord-sqlserver.git@feature/backend-suggestions",
 ]
 oracle = [
-    "rhosocial-activerecord-oracle @ git+https://github.com/rhosocial/python-activerecord-oracle.git@release/v1.0.0.dev3",
+    "rhosocial-activerecord-oracle @ git+https://github.com/rhosocial/python-activerecord-oracle.git@feature/backend-suggestions",
 ]
 # 汇总安装全部后端驱动。
 all-backends = [

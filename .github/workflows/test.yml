@@ -31,7 +31,7 @@ env:
   PYTEST_ADDOPTS: -rs
   # Refs must match the git-pinned dependencies in pyproject.toml. Each
   # backend has its own release train, so the ref is set per job below.
-  CORE_REF: release/v1.0.0.dev30
+  CORE_REF: feature/backend-suggestions
 
 jobs:
   # ------------------------------------------------------------------
@@ -84,7 +84,7 @@ jobs:
     env:
       USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.postgres
       USER_TEST_CONNECTION: connections.postgres_18
-      BACKEND_REF: release/v1.0.0.dev17
+      BACKEND_REF: feature/backend-suggestions
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -137,7 +137,7 @@ jobs:
     env:
       USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.mysql
       USER_TEST_CONNECTION: connections.mysql_97
-      BACKEND_REF: release/v1.0.0.dev20
+      BACKEND_REF: feature/backend-suggestions
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -207,7 +207,7 @@ jobs:
     env:
       USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.mariadb
       USER_TEST_CONNECTION: connections.mariadb_130
-      BACKEND_REF: release/v1.0.0.dev3
+      BACKEND_REF: feature/backend-suggestions
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -265,7 +265,7 @@ jobs:
     env:
       USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.firebird
       USER_TEST_CONNECTION: connections.firebird_5
-      BACKEND_REF: release/v1.0.0.dev2
+      BACKEND_REF: feature/backend-suggestions
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
