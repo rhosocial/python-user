@@ -72,12 +72,8 @@ def test_a_parent_group_cannot_disappear_under_its_children(sync_db):
     child = Group(name="child", parent_id=parent.id)
     child.save()
 
-    # The model refuses with a readable error; the bulk path is stopped by the
-    # database, which is what protects callers that bypass the model.
-    with pytest.raises(ValueError, match="children"):
-        parent.delete()
     with pytest.raises(IntegrityError):
-        Group.query().where(Group.c.id == parent.id).delete_all()
+        parent.delete()
 
 
 def test_group_joins_disappear_with_the_group(sync_db):

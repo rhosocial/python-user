@@ -224,13 +224,13 @@ class UserRole(...):
 它同时是「旧库在外键迁移之前建的表」的兜底：`add_foreign_keys`（框架 v004）与
 `add_user_app_foreign_keys`（应用 v009）只补缺失的约束，按引用形状比对，不会重复添加。
 
-删除语义因此分三层：
+删除只发生在两处：
 
-1. **数据层**：连接表随父行级联，父组被 `restrict` 挡住——直接 `delete_all()` 也安全；
-2. **模型层**：`Role.delete()` 拒绝 `super_admin`，`Group.delete()` 拒绝有子组的组；
-3. **应用层**：`delete_role`/`delete_group` 做审计、bump epoch、跨表收尾。
+1. **数据层**：连接表随父行级联，父组被 `restrict` 挡住——即使应用代码写错也不会留下悬空授权；
+2. **应用层**：`delete_role` / `delete_group` 是唯一对外的删除路径，负责 `super_admin` 保护、子组拒绝、审计与 epoch bump。
 
-`tests/rbac/test_deletion_paths.py` 用 AST 守卫禁止仓库内绕过应用层删除受保护模型。
+用户经 Web / REST / MCP / CLI 只能走到第 2 层，接口里没有「直接删一行」的入口；模型层的
+`delete()` 保持原样，不覆写、不拦截。
 
 ## 默认应用（rhosocial.user_app）
 

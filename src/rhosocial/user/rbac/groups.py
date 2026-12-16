@@ -72,12 +72,6 @@ class Group(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     group_roles: ClassVar[HasMany["GroupRole"]] = HasMany(
         foreign_key="group_id", cache_config=_CACHE)
 
-    def delete(self) -> int:
-        """Delete an emptied group; a parent with children is refused."""
-        if Group.query().where(Group.c.parent_id == self.id).count():
-            raise ValueError("group has children; delete or move them first")
-        return super().delete()
-
 
 class AsyncGroup(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     """Async group with inheritance."""
@@ -100,15 +94,6 @@ class AsyncGroup(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
         foreign_key="parent_id", cache_config=_CACHE)
     group_roles: ClassVar[AsyncHasMany["AsyncGroupRole"]] = AsyncHasMany(
         foreign_key="group_id", cache_config=_CACHE)
-
-    async def delete(self) -> int:
-        """Asynchronous counterpart of :meth:`Group.delete`."""
-        children = await (
-            AsyncGroup.query().where(AsyncGroup.c.parent_id == self.id).count()
-        )
-        if children:
-            raise ValueError("group has children; delete or move them first")
-        return await super().delete()
 
 
 @register_source("rbac")
