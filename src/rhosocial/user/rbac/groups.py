@@ -57,6 +57,12 @@ class Group(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     ]
     parent_id: Annotated[Optional[int], UseSqlType(IntegerType())] = None
 
+    #: A child group keeps its parent from disappearing; the
+    #: hierarchy must be re-parented or emptied first.
+    __foreign_keys__ = {
+        "parent_id": ("groups", "id", "restrict"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
     parent: ClassVar[BelongsTo["Group"]] = BelongsTo(
@@ -65,6 +71,12 @@ class Group(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
         foreign_key="parent_id", cache_config=_CACHE)
     group_roles: ClassVar[HasMany["GroupRole"]] = HasMany(
         foreign_key="group_id", cache_config=_CACHE)
+
+    def delete(self) -> int:
+        """Delete an emptied group; a parent with children is refused."""
+        if Group.query().where(Group.c.parent_id == self.id).count():
+            raise ValueError("group has children; delete or move them first")
+        return super().delete()
 
 
 class AsyncGroup(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
@@ -89,6 +101,15 @@ class AsyncGroup(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     group_roles: ClassVar[AsyncHasMany["AsyncGroupRole"]] = AsyncHasMany(
         foreign_key="group_id", cache_config=_CACHE)
 
+    async def delete(self) -> int:
+        """Asynchronous counterpart of :meth:`Group.delete`."""
+        children = await (
+            AsyncGroup.query().where(AsyncGroup.c.parent_id == self.id).count()
+        )
+        if children:
+            raise ValueError("group has children; delete or move them first")
+        return await super().delete()
+
 
 @register_source("rbac")
 class UserGroup(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
@@ -103,6 +124,13 @@ class UserGroup(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
 
     user_id: Annotated[int, UseSqlType(IntegerType())]
     group_id: Annotated[int, UseSqlType(IntegerType())]
+
+    #: Joins are deleted with the row they point at: a grant that names a
+    #: role or user that no longer exists is not a fact about anything.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+        "group_id": ("groups", "id", "cascade"),
+    }
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -142,6 +170,13 @@ class GroupRole(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
 
     group_id: Annotated[int, UseSqlType(IntegerType())]
     role_id: Annotated[int, UseSqlType(IntegerType())]
+
+    #: Joins are deleted with the row they point at: a grant that names a
+    #: role or user that no longer exists is not a fact about anything.
+    __foreign_keys__ = {
+        "group_id": ("groups", "id", "cascade"),
+        "role_id": ("roles", "id", "cascade"),
+    }
 
     c: ClassVar[FieldProxy] = FieldProxy()
 

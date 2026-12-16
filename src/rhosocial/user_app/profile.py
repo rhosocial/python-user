@@ -72,6 +72,11 @@ class UserInfo(DefaultTimestampMixin, ActiveRecord):
     display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
     status: Annotated[str, UseSqlType(VarCharType(length=16))] = DEFAULT_STATUS
 
+    #: Profile data belongs to exactly one account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

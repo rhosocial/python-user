@@ -97,6 +97,11 @@ class UserPreferences(DefaultTimestampMixin, ActiveRecord):
     timezone: Annotated[str, UseSqlType(VarCharType(length=64))] = DEFAULT_TIMEZONE
     currency: Annotated[str, UseSqlType(VarCharType(length=3))] = DEFAULT_CURRENCY
 
+    #: Preferences belong to exactly one account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

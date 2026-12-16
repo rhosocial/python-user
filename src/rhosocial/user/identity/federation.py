@@ -66,6 +66,11 @@ class ExternalIdentity(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     subject: Annotated[str, UseSqlType(VarCharType(length=255))]
     display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
 
+    #: An identity link is worthless without its account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

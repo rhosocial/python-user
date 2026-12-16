@@ -104,6 +104,11 @@ class UserContact(DefaultTimestampMixin, ActiveRecord):
         UseConstraint(ColumnDefaultConstraint, value=False),
     ] = False
 
+    #: Contact data belongs to exactly one account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 
@@ -163,6 +168,11 @@ class UserSensitive(DefaultTimestampMixin, ActiveRecord):
         UseConstraint(ColumnUniqueConstraint),
     ] = None
     address: Annotated[Optional[str], UseSqlType(TextType())] = None
+
+    #: Sensitive data belongs to exactly one account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
 
     c: ClassVar[FieldProxy] = FieldProxy()
 
@@ -229,6 +239,11 @@ class UserSocialAccount(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
         UseSqlType(VarCharType(length=16)),
         UseConstraint(ColumnDefaultConstraint, value=SOCIAL_STATE_REGISTERED),
     ] = SOCIAL_STATE_REGISTERED
+
+    #: A registration belongs to exactly one account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
 
     c: ClassVar[FieldProxy] = FieldProxy()
 

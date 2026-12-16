@@ -160,6 +160,7 @@ rar-user break-glass request --user <id> --reason <text>  # request token
 rar-user break-glass approve --request <id>               # approve token
 rar-user sync flush                              # retry tracker directory outbox
 rar-user epoch show                              # shared RBAC version
+rar-user integrity                               # rows pointing at a missing row
 rar-user sample seed             # 示例组织（超级管理员/领域管理员/普通用户/群组）
 rar-user check [--explain] / matrix
 ```
@@ -171,7 +172,9 @@ rhosocial-activerecord migrate \
   rhosocial.user.migrations:create_identity_tables \
   rhosocial.user.migrations:create_rbac_tables \
   rhosocial.user.migrations:create_audit_tables \
+  rhosocial.user.migrations:add_foreign_keys \
   rhosocial.user_app.migrations:create_user_app_tables \
+  rhosocial.user_app.migrations:add_user_app_foreign_keys \
   --backend-class <backend> --config-class <config> --config ... \
   --record-store user-migrations.json
 ```
@@ -190,6 +193,44 @@ CLI 输出去向与返回码：
 
 程序内已持有配置好的 backend 时用 `rhosocial.user.migrations.run_migrations`/
 `run_migrations_async`；这是应用侧的小段过程代码，可传 `record_store` 写版本记录。
+
+## 引用完整性：外键 + 巡检
+
+模型用类属性声明外键，`_ddl` 把它渲染进 `CREATE TABLE`：
+
+```python
+class UserRole(...):
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+        "role_id": ("roles", "id", "cascade"),
+    }
+```
+
+动作取值 `cascade` / `restrict` / `set null` / `no action`；声明形状或取值写错时
+`foreign_key_specs()` 在建模阶段就报错，不会让错误约束进 DDL。
+
+选型口径：
+
+| 关系 | 动作 | 理由 |
+|---|---|---|
+| 连接表（user_roles / role_permissions / user_groups / group_roles） | `cascade` | 授权指向一个不存在的对象不是事实 |
+| `groups.parent_id` | `restrict` | 有子组的组必须先换父或清空 |
+| `external_identities.user_id` / `password_auths.user_id` | `cascade` | 凭据与身份链接离开账户没有意义 |
+| `permission_audits.user_id` / `audit_log.actor_user_id` | `set null` | 审计要活得比账户久 |
+| `app_break_glass_requests.user_id` | `restrict` | 恢复记录不允许悄悄失去主体 |
+| `relation_tuples.object_id`（多态，字符串） | 无外键 | 由 `rar-user integrity` 巡检 |
+
+`rar-user integrity` 报告所有仍然悬空的引用（含多态的关系元组），发现即返回非零。
+它同时是「旧库在外键迁移之前建的表」的兜底：`add_foreign_keys`（框架 v004）与
+`add_user_app_foreign_keys`（应用 v009）只补缺失的约束，按引用形状比对，不会重复添加。
+
+删除语义因此分三层：
+
+1. **数据层**：连接表随父行级联，父组被 `restrict` 挡住——直接 `delete_all()` 也安全；
+2. **模型层**：`Role.delete()` 拒绝 `super_admin`，`Group.delete()` 拒绝有子组的组；
+3. **应用层**：`delete_role`/`delete_group` 做审计、bump epoch、跨表收尾。
+
+`tests/rbac/test_deletion_paths.py` 用 AST 守卫禁止仓库内绕过应用层删除受保护模型。
 
 ## 默认应用（rhosocial.user_app）
 

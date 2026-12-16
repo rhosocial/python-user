@@ -23,9 +23,12 @@ from rhosocial.activerecord.backend.dialect.exceptions import (
 )
 from rhosocial.activerecord.backend.expression.objects import Index, Table
 from rhosocial.activerecord.backend.expression.statements import (
+    AddTableConstraintAction,
+    AlterTableStatement,
     ColumnCommentClause,
     ColumnConstraint,
     ColumnDefinition,
+    ColumnForeignKeyConstraint,
     ColumnNotNullConstraint,
     ColumnNullableConstraint,
     ColumnPrimaryKeyConstraint,
@@ -34,7 +37,9 @@ from rhosocial.activerecord.backend.expression.statements import (
     CreateIndexStatement,
     CreateTableStatement,
     DropTableStatement,
+    ForeignKeyConstraint,
     IndexDefinition,
+    ReferentialAction,
     TableConstraint,
     TablePrimaryKeyConstraint,
 )
@@ -317,6 +322,76 @@ def _generated_key(
     return data_type, None
 
 
+#: Referential actions a ``__foreign_keys__`` declaration may name.
+FOREIGN_KEY_ACTIONS = {
+    "cascade": ReferentialAction.CASCADE,
+    "restrict": ReferentialAction.RESTRICT,
+    "set null": ReferentialAction.SET_NULL,
+    "no action": ReferentialAction.NO_ACTION,
+}
+
+
+def foreign_key_specs(model: Type) -> Dict[str, Tuple[str, str, str]]:
+    """The declared ``__foreign_keys__`` of *model*, validated.
+
+    Shape: ``{column: (target_table, target_column, action)}``. A typo would
+    otherwise reach the DDL as a silently wrong constraint, so it fails here
+    instead.
+    """
+    declared = getattr(model, "__foreign_keys__", None) or {}
+    specs: Dict[str, Tuple[str, str, str]] = {}
+    for column, value in declared.items():
+        try:
+            table, target, action = value
+        except (TypeError, ValueError) as exc:
+            raise TypeError(
+                f"{model.__name__}.__foreign_keys__[{column!r}] must be "
+                f"(table, column, action)"
+            ) from exc
+        if action not in FOREIGN_KEY_ACTIONS:
+            raise ValueError(
+                f"{model.__name__}.__foreign_keys__[{column!r}] has unknown "
+                f"action {action!r}; use one of {sorted(FOREIGN_KEY_ACTIONS)}"
+            )
+        specs[str(column)] = (str(table), str(target), str(action))
+    return specs
+
+
+def foreign_key_alter_statements(backend: Any, models: Iterable[Type], existing: Dict[str, Any]):
+    """``ALTER TABLE ... ADD CONSTRAINT`` for declared FKs not already present.
+
+    ``existing`` maps a table name to the set of
+    ``(columns, referenced_table, referenced_columns)`` it already has.
+    Matching on the referenced shape rather than on a name means a table built
+    with inline constraints is not altered a second time.
+    """
+    dialect = backend.dialect
+    statements = []
+    for model in models:
+        table = model.table_name()
+        present = existing.get(table, set())
+        for column, (target, target_column, action) in foreign_key_specs(model).items():
+            key = ((column,), target, (target_column,))
+            if key in present:
+                continue
+            names = f"fk_{table}_{column}"
+            constraint = ForeignKeyConstraint(
+                dialect,
+                columns=[column],
+                foreign_key_table=Table(dialect, target),
+                foreign_key_columns=[target_column],
+                on_delete=FOREIGN_KEY_ACTIONS[action],
+                name=names,
+            )
+            statements.append(
+                AlterTableStatement(
+                    table=Table(dialect, table),
+                    actions=[AddTableConstraintAction(dialect, constraint)],
+                )
+            )
+    return statements
+
+
 def _column_constraints(
     model: Type,
     field: str,
@@ -358,6 +433,19 @@ def _column_constraints(
             constraints.append(
                 ColumnConstraint(dialect, branch=ColumnNotNullConstraint(dialect))
             )
+    spec = foreign_key_specs(model).get(column_name)
+    if spec is not None:
+        target_table, target_column, action = spec
+        constraints.append(
+            ColumnConstraint(
+                dialect,
+                branch=ColumnForeignKeyConstraint(
+                    dialect,
+                    references=(Table(dialect, target_table), [target_column]),
+                    on_delete=FOREIGN_KEY_ACTIONS[action],
+                ),
+            )
+        )
     return constraints
 
 

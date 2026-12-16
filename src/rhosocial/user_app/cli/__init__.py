@@ -20,6 +20,7 @@ from . import identity as _identity_cli
 from . import rbac as _rbac_cli
 from . import sample as _sample_cli
 from . import epoch as _epoch_cli
+from . import integrity as _integrity_cli
 from . import sync as _sync_cli
 
 
@@ -191,6 +192,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("matrix", help="Print permission matrix")
     leaf(p, _rbac_cli.cmd_matrix, "matrix")
+
+    p = sub.add_parser("integrity", help="Report rows that point at a missing row")
+    leaf(p, _integrity_cli.run, "integrity")
 
     return parser
 

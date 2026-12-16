@@ -48,6 +48,9 @@ from .._sources import register_source
 
 _RELATION_CACHE = CacheConfig(enabled=True, ttl=300, max_size=100)
 
+#: The name of the role that must always remain reachable.
+SUPER_ADMIN_ROLE = "super_admin"
+
 
 # =========================================================================
 # Role / Permission
@@ -75,6 +78,18 @@ class Role(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
         cache_config=_RELATION_CACHE,
     )
 
+    def delete(self) -> int:
+        """Delete an ordinary role; ``super_admin`` can only go through recovery.
+
+        Generic row deletion cannot tell a mistyped target from the last way
+        back into the system, so the library refuses the name itself.
+        """
+        if self.name == SUPER_ADMIN_ROLE:
+            raise ValueError(
+                "the super_admin role is protected; use the recovery workflow"
+            )
+        return super().delete()
+
 
 class AsyncRole(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     """Async RBAC role."""
@@ -95,6 +110,14 @@ class AsyncRole(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
         foreign_key="role_id",
         cache_config=_RELATION_CACHE,
     )
+
+    async def delete(self) -> int:
+        """Asynchronous counterpart of :meth:`Role.delete`."""
+        if self.name == SUPER_ADMIN_ROLE:
+            raise ValueError(
+                "the super_admin role is protected; use the recovery workflow"
+            )
+        return await super().delete()
 
 
 @register_source("rbac")
@@ -180,6 +203,13 @@ class UserRole(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
     user_id: Annotated[int, UseSqlType(IntegerType())]
     role_id: Annotated[int, UseSqlType(IntegerType())]
 
+    #: Joins are deleted with the row they point at: a grant that names a
+    #: role or user that no longer exists is not a fact about anything.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+        "role_id": ("roles", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
     role: ClassVar[BelongsTo["Role"]] = BelongsTo(
@@ -222,6 +252,13 @@ class RolePermission(CompositePKMixin, DefaultTimestampMixin, ActiveRecord):
 
     role_id: Annotated[int, UseSqlType(IntegerType())]
     permission_id: Annotated[int, UseSqlType(IntegerType())]
+
+    #: Joins are deleted with the row they point at: a grant that names a
+    #: role or user that no longer exists is not a fact about anything.
+    __foreign_keys__ = {
+        "role_id": ("roles", "id", "cascade"),
+        "permission_id": ("permissions", "id", "cascade"),
+    }
 
     c: ClassVar[FieldProxy] = FieldProxy()
 

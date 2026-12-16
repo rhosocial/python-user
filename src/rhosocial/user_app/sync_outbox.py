@@ -49,6 +49,11 @@ class SyncEvent(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     sent_at: Annotated[Optional[datetime], UseSqlType(TimestampType())] = None
     last_error: Annotated[Optional[str], UseSqlType(TextType())] = None
 
+    #: A pending status change is meaningless once the account is gone.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

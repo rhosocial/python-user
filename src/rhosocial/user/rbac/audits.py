@@ -44,6 +44,11 @@ class PermissionAudit(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     allowed: Annotated[bool, UseSqlType(BooleanType())]
     reason: Annotated[Optional[str], UseSqlType(TextType())] = None
 
+    #: The decision outlives the account it was made about.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "set null"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

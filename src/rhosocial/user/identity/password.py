@@ -95,6 +95,11 @@ class PasswordAuth(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     ] = True
     last_used_at: Annotated[Optional[datetime], UseSqlType(TimestampType())] = None
 
+    #: A credential is worthless without its account.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

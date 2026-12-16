@@ -95,6 +95,7 @@ def test_migration_metadata_and_dependencies():
         "v001_identity_tables",
         "v002_rbac_tables",
         "v003_audit_tables",
+        "v004_foreign_keys",
     ]
 
 
@@ -107,39 +108,40 @@ def test_dry_run_renders_every_table_without_creating_any(sync_db):
     _assert_tables(sync_db, present=True)
 
 
-def test_up_then_down_round_trip(sync_db):
-    run_migrations(sync_db, MigrationDirection.DOWN)
-    _assert_tables(sync_db, present=False)
+def test_up_then_down_round_trip(core_sync_db):
+    run_migrations(core_sync_db, MigrationDirection.DOWN)
+    _assert_tables(core_sync_db, present=False)
 
-    run_migrations(sync_db)
-    _assert_tables(sync_db, present=True)
+    run_migrations(core_sync_db)
+    _assert_tables(core_sync_db, present=True)
 
 
-def test_programmatic_group_records_versions(sync_db, tmp_path):
+def test_programmatic_group_records_versions(core_sync_db, tmp_path):
     from rhosocial.activerecord.backend.migration import (
         JSONFileMigrationRecordStore,
     )
 
     store = JSONFileMigrationRecordStore(tmp_path / "programmatic.json")
-    run_migrations(sync_db, MigrationDirection.DOWN)
-    result = run_migrations(sync_db, record_store=store)
+    run_migrations(core_sync_db, MigrationDirection.DOWN)
+    result = run_migrations(core_sync_db, record_store=store)
     assert result.records_written == [
         "v001_identity_tables",
         "v002_rbac_tables",
         "v003_audit_tables",
+        "v004_foreign_keys",
     ]
     assert [record.version for record in store.get_applied()] == result.versions
 
-    run_migrations(sync_db, MigrationDirection.DOWN, record_store=store)
+    run_migrations(core_sync_db, MigrationDirection.DOWN, record_store=store)
     assert [record.version for record in store.get_applied()] == []
 
 
-async def test_async_up_then_down_round_trip(async_db):
-    await run_migrations_async(async_db, MigrationDirection.DOWN)
-    await _assert_tables_async(async_db, present=False)
+async def test_async_up_then_down_round_trip(core_async_db):
+    await run_migrations_async(core_async_db, MigrationDirection.DOWN)
+    await _assert_tables_async(core_async_db, present=False)
 
-    await run_migrations_async(async_db)
-    await _assert_tables_async(async_db, present=True)
+    await run_migrations_async(core_async_db)
+    await _assert_tables_async(core_async_db, present=True)
 
 
 async def test_async_dry_run_renders_without_writing(async_db):
@@ -149,19 +151,20 @@ async def test_async_dry_run_renders_without_writing(async_db):
     await _assert_tables_async(async_db, present=True)
 
 
-async def test_async_group_records_the_sync_fqn(async_db, tmp_path):
+async def test_async_group_records_the_sync_fqn(core_async_db, tmp_path):
     from rhosocial.activerecord.backend.migration import (
         JSONFileMigrationRecordStore,
     )
 
-    await run_migrations_async(async_db, MigrationDirection.DOWN)
+    await run_migrations_async(core_async_db, MigrationDirection.DOWN)
     store = JSONFileMigrationRecordStore(tmp_path / "async.json")
-    await run_migrations_async(async_db, record_store=store)
+    await run_migrations_async(core_async_db, record_store=store)
     records = store.get_applied()
     assert [r.version for r in records] == [
         "v001_identity_tables",
         "v002_rbac_tables",
         "v003_audit_tables",
+        "v004_foreign_keys",
     ]
     assert records[0].migration_fqn == (
         "rhosocial.user.migrations:create_identity_tables"
@@ -194,6 +197,7 @@ def test_activerecord_cli_migrate_up_and_down(tmp_path):
     assert up.returncode == 0, up.stderr
     assert "applied v001_identity_tables" in up.stdout
     assert "applied v003_audit_tables" in up.stdout
+    assert "applied v004_foreign_keys" in up.stdout
 
     backend = _sqlite_backend(database)
     try:
@@ -206,6 +210,7 @@ def test_activerecord_cli_migrate_up_and_down(tmp_path):
         "v001_identity_tables",
         "v002_rbac_tables",
         "v003_audit_tables",
+        "v004_foreign_keys",
     ]
     assert all(entry["direction"] == "up" and entry["success"] for entry in saved)
 
@@ -214,6 +219,7 @@ def test_activerecord_cli_migrate_up_and_down(tmp_path):
     )
     assert down.returncode == 0, down.stderr
     assert "rolled back v003_audit_tables" in down.stdout
+    assert "rolled back v004_foreign_keys" in down.stdout
 
     backend = _sqlite_backend(database)
     try:

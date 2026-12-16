@@ -236,6 +236,10 @@ from rhosocial.user_app.migrations import (  # noqa: E402
     run_migrations,
     run_migrations_async,
 )
+from rhosocial.user.migrations import (  # noqa: E402
+    run_migrations as run_core_migrations,
+    run_migrations_async as run_core_migrations_async,
+)
 from rhosocial.user.rbac import audits as _audits  # noqa: E402,F401
 from rhosocial.user.rbac import groups as _groups  # noqa: E402,F401
 from rhosocial.user.rbac import rebac as _rebac  # noqa: E402,F401
@@ -402,6 +406,34 @@ def sync_db():
 
 
 @pytest.fixture
+def core_sync_db():
+    """Fresh framework-only schema: the core migration group by itself.
+
+    The application group adds tables that point at ``users``, so a core-only
+    round trip must run on a schema the application group has not touched.
+    """
+    backend = _configure_sync()
+    try:
+        drop_all(backend)
+        run_core_migrations(backend)
+    except Exception as exc:
+        _reset_sync()
+        _fixture_failure(exc)
+        return
+    yield backend
+    try:
+        run_core_migrations(backend, MigrationDirection.DOWN)
+    finally:
+        drop_all(backend)
+        _reset_sync()
+        if hasattr(backend, "disconnect"):
+            try:
+                backend.disconnect()
+            except Exception:
+                pass
+
+
+@pytest.fixture
 def sync_db_mt():
     """Same as sync_db but thread-shareable (for TestClient/threadpool use)."""
     backend = _configure_sync_multithread()
@@ -423,6 +455,30 @@ def sync_db_mt():
             backend.disconnect()
         except Exception:
             pass
+
+
+@pytest_asyncio.fixture
+async def core_async_db():
+    """Asynchronous counterpart of :func:`core_sync_db`."""
+    backend = await _configure_async()
+    try:
+        await drop_all_async(backend)
+        await run_core_migrations_async(backend)
+    except Exception as exc:
+        _reset_async()
+        _fixture_failure(exc)
+        return
+    yield backend
+    try:
+        await run_core_migrations_async(backend, MigrationDirection.DOWN)
+    finally:
+        await drop_all_async(backend)
+        _reset_async()
+        if hasattr(backend, "disconnect"):
+            try:
+                await backend.disconnect()
+            except Exception:
+                pass
 
 
 @pytest_asyncio.fixture

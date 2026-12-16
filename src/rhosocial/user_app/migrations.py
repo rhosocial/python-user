@@ -29,9 +29,13 @@ from rhosocial.activerecord.backend.migration import (
     run_migration_group,
     run_migration_group_async,
 )
+from rhosocial.user._ddl import foreign_key_alter_statements
 from rhosocial.user.migrations import (
     SYNC_MIGRATIONS as CORE_SYNC_MIGRATIONS,
+    add_foreign_keys,
     create_identity_tables,
+    existing_foreign_keys,
+    existing_foreign_keys_async,
 )
 from rhosocial.user.schema import create_statements, drop_statements
 
@@ -59,6 +63,8 @@ __all__ = [
     "create_break_glass_tables_async",
     "create_epoch_table",
     "create_epoch_table_async",
+    "add_user_app_foreign_keys",
+    "add_user_app_foreign_keys_async",
     "SYNC_MIGRATIONS",
     "ASYNC_MIGRATIONS",
     "run_migrations",
@@ -70,12 +76,14 @@ V005 = "v005_user_app_contact_tables"
 V006 = "v006_user_app_sync_tables"
 V007 = "v007_user_app_break_glass"
 V008 = "v008_user_app_epoch"
+V009 = "v009_user_app_foreign_keys"
 
 V004_MODELS = (UserInfo, UserPreferences)
 V005_MODELS = (UserContact, UserSensitive, UserSocialAccount)
 V006_MODELS = (SyncEvent,)
 V007_MODELS = (BreakGlassRequest,)
 V008_MODELS = (RbacEpoch,)
+APP_FK_MODELS = V004_MODELS + V005_MODELS + V006_MODELS + V007_MODELS + V008_MODELS
 
 
 def _model_statements(ctx, models):
@@ -164,12 +172,42 @@ async def create_epoch_table_async(ctx):
     await ctx.apply(*_model_statements(ctx, V008_MODELS))
 
 
+@migration(
+    V009,
+    dependencies=(V008, add_foreign_keys.__migration__.version),
+    async_variant="rhosocial.user_app.migrations:add_user_app_foreign_keys_async",
+)
+def add_user_app_foreign_keys(ctx):
+    """Add the application tables' foreign keys to older databases.
+
+    ``user_infos`` and the app-owned tables point at ``users``; a table built
+    now carries the constraint inline, so this only fills the gap on a schema
+    created before them.
+    """
+    if ctx.direction != MigrationDirection.UP:
+        return
+    models = APP_FK_MODELS
+    existing = existing_foreign_keys(ctx.backend, models)
+    ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+
+
+@migration(V009, dependencies=(V008, add_foreign_keys.__migration__.version))
+async def add_user_app_foreign_keys_async(ctx):
+    """Asynchronous counterpart of :func:`add_user_app_foreign_keys`."""
+    if ctx.direction != MigrationDirection.UP:
+        return
+    models = APP_FK_MODELS
+    existing = await existing_foreign_keys_async(ctx.backend, models)
+    await ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+
+
 SYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_user_app_tables,
     create_contact_tables,
     create_sync_tables,
     create_break_glass_tables,
     create_epoch_table,
+    add_user_app_foreign_keys,
 )
 ASYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_user_app_tables,
@@ -177,6 +215,7 @@ ASYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
     create_sync_tables,
     create_break_glass_tables,
     create_epoch_table,
+    add_user_app_foreign_keys,
 )
 
 

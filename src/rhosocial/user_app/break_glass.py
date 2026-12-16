@@ -67,6 +67,11 @@ class BreakGlassRequest(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     ] = REQUEST_PENDING
     approved_at: Annotated[Optional[datetime], UseSqlType(TimestampType())] = None
 
+    #: The recovery record keeps its subject from disappearing.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "restrict"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
 

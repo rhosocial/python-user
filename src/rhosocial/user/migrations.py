@@ -37,15 +37,24 @@ from .identity import password as _password  # noqa: F401
 from .rbac import audits as _rbac_audits  # noqa: F401
 from .rbac import groups as _groups  # noqa: F401
 from .rbac import rebac as _rebac  # noqa: F401
-from .schema import create_statements, drop_statements, models_for_domain
+from .schema import (
+    create_statements,
+    drop_statements,
+    models_for_domain,
+)
+from ._ddl import foreign_key_alter_statements
 
 __all__ = [
     "create_identity_tables",
     "create_rbac_tables",
     "create_audit_tables",
+    "add_foreign_keys",
     "create_identity_tables_async",
     "create_rbac_tables_async",
     "create_audit_tables_async",
+    "add_foreign_keys_async",
+    "existing_foreign_keys",
+    "existing_foreign_keys_async",
     "SYNC_MIGRATIONS",
     "ASYNC_MIGRATIONS",
     "SYNC_IDENTITY_MIGRATIONS",
@@ -61,6 +70,7 @@ __all__ = [
 V001 = "v001_identity_tables"
 V002 = "v002_rbac_tables"
 V003 = "v003_audit_tables"
+V004 = "v004_foreign_keys"
 
 
 def _domain_statements(ctx, domain: str):
@@ -68,6 +78,45 @@ def _domain_statements(ctx, domain: str):
     if ctx.direction == MigrationDirection.UP:
         return create_statements(ctx.backend, sources=models)
     return drop_statements(ctx.backend, sources=models)
+
+
+def _foreign_key_models():
+    """Every framework model that may declare ``__foreign_keys__``."""
+    return [
+        model
+        for domain in ("identity", "rbac", "audit")
+        for model in models_for_domain(domain)
+    ]
+
+
+def existing_foreign_keys(backend, models):
+    """``{table: {(columns, referenced_table, referenced_columns)}}``."""
+    introspector = getattr(backend, "introspector", None)
+    if introspector is None:
+        return {}
+    existing = {}
+    for model in models:
+        rows = introspector.list_foreign_keys(model.table_name()) or ()
+        existing[model.table_name()] = {
+            (tuple(row.columns), row.referenced_table, tuple(row.referenced_columns))
+            for row in rows
+        }
+    return existing
+
+
+async def existing_foreign_keys_async(backend, models):
+    """Asynchronous counterpart of :func:`existing_foreign_keys`."""
+    introspector = getattr(backend, "introspector", None)
+    if introspector is None:
+        return {}
+    existing = {}
+    for model in models:
+        rows = await introspector.list_foreign_keys(model.table_name()) or ()
+        existing[model.table_name()] = {
+            (tuple(row.columns), row.referenced_table, tuple(row.referenced_columns))
+            for row in rows
+        }
+    return existing
 
 
 @migration(
@@ -117,22 +166,53 @@ async def create_audit_tables_async(ctx):
     await ctx.apply(*_domain_statements(ctx, "audit"))
 
 
-SYNC_IDENTITY_MIGRATIONS = (create_identity_tables,)
-SYNC_RBAC_MIGRATIONS = (create_rbac_tables,)
-SYNC_AUDIT_MIGRATIONS = (create_audit_tables,)
-ASYNC_IDENTITY_MIGRATIONS = (create_identity_tables_async,)
-ASYNC_RBAC_MIGRATIONS = (create_rbac_tables_async,)
-ASYNC_AUDIT_MIGRATIONS = (create_audit_tables_async,)
+@migration(
+    V004,
+    dependencies=(V003,),
+    async_variant="rhosocial.user.migrations:add_foreign_keys_async",
+)
+def add_foreign_keys(ctx):
+    """Add the declared foreign keys to databases created before they existed.
+
+    A table built now carries them inline; this migration only fills the gap
+    on an older schema, matching by referenced shape so a fresh database is not
+    altered twice.
+    """
+    models = _foreign_key_models()
+    if ctx.direction != MigrationDirection.UP:
+        return
+    existing = existing_foreign_keys(ctx.backend, models)
+    ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+
+
+@migration(V004, dependencies=(V003,))
+async def add_foreign_keys_async(ctx):
+    """Asynchronous counterpart of :func:`add_foreign_keys`."""
+    models = _foreign_key_models()
+    if ctx.direction != MigrationDirection.UP:
+        return
+    existing = await existing_foreign_keys_async(ctx.backend, models)
+    await ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+
+
+SYNC_IDENTITY_MIGRATIONS = (create_identity_tables, add_foreign_keys)
+SYNC_RBAC_MIGRATIONS = (create_rbac_tables, add_foreign_keys)
+SYNC_AUDIT_MIGRATIONS = (create_audit_tables, add_foreign_keys)
+ASYNC_IDENTITY_MIGRATIONS = (create_identity_tables_async, add_foreign_keys_async)
+ASYNC_RBAC_MIGRATIONS = (create_rbac_tables_async, add_foreign_keys_async)
+ASYNC_AUDIT_MIGRATIONS = (create_audit_tables_async, add_foreign_keys_async)
 
 SYNC_MIGRATIONS = (
     create_identity_tables,
     create_rbac_tables,
     create_audit_tables,
+    add_foreign_keys,
 )
 ASYNC_MIGRATIONS = (
     create_identity_tables_async,
     create_rbac_tables_async,
     create_audit_tables_async,
+    add_foreign_keys_async,
 )
 
 

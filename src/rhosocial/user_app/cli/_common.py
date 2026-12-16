@@ -17,6 +17,7 @@ from rhosocial.user_app.break_glass import BreakGlassRequest
 from rhosocial.user_app.epoch import RbacEpoch
 from rhosocial.user_app.sync_outbox import SyncEvent
 from rhosocial.user_app.profile import UserInfo
+from rhosocial.user_app.preferences import UserPreferences
 from rhosocial.user.identity import password as _password  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
 from rhosocial.user.identity.password import PasswordAuth
@@ -31,6 +32,7 @@ from rhosocial.user import audit as _audit  # noqa: F401  (subscribes writer)
 
 SYNC_MODELS = [
     User, UserInfo, UserContact, UserSensitive, UserSocialAccount,
+    UserPreferences,
     SyncEvent, BreakGlassRequest, RbacEpoch,
     PasswordAuth, ExternalIdentity,
     Role, Permission, UserRole, RolePermission,

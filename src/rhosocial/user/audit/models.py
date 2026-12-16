@@ -47,6 +47,11 @@ class AuditLog(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     actor_user_id: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     occurred_at: Annotated[datetime, UseSqlType(TimestampType())]
 
+    #: The record outlives the account that caused it.
+    __foreign_keys__ = {
+        "actor_user_id": ("users", "id", "set null"),
+    }
+
     c: ClassVar[FieldProxy] = FieldProxy()
 
     @staticmethod
