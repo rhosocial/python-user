@@ -164,15 +164,27 @@ without forking the rest. Static assets are mounted by the application at
 
 ## 10. Internationalisation
 
-- Supported locales are `en` (source) and `zh_CN`; more languages may be added.
+- Supported locales are the six UN working languages: `en` (source), `zh_CN`,
+  `ar`, `fr`, `ru` and `es`. Add no others without an explicit decision.
+- Chinese is delivered as modern Standard Chinese in Simplified script only:
+  `zh`, `zh-CN`, `zh-TW`, `zh-HK`, `zh-Hans*` and `zh-Hant*` all normalise to
+  `zh_CN`. No traditional catalogue is shipped, and a traditional tag does not
+  fall back to English.
+- Other languages match to the nearest supported one: exact primary-subtag
+  first (`fr-*` → `fr`, `es-*` → `es`, `ar-*` → `ar`, `ru-*` → `ru`), then an
+  explicit alias table (`pt`/`gl`/`ca` → `es`, `uk`/`be` → `ru`, `fa`/`ur` →
+  `ar`). Languages with no near relative (`de`, `ja`, …) fall back to `en`.
+  The alias table is code, reviewed like any other mapping; no fuzzy guessing.
 - Every user-visible string goes through `gettext`/`ngettext`. Do not build
   sentences by concatenation, and keep named placeholders (`%(name)s`).
 - A missing translation falls back to the English msgid.
 - Locale precedence is the `RHOSOCIAL_LOCALE` cookie, then `Accept-Language`,
-  then `en`. The chosen locale sets `<html lang>`; a language switch is a
-  preference change, not an authorization decision, so a GET may set the cookie.
+  then `en`. The chosen locale sets `<html lang>` and, for Arabic, `<html dir="rtl">`;
+  a language switch is a preference change, not an authorization decision, so a
+  GET may set the cookie.
 - Catalogs live beside the application (`locales/<locale>/LC_MESSAGES/*.po`) and
   load at runtime. A deployment may switch to precompiled `.mo` files later.
+  Catalogs are UTF-8; a mojibake `?` is a defect, not a translation.
 - Protocol values, permission names, URLs, API fields and log messages are not
   translated; a display label may be mapped separately (for example `active`).
 - Shared-shell strings move to the shared UI package with the shell when it is

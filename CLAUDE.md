@@ -250,11 +250,23 @@ class UserRole(...):
   渐进增强（`/admin/users?q=` 在 `HX-Request` 下返回表格片段）。
 - 共享交互语义草案见根目录 `UI_CONTRACT.md`：python-user 是首个实现，tracker 是
   第二个；两边稳定后再抽取为中立的 `rhosocial-webui` 包，不提前冻结模板 API。
-- 界面文案走 gettext：`en` 是源语言，`zh_CN` 由 `locales/zh_CN/LC_MESSAGES/messages.po`
-  提供；语言优先级为 `RHOSOCIAL_LOCALE` cookie > `Accept-Language` > `en`。`.po`
-  运行时加载，后续可切 `.mo`。新增文案后运行
+- 界面文案走 gettext：`en` 是源语言；随包交付联合国六种工作语言（见下条）。语言优先级为
+  `RHOSOCIAL_LOCALE` cookie > `Accept-Language` > `en`。`.po` 运行时加载，后续可切
+  `.mo`。新增文案后运行
   `pybabel extract -F babel.cfg -o src/rhosocial/user_app/locales/messages.pot src/rhosocial/user_app`
-  并更新 `zh_CN` 目录。
+  并更新各语言目录。
+- **国际化与本地化（联合国六种工作语言）**：`en` / `zh_CN` / `ar` / `fr` / `ru` / `es`，
+  目录在 `locales/<code>/LC_MESSAGES/messages.po`。
+  - 中文一律按**现代汉语（简体中文）**交付：`zh`、`zh-CN`、`zh-TW`、`zh-HK`、
+    `zh-Hans*`、`zh-Hant*` 全部归一化为 `zh_CN`；不提供繁体目录。
+  - 其他语言**就近匹配**：先按主语言子标签匹配；近邻语言用显式表
+    （`pt`/`gl`/`ca` → `es`，`uk`/`be` → `ru`，`fa`/`ur` → `ar`）；其余回落 `en`。
+  - 阿拉伯语为 RTL：模板按当前语言输出 `<html dir="rtl">`；样式表不得用物理左右做
+    布局关键规则，确有需要时加 `[dir="rtl"]` 覆盖。语言切换器列出六种语言的本语言名。
+  - 文案提取后逐条翻译，保留 `%(name)s` 占位符；目录必须是 UTF-8，禁止把控制台编码
+    损坏的 `?` 写进 `.po`。
+  - 测试覆盖：六种语言的归一化与上述变体、各目录可加载、每种语言一条代表串、
+    阿拉伯语页面的 `dir="rtl"`。
 - 退出是 CSRF 保护的 POST；`GET /auth/logout` 返回 405。清空两枚会话 cookie 后优先
   跳到 Keycloak 的 end-session，再回到 `/auth/signed-out`。
 - Web 错误以稳定 `code` + `params` 传递（`errors.py`），模板按当前语言翻译；异常原文
