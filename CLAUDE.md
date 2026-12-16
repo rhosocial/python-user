@@ -264,18 +264,31 @@ realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通�
 
 本机开发统一使用上游 PostgreSQL 测试场景
 `python-activerecord-postgres/tests/config/postgres_scenarios.yaml` 中的
-`postgres_exts_19`。`tests/config/local_scenarios.yaml` 把它注册为命名连接
-`connections.local_exts_19`；该文件与真实连接值均不入库。从 worktree 运行 CLI 时：
+`postgres_exts_19`（服务器 `private-postgres-test.private-test.invalid`）。**同一个服务器上按用途分库**，
+不要多个用途共用一个数据库：
+
+| 用途 | 命名连接 | 数据库 | 谁在用 |
+|---|---|---|---|
+| 应用开发数据 | `connections.local_exts_19_dev` | `user_dev` | Web、CLI、示例组织 |
+| 自动化测试 | `connections.local_exts_19` | `test_db` | `tests/`（fixture 会 `drop_all`） |
+
+`tests/config/local_scenarios.yaml` 把两者都注册为命名连接；该文件与真实连接值均不入库。
+**测试库的表会被测试清空**，所以应用进程绝不能指向测试库；反过来，测试也不该写开发库。
+从 worktree 运行 CLI 时：
 
 ```powershell
 $env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='connections.local_exts_19'
+$env:USER_CONNECTION='connections.local_exts_19_dev'
 $env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
 rar-user init --skip-existing
 rar-user sample seed
 ```
 
 Web 进程用同一个 `USER_CONNECTION`，不要另配一套数据库。
+
+同组的 tracker 用另一组库：开发数据 `ghat`，测试 `ghat_test`（由测试 fixture 自建）。
+新建用途时先 `create database`，再在 `tests/config/local_scenarios.yaml` 里登记一个
+命名连接；不在任何仓库里写死数据库名之外的真实凭据。
 
 本地开发用一个固定主机名（例如 `<local-host>`）：user-app 8081、Keycloak 8082、
 tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；只有主机名相同才能
