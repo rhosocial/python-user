@@ -28,36 +28,44 @@
         <a class="nav__link{% if section == 'roles' %} is-active{% endif %}" href="/admin/roles">{{ gettext("Roles") }}</a>
         <a class="nav__link{% if section == 'audits' %} is-active{% endif %}" href="/admin/audits">{{ gettext("Audits") }}</a>
       </nav>
-      <div class="account">
-        <details class="menu">
-          <summary class="menu__trigger" aria-label="{{ gettext('Account menu') }}">
-            <span class="avatar" aria-hidden="true">{{ account_label[0]|upper }}</span>
-            <span class="menu__label">{{ account_label }}</span>
-            <span class="menu__caret" aria-hidden="true"></span>
-          </summary>
-          <div class="menu__panel">
-            <p class="menu__heading">{{ gettext("Signed in as") }}</p>
-            <p class="menu__email">{{ account_label }}</p>
-            <a class="menu__item" href="/">{{ gettext("Overview") }}</a>
-            <a class="menu__item" href="/admin/users">{{ gettext("Users") }}</a>
-            <p class="menu__heading">{{ gettext("Language") }}</p>
-            <div class="menu__lang">
-              <a class="menu__item{% if locale == 'en' %} is-active{% endif %}" href="/locale/en?next={{ request.url.path }}">English</a>
-              <a class="menu__item{% if locale == 'zh_CN' %} is-active{% endif %}" href="/locale/zh-CN?next={{ request.url.path }}">简体中文</a>
-              <a class="menu__item{% if locale == 'ar' %} is-active{% endif %}" href="/locale/ar?next={{ request.url.path }}">العربية</a>
-              <a class="menu__item{% if locale == 'fr' %} is-active{% endif %}" href="/locale/fr?next={{ request.url.path }}">Français</a>
-              <a class="menu__item{% if locale == 'ru' %} is-active{% endif %}" href="/locale/ru?next={{ request.url.path }}">Русский</a>
-              <a class="menu__item{% if locale == 'es' %} is-active{% endif %}" href="/locale/es?next={{ request.url.path }}">Español</a>
-            </div>
-            <hr class="menu__sep">
-            <form method="post" action="/auth/logout" class="menu__form">
-              {{ csrf_input(csrf_field, token) }}
-              <button class="menu__item menu__item--button" type="submit">{{ gettext("Sign out") }}</button>
-            </form>
-          </div>
-        </details>
-      </div>
       {% endif %}
+      <div class="topbar__tools">
+        {# The six UN working languages, each written in its own language. The
+           current language is the selected option, so a reader always sees
+           where they are before they read anything else. #}
+        <label class="locale-switch">
+          <span class="locale-switch__label">{{ gettext("Language") }}</span>
+          <select class="locale-switch__select" aria-label="{{ gettext('Language') }}"
+                  onchange="if (this.value) { window.location.assign(this.value); }">
+            {% for code, label in [('en', 'English'), ('zh_CN', '简体中文'), ('ar', 'العربية'), ('fr', 'Français'), ('ru', 'Русский'), ('es', 'Español')] %}
+            <option value="/locale/{{ code }}?next={{ request.url.path }}"
+                    lang="{{ code|replace('_', '-') }}"{% if code == locale %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if actor %}
+        <div class="account">
+          <details class="menu">
+            <summary class="menu__trigger" aria-label="{{ gettext('Account menu') }}">
+              <span class="avatar" aria-hidden="true">{{ account_label[0]|upper }}</span>
+              <span class="menu__label">{{ account_label }}</span>
+              <span class="menu__caret" aria-hidden="true"></span>
+            </summary>
+            <div class="menu__panel">
+              <p class="menu__heading">{{ gettext("Signed in as") }}</p>
+              <p class="menu__email">{{ account_label }}</p>
+              <a class="menu__item" href="/">{{ gettext("Overview") }}</a>
+              <a class="menu__item" href="/admin/users">{{ gettext("Users") }}</a>
+              <hr class="menu__sep">
+              <form method="post" action="/auth/logout" class="menu__form">
+                {{ csrf_input(csrf_field, token) }}
+                <button class="menu__item menu__item--button" type="submit">{{ gettext("Sign out") }}</button>
+              </form>
+            </div>
+          </details>
+        </div>
+        {% endif %}
+      </div>
     </div>
   </header>
   <main id="main" class="container">

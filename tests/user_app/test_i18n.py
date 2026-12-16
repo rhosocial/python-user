@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from babel.messages.pofile import read_po
 from fastapi.testclient import TestClient
@@ -205,10 +207,24 @@ async def test_the_switcher_lists_six_languages_with_native_names(db):
         page = client.get("/admin/users")
 
     assert page.status_code == 200
+    assert 'class="locale-switch__select"' in page.text
     for name in NATIVE_NAMES:
         assert name in page.text
-    for code in ("en", "zh-CN", "ar", "fr", "ru", "es"):
-        assert f'href="/locale/{code}?next=/admin/users"' in page.text
+    for code in ("en", "zh_CN", "ar", "fr", "ru", "es"):
+        assert f'value="/locale/{code}?next=/admin/users"' in page.text
+
+
+async def test_the_switcher_marks_the_current_language_as_selected(db):
+    client = await _admin_client()
+    with client:
+        client.cookies.set("RHOSOCIAL_LOCALE", "ru")
+        page = client.get("/admin/users")
+
+    assert page.status_code == 200
+    options = re.findall(r"<option\b[^>]*>.*?</option>", page.text, re.S)
+    selected = [option for option in options if " selected" in option]
+    assert len(selected) == 1
+    assert "Русский" in selected[0]
 
 
 async def test_accept_language_chooses_chinese_without_a_cookie(db):

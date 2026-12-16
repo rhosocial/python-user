@@ -182,6 +182,11 @@ without forking the rest. Static assets are mounted by the application at
   then `en`. The chosen locale sets `<html lang>` and, for Arabic, `<html dir="rtl">`;
   a language switch is a preference change, not an authorization decision, so a
   GET may set the cookie.
+- The switcher is a `<select>` in the top bar, not a row of links in the footer:
+  a reader in the wrong language needs it before reading the page. Each option
+  carries the switch URL, the current locale is the `selected` option, and the
+  control keeps an accent border so it stays visible without becoming a second
+  navigation row.
 - Catalogs live beside the application (`locales/<locale>/LC_MESSAGES/*.po`) and
   load at runtime. A deployment may switch to precompiled `.mo` files later.
   Catalogs are UTF-8; a mojibake `?` is a defect, not a translation.
