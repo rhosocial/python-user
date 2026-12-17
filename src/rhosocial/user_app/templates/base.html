@@ -36,7 +36,7 @@
         <label class="locale-switch">
           <span class="locale-switch__label">{{ gettext("Language") }}</span>
           <select class="locale-switch__select" aria-label="{{ gettext('Language') }}"
-                  onchange="if (this.value) { window.location.assign(this.value); }">
+                  data-locale-switch>
             {% for code, label in [('en', 'English'), ('zh_CN', '简体中文'), ('ar', 'العربية'), ('fr', 'Français'), ('ru', 'Русский'), ('es', 'Español')] %}
             <option value="/locale/{{ code }}?next={{ request.url.path }}"
                     lang="{{ code|replace('_', '-') }}"{% if code == locale %} selected{% endif %}>{{ label }}</option>

@@ -102,6 +102,7 @@ from .contacts import (
     register_social_account_async,
 )
 from .serve import settings_from_environment
+from .security_headers import SecurityHeaders
 from .session import decode_flow, decode_session, encode_flow, encode_session
 from .settings import Settings
 from .presentation import format_datetime_value
@@ -424,6 +425,9 @@ def create_web_app(
 
     app = FastAPI(title="rhosocial-user", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    # Report-only until the reports stay quiet; see security_headers.py.
+    app.add_middleware(SecurityHeaders)
 
     @app.middleware("http")
     async def locale_middleware(request: Request, call_next):
