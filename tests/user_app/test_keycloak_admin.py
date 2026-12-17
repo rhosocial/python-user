@@ -6,11 +6,11 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-
 from rhosocial.user_app.keycloak_admin import (
     KeycloakAdmin,
     KeycloakAdminConfig,
     KeycloakAdminError,
+    SyncKeycloakAdmin,
 )
 
 
@@ -38,6 +38,27 @@ class _Http:
 
     async def aclose(self) -> None:
         return None
+
+
+class _SyncHttp:
+    """The synchronous twin of :class:`_Http`."""
+
+    def __init__(self, token_status: int = 200) -> None:
+        self.token_status = token_status
+        self.token_calls: list[tuple[str, dict]] = []
+        self.requests: list[tuple[str, str, dict]] = []
+        self.closed = False
+
+    def post(self, url: str, data: dict) -> _Response:
+        self.token_calls.append((url, data))
+        return _Response(self.token_status, {"access_token": "admin-token"})
+
+    def request(self, method: str, url: str, **kwargs) -> _Response:
+        self.requests.append((method, url, kwargs))
+        return _Response(204)
+
+    def close(self) -> None:
+        self.closed = True
 
 
 def _config() -> KeycloakAdminConfig:
@@ -156,3 +177,30 @@ async def test_an_admin_password_grant_replaces_the_client_secret() -> None:
         "password": "pw",
     }
 
+
+def test_the_sync_client_sends_the_same_requests() -> None:
+    http = _SyncHttp()
+    admin = SyncKeycloakAdmin(_config(), http=http)
+
+    admin.disable_user("user-123")
+    admin.close()
+
+    assert http.token_calls[0][1] == {
+        "grant_type": "client_credentials",
+        "client_id": "user-app-admin",
+        "client_secret": "secret",
+    }
+    assert http.requests[0][0] == "PUT"
+    assert http.requests[0][1] == (
+        "http://auth.example:8082/admin/realms/rhosocial/users/user-123"
+    )
+    assert http.requests[0][2]["json"] == {"enabled": False}
+    assert http.requests[1][0] == "POST"
+    assert http.closed is True
+
+
+def test_the_sync_client_reports_a_failed_token() -> None:
+    http = _SyncHttp(token_status=500)
+
+    with pytest.raises(KeycloakAdminError):
+        SyncKeycloakAdmin(_config(), http=http).enable_user("user-123")

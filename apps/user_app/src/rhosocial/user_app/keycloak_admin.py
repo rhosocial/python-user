@@ -15,7 +15,6 @@ account. It is optional so local-only deployments and tests keep working.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from dataclasses import dataclass
@@ -25,9 +24,9 @@ from urllib.parse import urlsplit
 import httpx
 
 from rhosocial.user.identity.federation import (
+    PROVIDER_KEYCLOAK,
     AsyncExternalIdentity,
     ExternalIdentity,
-    PROVIDER_KEYCLOAK,
 )
 
 logger = logging.getLogger(__name__)
@@ -51,13 +50,33 @@ class KeycloakAdminConfig:
     password: str = ""
     timeout: float = 5.0
 
+    @property
+    def token_url(self) -> str:
+        """Where the service account signs in."""
+        realm = self.auth_realm or self.realm
+        return f"{self.base_url}/realms/{realm}/protocol/openid-connect/token"
+
+    @property
+    def token_form(self) -> dict[str, str]:
+        """The grant: the service account secret, or an operator password."""
+        if self.username and self.password:
+            return {
+                "grant_type": "password",
+                "client_id": self.client_id or "admin-cli",
+                "username": self.username,
+                "password": self.password,
+            }
+        return {
+            "grant_type": "client_credentials",
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+        }
+
     @classmethod
     def from_settings(cls, settings: Any) -> Optional["KeycloakAdminConfig"]:
         """Build a config from application settings, deriving the issuer parts."""
         base = str(getattr(settings, "keycloak_admin_url", "") or "").strip()
-        realm = str(
-            getattr(settings, "keycloak_admin_realm", "") or ""
-        ).strip()
+        realm = str(getattr(settings, "keycloak_admin_realm", "") or "").strip()
         auth_realm = str(
             getattr(settings, "keycloak_admin_auth_realm", "") or ""
         ).strip()
@@ -68,18 +87,10 @@ class KeycloakAdminConfig:
             if suffix:
                 base = base or f"{parsed.scheme}://{parsed.netloc}{prefix}"
                 realm = realm or suffix.split("/", 1)[0]
-        client_id = str(
-            getattr(settings, "keycloak_admin_client_id", "") or ""
-        ).strip()
-        username = str(
-            getattr(settings, "keycloak_admin_username", "") or ""
-        ).strip()
-        password = str(
-            getattr(settings, "keycloak_admin_password", "") or ""
-        )
-        client_secret = str(
-            getattr(settings, "keycloak_admin_client_secret", "") or ""
-        )
+        client_id = str(getattr(settings, "keycloak_admin_client_id", "") or "").strip()
+        username = str(getattr(settings, "keycloak_admin_username", "") or "").strip()
+        password = str(getattr(settings, "keycloak_admin_password", "") or "")
+        client_secret = str(getattr(settings, "keycloak_admin_client_secret", "") or "")
         if not base or not realm or not client_id:
             return None
         if not client_secret and not (username and password):
@@ -136,24 +147,9 @@ class KeycloakAdmin:
         self._http = http or httpx.AsyncClient(timeout=config.timeout)
 
     async def _token(self) -> str:
-        url = (
-            f"{self.config.base_url}/realms/{self.config.auth_realm or self.config.realm}"
-            "/protocol/openid-connect/token"
+        response = await self._http.post(
+            self.config.token_url, data=self.config.token_form
         )
-        if self.config.username and self.config.password:
-            form = {
-                "grant_type": "password",
-                "client_id": self.config.client_id or "admin-cli",
-                "username": self.config.username,
-                "password": self.config.password,
-            }
-        else:
-            form = {
-                "grant_type": "client_credentials",
-                "client_id": self.config.client_id,
-                "client_secret": self.config.client_secret,
-            }
-        response = await self._http.post(url, data=form)
         if response.status_code != 200:
             raise KeycloakAdminError(
                 f"Keycloak service account token failed: HTTP {response.status_code}"
@@ -176,9 +172,7 @@ class KeycloakAdmin:
         return response
 
     async def set_enabled(self, subject: str, enabled: bool) -> None:
-        await self._admin(
-            "PUT", f"/users/{subject}", json={"enabled": enabled}
-        )
+        await self._admin("PUT", f"/users/{subject}", json={"enabled": enabled})
 
     async def logout_sessions(self, subject: str) -> None:
         await self._admin("POST", f"/users/{subject}/logout")
@@ -194,6 +188,59 @@ class KeycloakAdmin:
         close = getattr(self._http, "aclose", None)
         if close is not None:
             await close()
+
+
+class SyncKeycloakAdmin:
+    """The synchronous twin, used by the command line.
+
+    It speaks to the same endpoints with an ordinary ``httpx.Client``; the two
+    tracks never call each other, so a command line run needs no event loop.
+    """
+
+    def __init__(self, config: KeycloakAdminConfig, http: Any = None) -> None:
+        self.config = config
+        self._http = http or httpx.Client(timeout=config.timeout)
+
+    def _token(self) -> str:
+        response = self._http.post(self.config.token_url, data=self.config.token_form)
+        if response.status_code != 200:
+            raise KeycloakAdminError(
+                f"Keycloak service account token failed: HTTP {response.status_code}"
+            )
+        token = str(response.json().get("access_token") or "")
+        if not token:
+            raise KeycloakAdminError("Keycloak service account token is empty")
+        return token
+
+    def _admin(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        token = self._token()
+        url = f"{self.config.base_url}/admin/realms/{self.config.realm}{path}"
+        response = self._http.request(
+            method, url, headers={"Authorization": f"Bearer {token}"}, **kwargs
+        )
+        if response.status_code >= 400:
+            raise KeycloakAdminError(
+                f"Keycloak admin {method} {path} failed: HTTP {response.status_code}"
+            )
+        return response
+
+    def set_enabled(self, subject: str, enabled: bool) -> None:
+        self._admin("PUT", f"/users/{subject}", json={"enabled": enabled})
+
+    def logout_sessions(self, subject: str) -> None:
+        self._admin("POST", f"/users/{subject}/logout")
+
+    def disable_user(self, subject: str) -> None:
+        self.set_enabled(subject, False)
+        self.logout_sessions(subject)
+
+    def enable_user(self, subject: str) -> None:
+        self.set_enabled(subject, True)
+
+    def close(self) -> None:
+        close = getattr(self._http, "close", None)
+        if close is not None:
+            close()
 
 
 _ADMIN: Optional[KeycloakAdmin] = None
@@ -265,27 +312,20 @@ def apply_enabled_sync(user_id: int, enabled: bool) -> bool:
         )
         return False
 
-    async def run() -> None:
-        admin = KeycloakAdmin(config)
-        try:
-            if enabled:
-                await admin.enable_user(subject)
-            else:
-                await admin.disable_user(subject)
-        finally:
-            await admin.aclose()
-
+    admin = SyncKeycloakAdmin(config)
     try:
-        asyncio.run(run())
-    except RuntimeError as exc:
-        # An existing event loop cannot be nested; fail closed rather than
-        # pretending Keycloak was updated.
-        raise KeycloakAdminError(f"Keycloak admin call cannot run here: {exc}") from exc
+        if enabled:
+            admin.enable_user(subject)
+        else:
+            admin.disable_user(subject)
+    finally:
+        admin.close()
     return True
 
 
 __all__ = [
     "KeycloakAdmin",
+    "SyncKeycloakAdmin",
     "KeycloakAdminConfig",
     "KeycloakAdminError",
     "apply_enabled_async",
