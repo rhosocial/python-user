@@ -28,7 +28,7 @@ env:
   # reported green while running nothing (see test_backend_discovery.py).
   PYTEST_ADDOPTS: -rs
   # Refs must match the git-pinned dependencies in pyproject.toml.
-  CORE_REF: release/v1.0.0.dev30
+  CORE_REF: feature/backend-suggestions
   # The application's framework (apps/user_app declares it by name). It is not
   # on an index, so the job takes it from its repository.
   AGENTPLANE_REF: main
@@ -58,7 +58,7 @@ jobs:
     env:
       USER_TEST_BACKEND: rhosocial.activerecord.backend.impl.postgres
       USER_TEST_CONNECTION: connections.postgres_18
-      BACKEND_REF: release/v1.0.0.dev17
+      BACKEND_REF: feature/backend-suggestions
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
