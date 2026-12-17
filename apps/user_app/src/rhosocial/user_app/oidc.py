@@ -144,6 +144,7 @@ class KeycloakOidcClient:
         acr_values: str | None = None,
         prompt: str | None = None,
         max_age: int | None = None,
+        ui_locales: str | None = None,
     ) -> str:
         """Where the browser goes to log in.
 
@@ -168,6 +169,10 @@ class KeycloakOidcClient:
             params["prompt"] = prompt
         if max_age is not None:
             params["max_age"] = str(max_age)
+        if ui_locales:
+            # A hint, not a control: the issuer shows the login page in the
+            # first of these it has, and the person can still change it there.
+            params["ui_locales"] = ui_locales
         return f"{document['authorization_endpoint']}?{urlencode(params)}"
 
     async def end_session_url(self) -> str:
@@ -262,7 +267,9 @@ class KeycloakOidcClient:
             return await self._verify(id_token)
         if self._resolver is None:
             self._resolver = AsyncKeycloakResolver(
-                KeycloakConfig(issuer=self.config.issuer, audience=self.config.client_id)
+                KeycloakConfig(
+                    issuer=self.config.issuer, audience=self.config.client_id
+                )
             )
         principal = await self._resolver.resolve(id_token)
         if principal is None:

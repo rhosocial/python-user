@@ -70,7 +70,9 @@ def test_config_requires_issuer_and_client() -> None:
 
 async def test_authorization_url_carries_the_flow_parameters() -> None:
     client = KeycloakOidcClient(_config(), http=_Http())
-    url = await client.authorization_url(state="st", nonce="no", code_verifier=VERIFIER)
+    url = await client.authorization_url(
+        state="st", nonce="no", code_verifier=VERIFIER, ui_locales="zh-CN"
+    )
 
     assert url.startswith(DISCOVERY["authorization_endpoint"])
     for part in (
@@ -80,8 +82,16 @@ async def test_authorization_url_carries_the_flow_parameters() -> None:
         "nonce=no",
         f"code_challenge={CHALLENGE}",
         "code_challenge_method=S256",
+        "ui_locales=zh-CN",
     ):
         assert part in url
+
+
+async def test_authorization_url_omits_ui_locales_when_unknown() -> None:
+    client = KeycloakOidcClient(_config(), http=_Http())
+    url = await client.authorization_url(state="st", nonce="no", code_verifier=VERIFIER)
+
+    assert "ui_locales" not in url
 
 
 async def test_exchange_posts_the_verifier_and_verifies_the_id_token() -> None:
@@ -115,9 +125,7 @@ async def test_exchange_posts_the_verifier_and_verifies_the_id_token() -> None:
 
 
 async def test_exchange_reports_a_refused_token() -> None:
-    client = KeycloakOidcClient(
-        _config(), http=_Http(400, {"error": "invalid_grant"})
-    )
+    client = KeycloakOidcClient(_config(), http=_Http(400, {"error": "invalid_grant"}))
     with pytest.raises(OidcError, match="HTTP 400"):
         await client.exchange(code="abc", code_verifier=VERIFIER)
 

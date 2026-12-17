@@ -212,6 +212,7 @@ async def _begin_flow(
     acr_values: str | None = None,
     prompt: str | None = None,
     max_age: int | None = None,
+    ui_locales: str | None = None,
 ) -> Response:
     """Start an authorization-code flow and remember it in the flow cookie."""
     state, nonce, verifier = new_state(), new_nonce(), new_code_verifier()
@@ -222,6 +223,7 @@ async def _begin_flow(
         acr_values=acr_values,
         prompt=prompt,
         max_age=max_age,
+        ui_locales=ui_locales,
     )
     response = RedirectResponse(url, status_code=303)
     response.set_cookie(
@@ -947,7 +949,12 @@ def create_web_app(
     async def login(request: Request, next: str = "/") -> Response:
         if oidc is None:
             return _error(request, "auth.oidc_not_configured")
-        return await _begin_flow(settings, oidc, _safe_next(settings, next))
+        return await _begin_flow(
+            settings,
+            oidc,
+            _safe_next(settings, next),
+            ui_locales=policy.canonical(request.state.locale),
+        )
 
     @app.get("/auth/step-up")
     async def step_up(request: Request, next: str = "/") -> Response:
@@ -972,6 +979,7 @@ def create_web_app(
             acr_values=settings.step_up_acr or None,
             prompt="login",
             max_age=0,
+            ui_locales=policy.canonical(request.state.locale),
         )
 
     @app.get("/auth/callback")
