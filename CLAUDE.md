@@ -236,11 +236,27 @@ class UserRole(...):
 
 `user_app` 是库的默认应用形态，不属于库的零协议红线：
 
+### 职责边界：认证 + 自助，不定义授权语义
+
+- **账号与凭证**的权威是 Keycloak；user_app 不存口令、不做 MFA。
+- user_app 只负责**认证与会话**（`login` / `callback` / `logout` / `continue` /
+  `step-up`、`userinfo`）和**自助**（账户页、locale/timezone/currency 偏好、自己的
+  会话列表/撤销）。它**不定义角色、权限、组、成员关系**。
+- **授权语义归 agentplane console**（`org` / `access` 模块）或业务方自己。没有
+  console 的小组织用 **Keycloak 的 realm role / group** 表达简单角色，而不是让
+  user_app 自建第二套模型。
+- 现有 `/admin/*` 页面与 `rar-user role|permission|group` 的日常管理命令是
+  **过渡形态**：console 的 `org`/`access` 落地后退役；CLI 只保留引导、诊断、
+  恢复类命令（`init`、`doctor`、`db`、`break-glass`、`sync`、`integrity`）。
+- 判断标准：改的是“谁能做什么” → console / 业务方；改的是“你是谁、你怎么登录、
+  你的会话” → user_app。
+
 - `app.py`：ActionSpec 清单（用户/组/角色/权限/审计）+ 静态 operator bearer。
 - `web.py`：Keycloak authorization code + PKCE、签名会话 cookie、首登 JIT（本地用户 +
   `external_identities`）；只有已有外部身份链接或 `email_verified=true` 时才复用已有
-  账户，未验证邮箱一律新建账号。REST 壳挂同一个 ASGI app；`/admin/*` 的
-  用户/组/角色/审计页由 `AsyncPermissionChecker` 守护，角色授予是 CSRF 保护的 POST。
+  账户，未验证邮箱一律新建账号。REST 壳挂同一个 ASGI app；`/admin/*` 的用户/组/角色/
+  审计页是**过渡形态**（见上节边界），由 `AsyncPermissionChecker` 守护，角色授予是
+  CSRF 保护的 POST。
   `/` 账户页展示已关联外部身份，并可直接编辑 locale/timezone/currency 偏好。
   登录接受受信主机上的 `next` 回跳；`/auth/continue` 用 refresh token 续期
   `RHOSOCIAL_ACCESS`，再回到目标页面（tracker 的匿名跳转入口）。
