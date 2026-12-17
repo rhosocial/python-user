@@ -9,11 +9,12 @@
 #
 #   docker build -t rhosocial/user-app:dev .
 #
-# Development: the [app] extra names rhosocial-agentplane by bare name and it
-# is not published to an index. Install the local siblings from their paths
-# before building/serving in dev (a venv: `pip install -e ../python-agentplane
-# -e .[app]`), or bake them into a derived image. Only a deployment build pulls
-# every dependency from an index.
+# Development: the application is a second, in-repo distribution (apps/user_app,
+# not published). It names rhosocial-agentplane by bare name and that package is
+# not published to an index either. Install the local siblings from their paths
+# before building/serving in dev (`pip install -e ../python-agentplane
+# -e . -e apps/user_app`), or bake them into a derived image. Only a deployment
+# build pulls every dependency from an index.
 #
 # The container is stateless: state lives in PostgreSQL and logs go to
 # stdout/stderr, so there is no volume and nothing to write as root.
@@ -44,14 +45,17 @@ RUN pip install /build/agentplane
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-# Install the application itself without resolving its direct-URL siblings: the
-# local checkouts above are already installed, and a direct URL would otherwise
-# pull the release branch over the newest core line. The runtime dependencies
-# are listed explicitly so the image stays reproducible.
+# The application is its own distribution in this repository. Both are copied
+# and installed, because the published library no longer contains user_app.
+COPY apps ./apps
+# Install the two local distributions without resolving their direct-URL
+# siblings: the local checkouts above are already installed, and a direct URL
+# would otherwise pull the release branch over the newest core line. The runtime
+# dependencies are listed explicitly so the image stays reproducible.
 RUN pip install "pydantic>=2.12.0" "typing-extensions>=4.12.0" \
     "babel>=2.12" fastapi httpx jinja2 python-multipart \
-    "pyjwt[crypto]>=2.10.1" uvicorn \
-    && pip install --no-deps ".[app,postgres]"
+    "pyjwt[crypto]>=2.10.1" starlette uvicorn \
+    && pip install --no-deps . apps/user_app
 
 # Unprivileged: the app writes nothing to its own filesystem.
 RUN useradd --create-home --uid 10001 appuser

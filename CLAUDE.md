@@ -234,7 +234,27 @@ class UserRole(...):
 
 ## 默认应用（rhosocial.user_app）
 
-`user_app` 是库的默认应用形态，不属于库的零协议红线：
+`user_app` 是库的默认应用形态，不属于库的零协议红线。
+
+### 分发形态：同仓第二个发行包，不发布
+
+发布到包索引的只有 `rhosocial-user`（内容仅 `rhosocial.user`）。应用是同一个仓库里的
+**第二个发行包** `rhosocial-user-app`，源码在 `apps/user_app/src/rhosocial/user_app/`，
+**不发布**——它不进 `rhosocial-user` 的 wheel，也不单独上传索引：
+
+```powershell
+# 开发/部署都从仓库路径安装（仓库根目录执行；worktree 同理）
+uv pip install --python .venv3.15 -e . -e apps/user_app
+```
+
+- 库的 `pyproject.toml` 没有 `rar-user` 入口、没有 `app` extra、也没有
+  `rhosocial.user_app` 的 package-data；这些一律归 `apps/user_app/pyproject.toml`。
+- 应用依赖库本身（`rhosocial-user`）、框架（`rhosocial-agentplane[web]`）以及它直接
+  import 的第三方包；两者都按裸名声明，开发时以本地路径安装。
+- 镜像构建同时安装两个发行包（`pip install --no-deps . apps/user_app`），并把 `apps/`
+  复制进镜像（见 `Dockerfile`）。测试、CI 的 `PYTHONPATH` 必须含
+  `apps/user_app/src`，否则 `rhosocial.user_app` 无法解析。
+- 拆分的守门测试是 `tests/user_app/test_packaging_split.py`。
 
 ### 职责边界：认证 + 自助，不定义授权语义
 
@@ -268,9 +288,12 @@ class UserRole(...):
   第二个；两边稳定后再抽取为中立的 `rhosocial-webui` 包，不提前冻结模板 API。
 - 界面文案走 gettext：`en` 是源语言；随包交付联合国六种工作语言（见下条）。语言优先级为
   `RHOSOCIAL_LOCALE` cookie > `Accept-Language` > `en`。`.po` 运行时加载，后续可切
-  `.mo`。新增文案后运行
-  `pybabel extract -F babel.cfg -o src/rhosocial/user_app/locales/messages.pot src/rhosocial/user_app`
-  并更新各语言目录。
+  `.mo`。新增文案后在 `apps/user_app` 下提取并更新各语言目录：
+
+  ```powershell
+  pybabel extract -F babel.cfg `
+    -o src/rhosocial/user_app/locales/messages.pot src/rhosocial/user_app
+  ```
 - **国际化与本地化（联合国六种工作语言）**：`en` / `zh_CN` / `ar` / `fr` / `ru` / `es`，
   目录在 `locales/<code>/LC_MESSAGES/messages.po`。
   - 中文一律按**现代汉语（简体中文）**交付：`zh`、`zh-CN`、`zh-TW`、`zh-HK`、
@@ -395,9 +418,10 @@ docker build --build-context agentplane=..\python-agentplane `
 
 | 操作 | 命令 |
 |------|------|
-| 测试 | `$env:PYTHONPATH='src;tests'; .\.venv3.14\Scripts\python.exe -m pytest tests/ -q` |
-| lint | `.\.venv3.14\Scripts\ruff.exe check src/ tests/` |
-| 构建 | `.\.venv3.14\Scripts\python.exe -m build` |
+| 测试 | `$env:PYTHONPATH='src;apps/user_app/src;tests'; .\.venv3.14\Scripts\python.exe -m pytest tests/ -q` |
+| lint | `.\.venv3.14\Scripts\ruff.exe check src/ apps/ tests/` |
+| 构建（仅库） | `.\.venv3.14\Scripts\python.exe -m build` |
+| 构建（应用，不发布） | `cd apps/user_app; ..\..\..\.venv3.14\Scripts\python.exe -m build` |
 
 > 后端包 FQN 约定（activerecord ≥ 1.0.0.dev30）：`USER_TEST_BACKEND` 直接写后端包根
 > （如 `rhosocial.activerecord.backend.impl.postgres`），类从 `<fqn>.backend` 解析、

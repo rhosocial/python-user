@@ -1,0 +1,66 @@
+# apps/user_app/pyproject.toml
+#
+# The default application of the identity library, as its own distribution.
+#
+# This distribution is NOT published: `rhosocial-user` is the only package on
+# an index, and it must not contain `rhosocial.user_app`. Building this project
+# produces an in-repo artifact only; deployments install it from a checkout
+# (`pip install -e apps/user_app`) or bake it into an image (see Dockerfile).
+#
+# The sibling rhosocial packages are local sources, not index packages, so the
+# bare names below follow the org convention: a dev environment installs them
+# from their paths, and only a deployment that has an index would resolve them.
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rhosocial-user-app"
+version = "1.0.0.dev1"
+description = "Default application (REST/CLI/Web) for rhosocial-user; not published"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "rhosocial", email = "dev@rhosocial.org" }
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "rhosocial-user",
+    "rhosocial-agentplane[web]",
+    "babel>=2.12",
+    "fastapi",
+    "httpx",
+    "jinja2",
+    "pydantic>=2.10.6",
+    # agentplane.security.keycloak verifies tokens with PyJWT; the framework
+    # declares it only in its [mcp] extra, so the app states it directly.
+    "pyjwt[crypto]>=2.10.1",
+    # request.form() in the web shell (login, admin pages) needs it.
+    "python-multipart",
+    "starlette",
+    "typing-extensions>=4.12.0",
+    "uvicorn",
+]
+
+[project.scripts]
+rar-user = "rhosocial.user_app.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/rhosocial/python-user"
+Repository = "https://github.com/rhosocial/python-user.git"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.setuptools.package-data]
+"rhosocial.user_app" = [
+    "templates/*.html",
+    "static/*",
+    "locales/*/LC_MESSAGES/*.po",
+]

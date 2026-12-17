@@ -49,28 +49,14 @@ dev = [
     "mypy>=1.0.0,<1.14.0",
     "black>=23.0.0",
 ]
-# The default application (rhosocial.user_app): agentplane shells + REST/CLI.
-# Sibling rhosocial packages are installed from local paths in dev, so the
-# bare name is declared here as the org convention does.
-app = [
-    "rhosocial-agentplane",
-    "babel>=2.12",
-    "fastapi",
-    "httpx",
-    "jinja2",
-    "python-multipart",
-    "pyjwt[crypto]>=2.10.1",
-    "uvicorn",
-]
+# The default application (rhosocial.user_app) is not part of this
+# distribution: it lives in apps/user_app as its own, unpublished package.
 
 # PostgreSQL is the only supported backend. The extra pins the matching
 # release branch of its package.
 postgres = [
     "rhosocial-activerecord-postgres @ git+https://github.com/rhosocial/python-activerecord-postgres.git@release/v1.0.0.dev17",
 ]
-
-[project.scripts]
-rar-user = "rhosocial.user_app.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/rhosocial/python-user"
@@ -79,9 +65,6 @@ Repository = "https://github.com/rhosocial/python-user.git"
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = true
-
-[tool.setuptools.package-data]
-"rhosocial.user_app" = ["templates/*.html", "static/*", "locales/*/LC_MESSAGES/*.po"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

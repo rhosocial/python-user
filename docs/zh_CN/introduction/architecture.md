@@ -24,7 +24,7 @@ src/rhosocial/user/
 ```
 
 ```text
-src/rhosocial/user_app/  参考应用
+apps/user_app/src/rhosocial/user_app/  参考应用
 ├── profile.py         user_infos（应用资料表）
 ├── links.py           user_with_profile
 ├── migrations.py      应用表迁移

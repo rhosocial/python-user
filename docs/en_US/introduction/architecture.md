@@ -24,7 +24,7 @@ src/rhosocial/user/
 ```
 
 ```text
-src/rhosocial/user_app/  the reference application
+apps/user_app/src/rhosocial/user_app/  the reference application
 ├── profile.py         user_infos (application profile)
 ├── links.py           user_with_profile
 ├── migrations.py      application table migration

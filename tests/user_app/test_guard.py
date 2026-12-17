@@ -16,7 +16,7 @@ from rhosocial.agentplane.guard import (
 from rhosocial.user_app.app import controller_specs
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-APP_ROOT = REPO_ROOT / "src" / "rhosocial" / "user_app"
+APP_ROOT = REPO_ROOT / "apps" / "user_app" / "src" / "rhosocial" / "user_app"
 LIBRARY_ROOT = REPO_ROOT / "src" / "rhosocial" / "user"
 
 
