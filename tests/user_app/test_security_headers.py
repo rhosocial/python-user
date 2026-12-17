@@ -1,5 +1,5 @@
 # tests/user_app/test_security_headers.py
-"""The report-only CSP and the markup that keeps it satisfiable.
+"""The enforced CSP and the markup that keeps it satisfiable.
 
 The policy allows no inline script, so the shell must carry no ``on*``
 attribute; the language switcher therefore listens through ``app.js``. Both
@@ -12,13 +12,12 @@ from __future__ import annotations
 import re
 
 from fastapi.testclient import TestClient
-
 from rhosocial.user_app.security_headers import SecurityHeaders
 from rhosocial.user_app.settings import Settings
 from rhosocial.user_app.web import STATIC_DIR, TEMPLATES_DIR, create_web_app
 
 #: Spelled out rather than imported so the test pins the wire name itself.
-CSP_HEADER = "content-security-policy-report-only"
+CSP_HEADER = "content-security-policy"
 
 
 def _settings() -> Settings:
@@ -37,8 +36,8 @@ def _client() -> TestClient:
     return TestClient(app, base_url="https://testserver")
 
 
-def test_the_policy_is_report_only_and_first_party() -> None:
-    policy = SecurityHeaders.CSP_REPORT_ONLY
+def test_the_policy_is_strict_and_first_party() -> None:
+    policy = SecurityHeaders.CSP
     assert "script-src 'self'" in policy
     assert "'unsafe-inline'" not in policy
     # The OIDC redirect is a navigation; do not narrow this to a fixed host.
@@ -58,14 +57,14 @@ def test_the_script_handles_the_locale_switcher() -> None:
     assert "window.location.assign" in script
 
 
-def test_a_response_carries_the_report_only_policy() -> None:
+def test_a_response_carries_the_policy() -> None:
     # An expired sign-in renders the error page without touching the database,
     # so this check needs no fixture beyond the zero-argument factory.
     with _client() as client:
         page = client.get("/auth/callback?code=code&state=stale")
 
     assert page.status_code == 400
-    assert page.headers[CSP_HEADER] == SecurityHeaders.CSP_REPORT_ONLY
+    assert page.headers[CSP_HEADER] == SecurityHeaders.CSP
     assert "script-src 'self'" in page.headers[CSP_HEADER]
 
 
