@@ -126,13 +126,16 @@ def _templates_for(locale: str) -> Jinja2Templates:
     if template_set is None:
         template_set = Jinja2Templates(directory=str(TEMPLATES_DIR))
         template_set.env.add_extension("jinja2.ext.i18n")
-        template_set.env.install_gettext_translations(translations(locale), newstyle=True)
+        template_set.env.install_gettext_translations(
+            translations(locale), newstyle=True
+        )
         template_set.env.globals["text_direction"] = text_direction
         template_set.env.filters["format_datetime"] = (
             lambda value: format_datetime_value(value, locale=locale)
         )
         _TEMPLATES[locale] = template_set
     return template_set
+
 
 #: Injected in tests: ``claims -> local user``.
 UserSync = Callable[[Mapping[str, Any]], Awaitable[Any]]
@@ -237,6 +240,7 @@ async def _begin_flow(
         secure=settings.session_secure,
         samesite="lax",
         path="/auth",
+        domain=settings.cookie_domain or None,
     )
     return response
 
@@ -248,7 +252,9 @@ async def _refuse_if_disabled(user: Any) -> Any:
     return user
 
 
-async def _grant_bootstrap_admin(settings: Settings, user: Any, claims: Mapping[str, Any]) -> None:
+async def _grant_bootstrap_admin(
+    settings: Settings, user: Any, claims: Mapping[str, Any]
+) -> None:
     """Give the configured first administrator the identity_admin role.
 
     The grant is idempotent and runs after every successful login; an empty
@@ -257,9 +263,10 @@ async def _grant_bootstrap_admin(settings: Settings, user: Any, claims: Mapping[
     """
     subject = str(claims.get("sub") or "")
     email = str(claims.get("email") or "")
-    email_verified = claims.get("email_verified") is True or str(
-        claims.get("email_verified")
-    ).lower() == "true"
+    email_verified = (
+        claims.get("email_verified") is True
+        or str(claims.get("email_verified")).lower() == "true"
+    )
     matches = bool(
         (settings.bootstrap_admin_sub and subject == settings.bootstrap_admin_sub)
         or (
@@ -282,8 +289,10 @@ async def _generate_username(candidate: str, subject: str) -> str:
     """Return a username that is free, never an existing user's identity."""
     base = candidate.strip() or f"kc-{subject[:16]}"
     for attempt in range(5):
-        suffix = "" if attempt == 0 else f"-{subject[:8]}" + (
-            f"-{attempt}" if attempt > 1 else ""
+        suffix = (
+            ""
+            if attempt == 0
+            else f"-{subject[:8]}" + (f"-{attempt}" if attempt > 1 else "")
         )
         name = f"{base}{suffix}"
         if await find_by_username_async(name) is None:
@@ -371,9 +380,7 @@ async def _ensure_local_user(claims: Mapping[str, Any]) -> Any:
         contact = await get_contact_async(user)
         phone_owner = await find_by_phone_async(claimed_phone)
         if contact is None and (phone_owner is None or phone_owner.id == user.id):
-            await ensure_contact_async(
-                user, phone=claimed_phone, phone_verified=True
-            )
+            await ensure_contact_async(user, phone=claimed_phone, phone_verified=True)
         elif phone_owner is not None and phone_owner.id != user.id:
             logger.warning(
                 "verified phone already belongs to user %s; not attaching it to %s",
@@ -629,6 +636,7 @@ def create_web_app(
             secure=settings.session_secure,
             samesite="lax",
             path="/",
+            domain=settings.cookie_domain or None,
         )
         return response
 
@@ -983,9 +991,7 @@ def create_web_app(
         if oidc is None:
             return _error(request, "auth.oidc_not_configured")
         try:
-            result = await oidc.exchange(
-                code=code, code_verifier=str(flow["verifier"])
-            )
+            result = await oidc.exchange(code=code, code_verifier=str(flow["verifier"]))
         except OidcError as exc:
             logger.warning("OIDC exchange failed: %s", exc)
             return _error(request, "auth.provider_error")
@@ -1007,7 +1013,9 @@ def create_web_app(
         target = _safe_next(settings, str(flow.get("next") or "/"))
         response = RedirectResponse(target, status_code=303)
         response.delete_cookie(
-            settings.session_cookie + FLOW_COOKIE_SUFFIX, path="/auth"
+            settings.session_cookie + FLOW_COOKIE_SUFFIX,
+            path="/auth",
+            domain=settings.cookie_domain or None,
         )
         response.set_cookie(
             settings.session_cookie,
@@ -1025,6 +1033,7 @@ def create_web_app(
             secure=settings.session_secure,
             samesite="lax",
             path="/",
+            domain=settings.cookie_domain or None,
         )
         if result.access_token:
             max_age = max(0, access_exp - now)
@@ -1036,6 +1045,7 @@ def create_web_app(
                 secure=settings.session_secure,
                 samesite="lax",
                 path="/",
+                domain=settings.cookie_domain or None,
             )
         return response
 
@@ -1055,6 +1065,7 @@ def create_web_app(
             secure=settings.session_secure,
             samesite="lax",
             path="/",
+            domain=settings.cookie_domain or None,
         )
         return response
 
@@ -1106,6 +1117,7 @@ def create_web_app(
             secure=settings.session_secure,
             samesite="lax",
             path="/",
+            domain=settings.cookie_domain or None,
         )
         response.set_cookie(
             settings.access_cookie,
@@ -1115,6 +1127,7 @@ def create_web_app(
             secure=settings.session_secure,
             samesite="lax",
             path="/",
+            domain=settings.cookie_domain or None,
         )
         return response
 
@@ -1159,8 +1172,12 @@ def create_web_app(
                     params["client_id"] = settings.oidc_client_id
                 target = f"{endpoint}?" + urlencode(params)
         response = RedirectResponse(target, status_code=303)
-        response.delete_cookie(settings.session_cookie, path="/")
-        response.delete_cookie(settings.access_cookie, path="/")
+        response.delete_cookie(
+            settings.session_cookie, path="/", domain=settings.cookie_domain or None
+        )
+        response.delete_cookie(
+            settings.access_cookie, path="/", domain=settings.cookie_domain or None
+        )
         return response
 
     return app

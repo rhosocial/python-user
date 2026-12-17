@@ -1,6 +1,8 @@
 # tests/integration/test_projection.py
 """Applying directory snapshots to the local projection tables."""
 
+import pytest
+
 from typing import Any
 
 from rhosocial.user.integration.directory import (
@@ -56,6 +58,13 @@ def _incremental_snapshot() -> DirectorySnapshot:
             DirectoryDeletion(ENTITY_USER, "1", "2026-12-18T09:00:01+00:00"),
         ),
     )
+
+
+class _FailingSource:
+    """A control plane that is down: every pull raises."""
+
+    async def snapshot(self, since: int = 0) -> DirectorySnapshot:
+        raise RuntimeError("control plane unavailable")
 
 
 class _Source:
@@ -182,3 +191,16 @@ def test_the_sync_projector_is_idempotent(integration_sync_db: Any) -> None:
     assert AppUser.query().count() == 2
     assert AppGroupMember.query().count() == 2
     assert DirectoryState.find_one(1).version == VERSION
+
+
+async def test_a_failed_pull_keeps_the_last_good_projection(
+    integration_async_db: Any,
+) -> None:
+    projector = AsyncDirectoryProjector()
+    await projector.sync(_full_snapshot())
+
+    with pytest.raises(RuntimeError):
+        await projector.pull(_FailingSource(), since=VERSION)
+
+    assert await AsyncAppUser.query().count() == 2
+    assert (await AsyncDirectoryState.find_one(1)).version == VERSION

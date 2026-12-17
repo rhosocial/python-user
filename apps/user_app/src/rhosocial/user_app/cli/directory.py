@@ -54,8 +54,37 @@ def sync(args):
     )
 
 
+def init(args):
+    """Create the integration tables in this database (one-time setup)."""
+    from rhosocial.user.integration.migrations import run_migrations
+
+    backend = resolve_backend(args)
+    record_store = None
+    if args.record_store:
+        from rhosocial.activerecord.backend.migration import JSONFileMigrationRecordStore
+
+        record_store = JSONFileMigrationRecordStore(args.record_store)
+    try:
+        result = run_migrations(backend, record_store=record_store)
+    except Exception as exc:  # noqa: BLE001 - one sentence for the operator
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(8)
+    applied = ",".join(result.applied) or "nothing"
+    print(f"applied={applied}")
+
+
 def register(group_parser):
     sub = group_parser.add_subparsers()
+    i = sub.add_parser(
+        "init", help="Create the projection tables in this database"
+    )
+    add_connection_args(i)
+    i.add_argument(
+        "--record-store",
+        default="",
+        help="File recording applied versions (for repeatable deploys)",
+    )
+    i.set_defaults(func=init, command="directory.init")
     p = sub.add_parser(
         "sync", help="Project the control plane directory into this database"
     )

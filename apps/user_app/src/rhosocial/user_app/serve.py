@@ -126,6 +126,7 @@ def settings_from_environment() -> Settings:
         session_secret=os.environ.get("USER_SESSION_SECRET", ""),
         session_cookie=os.environ.get("USER_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
         access_cookie=os.environ.get("USER_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
+        cookie_domain=os.environ.get("USER_COOKIE_DOMAIN", ""),
         session_secure=_bool_env("USER_SESSION_SECURE", True),
         session_ttl_seconds=int(os.environ.get("USER_SESSION_TTL_SECONDS", "3600")),
     )

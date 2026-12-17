@@ -67,5 +67,9 @@ class Settings:
     #: (a separate resource server) verifies it locally; it cannot verify the
     #: local HMAC session above.
     access_cookie: str = "RHOSOCIAL_ACCESS"
+    #: The cookie Domain= value; empty keeps cookies host-only. A console on
+    #: another host of the same site needs the shared parent domain.
+    cookie_domain: str = ""
+
     session_secure: bool = True
     session_ttl_seconds: int = 3600
