@@ -61,7 +61,9 @@ def init(args):
     backend = resolve_backend(args)
     record_store = None
     if args.record_store:
-        from rhosocial.activerecord.backend.migration import JSONFileMigrationRecordStore
+        from rhosocial.activerecord.backend.migration import (
+            JSONFileMigrationRecordStore,
+        )
 
         record_store = JSONFileMigrationRecordStore(args.record_store)
     try:
@@ -75,9 +77,7 @@ def init(args):
 
 def register(group_parser):
     sub = group_parser.add_subparsers()
-    i = sub.add_parser(
-        "init", help="Create the projection tables in this database"
-    )
+    i = sub.add_parser("init", help="Create the projection tables in this database")
     add_connection_args(i)
     i.add_argument(
         "--record-store",

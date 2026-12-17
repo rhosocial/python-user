@@ -44,6 +44,7 @@ src/rhosocial/user/
 │   ├── rebac.py       #   【可选】Zanzibar 关系元组
 │   └── audits.py      #   【可选】决策审计
 ├── audit/             # 【可选】实体变更审计（audit_log + 事件订阅）
+├── integration/       # 【可选】目录快照契约、删除墓碑与投影（业务应用侧）
 ├── cli/               # 全局接口层（组合根，两级命令）
 ├── events.py          # 叶子事件总线（audit/SIEM/webhook 同源分流）
 ├── links.py           # 可选关系工厂（跨模块关联的官方姿势）
@@ -161,6 +162,7 @@ rar-user break-glass approve --request <id>               # approve token
 rar-user sync flush                              # retry tracker directory outbox
 rar-user epoch show                              # shared RBAC version
 rar-user integrity                               # rows pointing at a missing row
+rar-user directory init|sync                     # project the control plane directory
 rar-user sample seed             # 示例组织（超级管理员/领域管理员/普通用户/群组）
 rar-user check [--explain] / matrix
 ```
@@ -193,6 +195,31 @@ CLI 输出去向与返回码：
 
 程序内已持有配置好的 backend 时用 `rhosocial.user.migrations.run_migrations`/
 `run_migrations_async`；这是应用侧的小段过程代码，可传 `record_store` 写版本记录。
+
+## 目录集成：快照契约与投影
+
+`rhosocial.user.integration` 是业务应用与控制面之间的契约层（可选模块）：
+
+- `directory.py`：冻结 DTO（`DirectorySnapshot` / `DirectoryUser` / `DirectoryGroup` /
+  `DirectoryMembership` / `PermissionCatalogEntry` / `DirectoryDeletion`），JSON 往返，
+  以及 `DirectorySource` 协议（只有异步方法，因为控制面是异步服务）。
+- `tombstones.py`：`directory_deletions` 表。删除是唯一无法由行自身描述的变更，
+  所以单独记录；`since` 游标只过滤这张表。
+- `projection.py`：`app_*` 投影表与 `DirectoryProjector` / `AsyncDirectoryProjector`
+  （`sync(snapshot)` 幂等应用，`pull(client, since)` 拉取后应用，`directory_state`
+  保存版本）。
+- `client.py`：`SnapshotHttpClient` / `AsyncSnapshotHttpClient`，从控制面读取快照。
+- `migrations.py`：`v010_directory_deletions`、`v011_app_directory_projection`。
+
+部署命令（读同一套 `USER_*` 连接变量）：
+
+```
+rar-user directory init --record-store directory-migrations.json
+rar-user directory sync --url https://console.example --token <service token> [--since N]
+```
+
+控制面在 `python-agentplane` 的 console（`/internal/directory/v1/snapshot`），
+需要 `directory:read` scope；拉取失败时保持上一份投影不变，命令以 4 退出。
 
 ## 引用完整性：外键 + 巡检
 
