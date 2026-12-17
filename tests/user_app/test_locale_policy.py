@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -83,3 +84,42 @@ def test_an_extra_catalogue_directory_is_offered(tmp_path: Path) -> None:
 
     assert "Deutsch" in page
     assert 'value="/locale/de?' in page
+
+
+class _PseudoTranslations:
+    """A fake catalogue that marks every msgid it is asked for."""
+
+    OPEN = "\u27e6"
+    CLOSE = "\u27e7"
+
+    def gettext(self, message: str) -> str:
+        return f"{self.OPEN}{message}{self.CLOSE}"
+
+    def ngettext(self, singular: str, plural: str, count: int) -> str:
+        return f"{self.OPEN}{singular if count == 1 else plural}{self.CLOSE}"
+
+
+def test_no_template_string_bypasses_gettext(monkeypatch: object) -> None:
+    from babel.messages.pofile import read_po
+
+    from rhosocial.user_app import web
+
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        web, "translations", lambda locale: _PseudoTranslations()
+    )
+    monkeypatch.setattr(web, "_TEMPLATES", {})  # type: ignore[attr-defined]
+
+    with _client() as client:
+        page = _error_page(client)
+
+    from rhosocial.user_app.i18n import LOCALES_DIR
+
+    with (LOCALES_DIR / "messages.pot").open("rb") as stream:
+        msgids = [message.id for message in read_po(stream) if message.id]
+    text = re.sub(r"<[^>]+>", " ", page)
+    marked = re.sub("\u27e6[^\u27e7]*\u27e7", " ", text)
+    for msgid in msgids:
+        if len(msgid) <= 3 or "%" in msgid:
+            continue
+        word = re.compile(r"(?<![\w])" + re.escape(msgid) + r"(?![\w])")
+        assert not word.search(marked), f"{msgid!r} is not translated"
