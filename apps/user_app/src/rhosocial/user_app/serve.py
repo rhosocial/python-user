@@ -70,7 +70,9 @@ def _connection_from_env() -> Any:
     host = os.environ.get("USER_DB_HOST", "").strip()
     if not host:
         return None
-    from rhosocial.activerecord.backend.impl.postgres.config import PostgresConnectionConfig
+    from rhosocial.activerecord.backend.impl.postgres.config import (
+        PostgresConnectionConfig,
+    )
 
     return PostgresConnectionConfig(
         host=host,
@@ -110,23 +112,22 @@ def settings_from_environment() -> Settings:
         keycloak_admin_username=os.environ.get(
             "USER_KEYCLOAK_ADMIN_USERNAME", ""
         ).strip(),
-        keycloak_admin_password=os.environ.get(
-            "USER_KEYCLOAK_ADMIN_PASSWORD", ""
-        ),
+        keycloak_admin_password=os.environ.get("USER_KEYCLOAK_ADMIN_PASSWORD", ""),
         keycloak_admin_timeout=float(
             os.environ.get("USER_KEYCLOAK_ADMIN_TIMEOUT", "5")
         ),
         tracker_sync_url=os.environ.get("USER_TRACKER_SYNC_URL", "").strip(),
         tracker_sync_token=os.environ.get("USER_TRACKER_SYNC_TOKEN", "").strip(),
-        tracker_sync_timeout=float(
-            os.environ.get("USER_TRACKER_SYNC_TIMEOUT", "5")
-        ),
+        tracker_sync_timeout=float(os.environ.get("USER_TRACKER_SYNC_TIMEOUT", "5")),
         bootstrap_admin_sub=os.environ.get("USER_BOOTSTRAP_ADMIN_SUB", "").strip(),
         bootstrap_admin_email=os.environ.get("USER_BOOTSTRAP_ADMIN_EMAIL", "").strip(),
         session_secret=os.environ.get("USER_SESSION_SECRET", ""),
         session_cookie=os.environ.get("USER_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
         access_cookie=os.environ.get("USER_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
         cookie_domain=os.environ.get("USER_COOKIE_DOMAIN", ""),
+        locale_mode=os.environ.get("USER_LOCALE_MODE", "auto"),
+        locale=os.environ.get("USER_LOCALE", "en"),
+        locales_extra=os.environ.get("USER_LOCALES_EXTRA", ""),
         session_secure=_bool_env("USER_SESSION_SECURE", True),
         session_ttl_seconds=int(os.environ.get("USER_SESSION_TTL_SECONDS", "3600")),
     )

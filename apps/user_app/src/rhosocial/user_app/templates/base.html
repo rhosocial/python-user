@@ -30,19 +30,23 @@
       </nav>
       {% endif %}
       <div class="topbar__tools">
-        {# The six UN working languages, each written in its own language. The
-           current language is the selected option, so a reader always sees
-           where they are before they read anything else. #}
+        {# The languages the deployment offers, each written in its own
+           language. The current language is the selected option, so a reader
+           always sees where they are before they read anything else. A fixed
+           deployment offers no choice and renders no switcher. #}
+        {% set policy = request.state.locale_policy %}
+        {% if policy.switcher() %}
         <label class="locale-switch">
           <span class="locale-switch__label">{{ gettext("Language") }}</span>
           <select class="locale-switch__select" aria-label="{{ gettext('Language') }}"
                   data-locale-switch>
-            {% for code, label in [('en', 'English'), ('zh_CN', '简体中文'), ('ar', 'العربية'), ('fr', 'Français'), ('ru', 'Русский'), ('es', 'Español')] %}
+            {% for code, label in policy.languages() %}
             <option value="/locale/{{ code }}?next={{ request.url.path }}"
-                    lang="{{ code|replace('_', '-') }}"{% if code == locale %} selected{% endif %}>{{ label }}</option>
+                    lang="{{ code }}"{% if policy.catalog(code) == locale %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
         </label>
+        {% endif %}
         {% if actor %}
         <div class="account">
           <details class="menu">

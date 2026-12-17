@@ -174,7 +174,9 @@ async def _admin_client() -> TestClient:
     admin = await create_user_async("i18n-admin", "i18n-admin@example.io")
     role = AsyncRole(name="i18n-admin", description="test administrator")
     await role.save()
-    permission = AsyncPermission(name="user.users:read", resource="user.users", action="read")
+    permission = AsyncPermission(
+        name="user.users:read", resource="user.users", action="read"
+    )
     await permission.save()
     await AsyncRolePermission(role_id=role.id, permission_id=permission.id).save()
     await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
@@ -210,7 +212,7 @@ async def test_the_switcher_lists_six_languages_with_native_names(db):
     assert 'class="locale-switch__select"' in page.text
     for name in NATIVE_NAMES:
         assert name in page.text
-    for code in ("en", "zh_CN", "ar", "fr", "ru", "es"):
+    for code in ("en", "zh-CN", "ar", "fr", "ru", "es"):
         assert f'value="/locale/{code}?next=/admin/users"' in page.text
 
 

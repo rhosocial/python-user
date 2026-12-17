@@ -18,6 +18,7 @@ from pathlib import Path
 
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
+from rhosocial.agentplane.core.locale import LocalePolicy
 
 #: The languages this application ships. English is the source language.
 SUPPORTED_LOCALES: tuple[str, ...] = ("en", "zh_CN", "ar", "fr", "ru", "es")
@@ -34,34 +35,30 @@ LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 #: Right-to-left languages; the base template flips the document direction.
 RTL_LOCALES: frozenset[str] = frozenset({"ar"})
 
-#: Shipped primary language subtags and the catalogue each one selects. The
-#: regional part is ignored: a request for any ``zh_*`` variant is served by
-#: the single Simplified Chinese catalogue, never by English.
-_PRIMARY_LOCALES: dict[str, str] = {
-    "en": "en",
-    "zh": "zh_CN",
-    "ar": "ar",
-    "fr": "fr",
-    "ru": "ru",
-    "es": "es",
-}
 
-#: Close languages served by the nearest shipped catalogue instead of English.
-#: Only the primary subtag is consulted, so ``pt_BR`` and ``uk_UA`` land here.
-#: Keep this list explicit and short; a language that reads acceptably in a
-#: neighbouring catalogue is a courtesy, not a promise of good style.
-_ALIAS_LOCALES: dict[str, str] = {
-    # Romance: Catalan, Galician and Portuguese read acceptably as Spanish.
-    "ca": "es",
-    "gl": "es",
-    "pt": "es",
-    # East Slavic: Belarusian and Ukrainian read acceptably as Russian.
-    "be": "ru",
-    "uk": "ru",
-    # Arabic script: Persian and Urdu are right to left like Arabic.
-    "fa": "ar",
-    "ur": "ar",
-}
+class Locales:
+    """The application's language policy, built from its settings.
+
+    One ``LocalePolicy`` decides negotiation, the catalogue for a tag and the
+    document direction; this class only says where the catalogues are and how a
+    deployment's settings become that policy.
+    """
+
+    @classmethod
+    def policy(cls, settings: object | None = None) -> LocalePolicy:
+        """Packaged catalogues first, then any extra directories."""
+        extras = [
+            part.strip()
+            for part in str(getattr(settings, "locales_extra", "")).split(",")
+            if part.strip()
+        ]
+        return LocalePolicy.discover(
+            [LOCALES_DIR, *extras],
+            mode=str(getattr(settings, "locale_mode", "auto")),
+            default=DEFAULT_LOCALE,
+            fixed=str(getattr(settings, "locale", DEFAULT_LOCALE)),
+            cookie=LOCALE_COOKIE,
+        )
 
 
 def normalize_locale(value: str | None) -> str | None:
@@ -70,23 +67,13 @@ def normalize_locale(value: str | None) -> str | None:
     Exact primary subtags win; close languages fall back to the alias table;
     everything else returns ``None`` so the caller can use English.
     """
-    if not value:
-        return None
-    tag = value.strip().replace("-", "_")
-    if not tag:
-        return None
-    primary = tag.split("_", 1)[0].lower()
-    if not primary:
-        return None
-    locale = _PRIMARY_LOCALES.get(primary)
-    if locale is not None:
-        return locale
-    return _ALIAS_LOCALES.get(primary)
+    matched = Locales.policy().match(value)
+    return matched.replace("-", "_") if matched else None
 
 
 def text_direction(locale: str | None) -> str:
-    """The ``dir`` attribute matching a catalogue name."""
-    return "rtl" if locale in RTL_LOCALES else "ltr"
+    """The ``dir`` attribute matching a catalogue name or a tag."""
+    return Locales.policy().direction(locale)
 
 
 def locale_tag(locale: str) -> str:
@@ -128,7 +115,9 @@ def preferred_locale(header: str | None) -> str | None:
 
 def resolve_locale(cookie: str | None, accept_language: str | None) -> str:
     """Cookie wins, then the browser's preference list, then English."""
-    return normalize_locale(cookie) or preferred_locale(accept_language) or DEFAULT_LOCALE
+    return (
+        normalize_locale(cookie) or preferred_locale(accept_language) or DEFAULT_LOCALE
+    )
 
 
 @lru_cache(maxsize=len(SUPPORTED_LOCALES))

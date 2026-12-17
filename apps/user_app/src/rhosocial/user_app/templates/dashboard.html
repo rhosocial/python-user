@@ -23,17 +23,16 @@
     <p class="muted">{{ gettext("Stored as canonical codes; the interface translates and formats them.") }}</p>
     <form method="post" action="/account/preferences" class="form-grid">
       {{ csrf_input(csrf_field, token) }}
+      {% if request.state.locale_policy.switcher() %}
       <label class="field">
         <span>{{ gettext("Language") }}</span>
         <select name="locale">
-          <option value="en"{% if preferences.locale == 'en' %} selected{% endif %}>English</option>
-          <option value="zh_CN"{% if preferences.locale == 'zh_CN' %} selected{% endif %}>简体中文</option>
-          <option value="ar"{% if preferences.locale == 'ar' %} selected{% endif %}>العربية</option>
-          <option value="fr"{% if preferences.locale == 'fr' %} selected{% endif %}>Français</option>
-          <option value="ru"{% if preferences.locale == 'ru' %} selected{% endif %}>Русский</option>
-          <option value="es"{% if preferences.locale == 'es' %} selected{% endif %}>Español</option>
+          {% for code, label in request.state.locale_policy.languages() %}
+          <option value="{{ request.state.locale_policy.catalog(code) }}"{% if preferences.locale == request.state.locale_policy.catalog(code) %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
         </select>
       </label>
+      {% endif %}
       <label class="field">
         <span>{{ gettext("Time zone") }}</span>
         <input name="timezone" value="{{ preferences.timezone }}" required placeholder="Asia/Shanghai">

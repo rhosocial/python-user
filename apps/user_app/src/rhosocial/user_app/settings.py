@@ -71,5 +71,12 @@ class Settings:
     #: another host of the same site needs the shared parent domain.
     cookie_domain: str = ""
 
+    #: Language policy: ``auto`` negotiates (cookie, Accept-Language), ``fixed``
+    #: serves one language and hides every choice. ``locales_extra`` adds
+    #: catalogue directories.
+    locale_mode: str = "auto"
+    locale: str = "en"
+    locales_extra: str = ""
+
     session_secure: bool = True
     session_ttl_seconds: int = 3600

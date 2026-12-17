@@ -75,10 +75,9 @@ from .keycloak_admin import (
 from .errors import DEFAULT_ERROR, ERROR_SPECS
 from .i18n import (
     DEFAULT_LOCALE,
+    Locales,
     LOCALE_COOKIE,
     locale_tag,
-    normalize_locale,
-    resolve_locale,
     text_direction,
     translations,
 )
@@ -398,6 +397,7 @@ def create_web_app(
     user_sync: Optional[UserSync] = None,
 ) -> FastAPI:
     """Assemble the web app (login + dashboard + the REST shell)."""
+    policy = Locales.policy(settings)
     configure_keycloak_admin(KeycloakAdminConfig.from_settings(settings))
     configure_tracker_sync(TrackerSyncConfig.from_settings(settings))
     application = build_application(settings)
@@ -442,10 +442,14 @@ def create_web_app(
 
         Cookie first (an explicit choice), then the browser's list, then English.
         """
-        locale = resolve_locale(
-            request.cookies.get(LOCALE_COOKIE), request.headers.get("accept-language")
+        locale = policy.catalog(
+            policy.resolve(
+                cookie=request.cookies.get(LOCALE_COOKIE),
+                accept_language=request.headers.get("accept-language"),
+            )
         )
         request.state.locale = locale
+        request.state.locale_policy = policy
         request.state.translations = translations(locale)
         return await call_next(request)
 
@@ -1049,25 +1053,30 @@ def create_web_app(
             )
         return response
 
-    @app.get("/locale/{lang}")
-    async def switch_locale(request: Request, lang: str, next: str = "/") -> Response:
-        """Remember an explicit language choice for this browser."""
-        locale = normalize_locale(lang)
-        if locale is None:
-            return _error(request, "language.unsupported")
-        target = next if next.startswith("/") and not next.startswith("//") else "/"
-        response = RedirectResponse(target, status_code=303)
-        response.set_cookie(
-            LOCALE_COOKIE,
-            locale_tag(locale),
-            max_age=365 * 24 * 3600,
-            httponly=True,
-            secure=settings.session_secure,
-            samesite="lax",
-            path="/",
-            domain=settings.cookie_domain or None,
-        )
-        return response
+    if policy.switcher():
+
+        @app.get("/locale/{lang}")
+        async def switch_locale(
+            request: Request, lang: str, next: str = "/"
+        ) -> Response:
+            """Remember an explicit language choice for this browser."""
+            matched = policy.match(lang)
+            if matched is None:
+                return _error(request, "language.unsupported")
+            locale = policy.catalog(matched)
+            target = next if next.startswith("/") and not next.startswith("//") else "/"
+            response = RedirectResponse(target, status_code=303)
+            response.set_cookie(
+                LOCALE_COOKIE,
+                locale_tag(locale),
+                max_age=365 * 24 * 3600,
+                httponly=True,
+                secure=settings.session_secure,
+                samesite="lax",
+                path="/",
+                domain=settings.cookie_domain or None,
+            )
+            return response
 
     @app.get("/auth/continue")
     async def continue_session(request: Request, next: str = "/") -> Response:
