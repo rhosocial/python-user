@@ -22,6 +22,7 @@ from . import sample as _sample_cli
 from . import epoch as _epoch_cli
 from . import integrity as _integrity_cli
 from . import sync as _sync_cli
+from . import directory as _directory_cli
 
 
 
@@ -158,6 +159,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _sample_cli.register(group("sample", "Sample organisation (demo data)"))
     _sync_cli.register(group("sync", "Directory sync outbox"))
+    _directory_cli.register(
+        group("directory", "Directory snapshot projection")
+    )
     _epoch_cli.register(group("epoch", "Shared RBAC version"))
 
     # flat high-frequency verbs ----------------------------------------------
