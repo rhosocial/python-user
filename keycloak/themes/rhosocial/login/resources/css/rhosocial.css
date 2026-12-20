@@ -1,0 +1,217 @@
+/* python-user/keycloak/themes/rhosocial/login/resources/css/rhosocial.css
+ *
+ * rhosocial login theme, layered on keycloak.v2 (PatternFly 5) from
+ * Keycloak 26.8.2. It loads after the parent stylesheet (see
+ * theme.properties), so rules of equal specificity win here.
+ *
+ * The tokens mirror the user application stylesheet
+ * (apps/user_app/src/rhosocial/user_app/static/app.css): one palette for
+ * the Keycloak pages and the application pages. No web fonts, no CDN.
+ */
+
+/* ---- design tokens (light) ----------------------------------------- */
+
+:root {
+  --rh-bg: #f5f6f8;
+  --rh-surface: #ffffff;
+  --rh-surface-2: #f0f2f5;
+  --rh-text: #1c2230;
+  --rh-muted: #667085;
+  --rh-border: #d8dce3;
+  --rh-accent: #3b5bdb;
+  --rh-accent-strong: #2f49b0;
+  --rh-danger-bg: #fdeaea;
+  --rh-danger-text: #a3232b;
+  --rh-radius: 10px;
+  --rh-radius-sm: 6px;
+  --rh-shadow: 0 1px 2px rgba(16, 24, 40, 0.06),
+    0 1px 3px rgba(16, 24, 40, 0.08);
+  --rh-font: system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+/* keycloak.v2 adds this class to <html> when the OS prefers dark mode. */
+.pf-v5-theme-dark {
+  --rh-bg: #11151c;
+  --rh-surface: #1a202a;
+  --rh-surface-2: #222a36;
+  --rh-text: #e7ebf2;
+  --rh-muted: #98a2b3;
+  --rh-border: #2f3a49;
+  --rh-accent: #8fa8ff;
+  --rh-accent-strong: #b3c4ff;
+  --rh-danger-bg: #3d1d22;
+  --rh-danger-text: #ffadb4;
+  --rh-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Map our tokens onto the PatternFly 5 variables used by keycloak.v2.
+ * Declared for both roots so the dark class also wins over PatternFly's
+ * own dark declarations (same specificity, later in the cascade). */
+:root,
+.pf-v5-theme-dark {
+  --pf-v5-global--FontFamily--text: var(--rh-font);
+  --pf-v5-global--FontFamily--heading: var(--rh-font);
+  --pf-v5-global--BackgroundColor--100: var(--rh-surface);
+  --pf-v5-global--BackgroundColor--200: var(--rh-bg);
+  --pf-v5-global--Color--100: var(--rh-text);
+  --pf-v5-global--Color--200: var(--rh-muted);
+  --pf-v5-global--BorderColor--100: var(--rh-border);
+  --pf-v5-global--primary-color--100: var(--rh-accent);
+  --pf-v5-global--link--Color: var(--rh-accent);
+  --pf-v5-global--link--Color--hover: var(--rh-accent-strong);
+  --pf-v5-c-login--BackgroundColor: var(--rh-bg);
+  --pf-v5-c-login__main--BackgroundColor: var(--rh-surface);
+  --pf-v5-c-login__main--BoxShadow: var(--rh-shadow);
+}
+
+/* ---- page shell ---------------------------------------------------- */
+
+body#keycloak-bg {
+  background-color: var(--rh-bg);
+  color: var(--rh-text);
+}
+
+.pf-v5-c-login__container {
+  padding-inline: 1rem;
+}
+
+.pf-v5-c-login__main {
+  background-color: var(--rh-surface);
+  border: 1px solid var(--rh-border);
+  border-radius: var(--rh-radius);
+  box-shadow: var(--rh-shadow);
+}
+
+#kc-header-wrapper {
+  color: var(--rh-text);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+#kc-header-wrapper::after {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  height: 3px;
+  margin: 0.5rem auto 0;
+  border-radius: 999px;
+  background-color: var(--rh-accent);
+}
+
+#kc-page-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---- forms and controls ------------------------------------------- */
+
+.rhosocial-intro {
+  margin-block: 0 1rem;
+  color: var(--rh-muted);
+  font-size: 0.9rem;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--rh-surface);
+  --pf-v5-c-form-control--Color: var(--rh-text);
+  --pf-v5-c-form-control--BorderTopColor: var(--rh-border);
+  --pf-v5-c-form-control--BorderRightColor: var(--rh-border);
+  --pf-v5-c-form-control--BorderBottomColor: var(--rh-border);
+  --pf-v5-c-form-control--BorderLeftColor: var(--rh-border);
+  border-radius: var(--rh-radius-sm);
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  color: var(--rh-text);
+}
+
+.pf-v5-c-button {
+  border-radius: var(--rh-radius-sm);
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background-color: var(--rh-accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* The dark palette's accent is light, so white text would fail contrast. */
+.pf-v5-theme-dark .pf-v5-c-button.pf-m-primary {
+  color: #11151c;
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background-color: var(--rh-accent-strong);
+}
+
+a {
+  color: var(--rh-accent);
+}
+
+a:hover {
+  color: var(--rh-accent-strong);
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  --pf-v5-c-alert--BackgroundColor: var(--rh-danger-bg);
+  color: var(--rh-danger-text);
+}
+
+#kc-info-wrapper {
+  color: var(--rh-muted);
+}
+
+/* ---- footer -------------------------------------------------------- */
+
+.rhosocial-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: center;
+  padding-block: 0.5rem;
+  color: var(--rh-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.rhosocial-footer__brand {
+  color: var(--rh-text);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* ---- accessibility and layout ------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--rh-accent);
+  outline-offset: 2px;
+}
+
+/* Layout uses logical properties; these correct physical-side defaults
+ * that PatternFly still carries. */
+[dir="rtl"] .pf-v5-c-login__main-header,
+[dir="rtl"] .pf-v5-c-login__main-body {
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .pf-v5-c-login__main {
+    border-radius: var(--rh-radius-sm);
+  }
+
+  #kc-header-wrapper {
+    font-size: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-v5-c-button,
+  .pf-v5-c-form-control {
+    transition: none;
+  }
+}
