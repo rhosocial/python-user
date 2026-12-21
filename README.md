@@ -4,18 +4,21 @@ Identity and RBAC authorization for
 [rhosocial-activerecord](https://github.com/rhosocial/python-activerecord):
 a `users` table and a role/permission decision engine. The framework owns the
 identity anchor and the authorization primitives; concrete profile and
-preference tables belong to the application, with a shipped reference
-implementation (`rhosocial.user_app`). Sync/async symmetric; PostgreSQL is the
-only supported backend.
+preference tables belong to the application. One distribution,
+`rhosocial-user`, ships the framework plus a self-contained local identity
+system (`rhosocial.user.app.local`), with the Keycloak-backed shell kept in the
+repository as `rhosocial.user.app.agentplane`. Sync/async symmetric;
+PostgreSQL is the only supported backend.
 
 ## Features
 
 - **Minimal identity** — `users` carries `id` + timestamps only; attributes
   live in application-owned tables keyed by `user_id`.
-- **Reference application (`rhosocial.user_app`)** — `user_infos` (username /
-  email / display name / status with `UNIQUE(username)` and `UNIQUE(email)`),
-  the Keycloak login, the admin pages and the `rar-user` CLI. A complete
-  example of attaching application data to the identity anchor.
+- **Bundled local identity app (`rhosocial.user.app.local`)** — password
+  sign-in, durable server-side sessions, personal access tokens, step-up,
+  account self-service, preferences and contacts, plus admin pages and the
+  `rar-user` CLI. It imports only public `rhosocial.user` APIs and never the
+  agentplane framework; its web stack is the optional `[local]` extra.
 - **RBAC decision engine** — `checker.can(user, action, resource)` with
   deny-precedence and instance-level overrides (RBAC2).
 - **Default policy** — a seedable preset (`super_admin`, `identity_admin`,
@@ -28,13 +31,13 @@ only supported backend.
 - **Local contact data** — verified phone numbers, masked national ID and
   address, plus registered WeChat / Google / Facebook / Microsoft / GitHub
   handles. Social handles are labels for future binding, never login links.
-- **Web login (optional)** — Keycloak authorization code + PKCE, a signed
-  HttpOnly session cookie plus a second `RHOSOCIAL_ACCESS` cookie carrying the
-  access token for sibling resource servers, and JIT creation of the local user
-  + `external_identities` link on first sight. An existing local account is
-  reused only through a recorded link or a verified email; an unverified email
-  creates a separate account. Served by
-  `uvicorn rhosocial.user_app.web:from_environment --factory`.
+- **Web sign-in** — password login against the local `password_auths` table,
+  an HttpOnly opaque session cookie (only its SHA-256 digest is stored), CSRF
+  double-submit, revocable sessions and access tokens, login throttling and a
+  generic failure message. Served by
+  `uvicorn rhosocial.user.app.local.web:from_environment --factory`.
+  The agentplane shell (`rhosocial.user.app.agentplane`) keeps the Keycloak
+  authorization-code + PKCE flow for deployments built on that framework.
 - **Management pages** — server-rendered users, groups, roles and audits under
   `/admin`, guarded by the local RBAC graph (`user.users:read`,
   `user.groups:read`, `user.roles:read`, `user.audits:read`); role assignment is
@@ -62,7 +65,7 @@ only supported backend.
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import create_user, find_by_username
+from rhosocial.user.app.local.profile import create_user, find_by_username
 from rhosocial.user.rbac import (
     Role, Permission, UserRole, RolePermission, PermissionChecker,
 )
@@ -123,7 +126,8 @@ rhosocial-activerecord migrate \
   rhosocial.user.migrations:create_identity_tables \
   rhosocial.user.migrations:create_rbac_tables \
   rhosocial.user.migrations:create_audit_tables \
-  rhosocial.user_app.migrations:create_user_app_tables \
+  rhosocial.user.app.local.migrations:create_local_app_tables \
+  rhosocial.user.app.local.migrations:add_local_app_foreign_keys \
   --connection myapp.connections.prod_db \
   --record-store user-migrations.json
 rar-user user create --username alice --email a@x.io --password secret
@@ -135,25 +139,26 @@ rar-user check --user 1 --action read --resource doc --explain
 
 ### Local development (plain HTTP)
 
-Use one hostname for every service (for example `<local-host>`); cookies are
-host-scoped, so user-app and tracker-web must share it. Ports are free as long
-as they do not collide. One workable map (user-app 8081, Keycloak 8082,
-tracker 8083–8086) keeps the session cookie shared without a proxy:
+The local identity system needs no external provider. Point it at a database,
+create the schema and the first administrator, then start the web shell:
 
 ```bash
-export USER_CONNECTION=myapp.connections.local
-export USER_PUBLIC_URL=http://<local-host>:8081
-export USER_OIDC_ISSUER=http://<local-host>:8082/realms/rhosocial
-export USER_OIDC_CLIENT_ID=user_app
-export USER_OIDC_REDIRECT_URI=http://<local-host>:8081/auth/callback
-export USER_SESSION_SECRET="$(openssl rand -base64 32)"
-export USER_SESSION_SECURE=false          # plain HTTP locally
-uvicorn rhosocial.user_app.web:from_environment --factory \
+export USER_SQLITE_PATH=./user_dev.db          # or USER_CONNECTION / USER_DB_*
+export USER_SESSION_SECURE=false               # plain HTTP locally
+rar-user init --skip-existing \
+    --admin-username admin --admin-email admin@example.io \
+    --admin-password '<a long password>'
+uvicorn rhosocial.user.app.local.web:from_environment --factory \
     --host 0.0.0.0 --port 8081
 ```
 
 `USER_SESSION_SECURE` must stay `true` behind TLS; `false` is only for the
-local HTTP run. The Keycloak client must list the same redirect URI.
+local HTTP run. `USER_IDENTITY_SYSTEM` is fixed at deployment time and must
+name a built-in or installed identity system (`local` or `agentplane` here);
+this application only runs the `local` one. Other useful variables:
+`USER_SESSION_TTL_SECONDS`, `USER_PASSWORD_MIN_LENGTH`,
+`USER_LOGIN_MAX_FAILURES`, `USER_STEP_UP_TTL_SECONDS`, `USER_LOCALE_MODE` and
+`USER_LOCALE`.
 
 Migration CLI output and exit codes:
 
@@ -183,25 +188,26 @@ from rhosocial.user.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log + event writer
 ```
 
-The reference application adds its own tables on top:
+The bundled local application adds its own tables on top:
 
 ```python
-from rhosocial.user_app import profile          # user_infos + helpers
+from rhosocial.user.app.local import profile          # user_infos + helpers
 ```
 
 `run_migrations()` (and the CLI entry below) targets the framework's full
 schema, so it imports these optional modules itself. Application tables have
-their own migration group in `rhosocial.user_app.migrations`, which also runs
-the framework group first. For a custom subset, build the statements yourself
-or keep using `rhosocial.user.schema.create_all(backend, sources=[...])`.
+their own migration group in `rhosocial.user.app.local.migrations`, which also
+runs the framework group first. For a custom subset, build the statements
+yourself or keep using `rhosocial.user.schema.create_all(backend, sources=[...])`.
 
 ## Replacing the example profile table
 
-`user_infos` is the reference application's table, not part of the framework.
-Define your own model with a `user_id` primary key and pass it to the helpers:
+`user_infos` is the bundled local application's table, not part of the
+framework. Define your own model with a `user_id` primary key and pass it to
+the helpers:
 
 ```python
-from rhosocial.user_app.profile import find_by_username
+from rhosocial.user.app.local.profile import find_by_username
 
 class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
     @classmethod
@@ -261,6 +267,10 @@ running — the same pattern the `python-activerecord` backend repositories use.
 The `tests/rbac` suite also runs unchanged on SQLite in memory, which is the
 zero-configuration default for pure-logic tests. SQLite is a test fixture
 here, not a supported deployment backend.
+
+The bundled local application has its own suite in `tests/user_app`: it uses a
+temporary SQLite file by default and the configured scenario when
+`USER_TEST_BACKEND` / `USER_TEST_CONNECTION` are set.
 
 Local usage:
 

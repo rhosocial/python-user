@@ -1,0 +1,803 @@
+# Russian translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-20 15:32+0800\n"
+"PO-Revision-Date: 2026-12-16 12:00+0800\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ru\n"
+"Language-Team: ru\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % "
+"10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/user/app/local/errors.py:41
+msgid "Incorrect username or password."
+msgstr "Неверное имя пользователя или пароль."
+
+#: src/rhosocial/user/app/local/errors.py:43
+#: src/rhosocial/user/app/local/errors.py:48
+#: src/rhosocial/user/app/local/errors.py:53
+#: src/rhosocial/user/app/local/errors.py:56
+msgid "Sign-in failed"
+msgstr "Не удалось войти"
+
+#: src/rhosocial/user/app/local/errors.py:46
+msgid "Too many sign-in attempts. Please wait and try again."
+msgstr "Слишком много попыток входа. Подождите и повторите."
+
+#: src/rhosocial/user/app/local/errors.py:51
+msgid "Your session has expired or been revoked; please sign in again."
+msgstr "Сеанс истёк или отозван; войдите снова."
+
+#: src/rhosocial/user/app/local/errors.py:56
+msgid "This account is disabled."
+msgstr "Эта учётная запись отключена."
+
+#: src/rhosocial/user/app/local/errors.py:59
+msgid "The CSRF token is missing or mismatched."
+msgstr "Токен CSRF отсутствует или не совпадает."
+
+#: src/rhosocial/user/app/local/errors.py:61
+#: src/rhosocial/user/app/local/errors.py:81
+#: src/rhosocial/user/app/local/errors.py:84
+#: src/rhosocial/user/app/local/errors.py:87
+#: src/rhosocial/user/app/local/errors.py:90
+#: src/rhosocial/user/app/local/errors.py:114
+msgid "Forbidden"
+msgstr "Доступ запрещён"
+
+#: src/rhosocial/user/app/local/errors.py:64
+msgid "Please confirm your password to continue."
+msgstr "Подтвердите пароль, чтобы продолжить."
+
+#: src/rhosocial/user/app/local/errors.py:66
+msgid "Confirmation required"
+msgstr "Требуется подтверждение"
+
+#: src/rhosocial/user/app/local/errors.py:69
+msgid "The current password is incorrect."
+msgstr "Текущий пароль неверен."
+
+#: src/rhosocial/user/app/local/errors.py:71
+#: src/rhosocial/user/app/local/errors.py:76
+#: src/rhosocial/user/app/local/templates/dashboard.html:81
+#: src/rhosocial/user/app/local/templates/login.html:16
+#: src/rhosocial/user/app/local/templates/step_up.html:12
+msgid "Password"
+msgstr "Пароль"
+
+#: src/rhosocial/user/app/local/errors.py:74
+#, python-format
+msgid "The password must be at least %(minimum)s characters."
+msgstr "Пароль должен содержать не менее %(minimum)s символов."
+
+#: src/rhosocial/user/app/local/errors.py:79
+#, python-format
+msgid "Missing permission %(resource)s:%(action)s."
+msgstr "Не хватает разрешения %(resource)s:%(action)s."
+
+#: src/rhosocial/user/app/local/errors.py:84
+msgid "You cannot administer this group."
+msgstr "Вы не можете администрировать эту группу."
+
+#: src/rhosocial/user/app/local/errors.py:87
+msgid "The selected role is not available."
+msgstr "Выбранная роль недоступна."
+
+#: src/rhosocial/user/app/local/errors.py:90
+msgid "The profile change was rejected."
+msgstr "Изменение профиля отклонено."
+
+#: src/rhosocial/user/app/local/errors.py:93
+msgid "The preference change was rejected."
+msgstr "Изменение предпочтений отклонено."
+
+#: src/rhosocial/user/app/local/errors.py:95
+#: src/rhosocial/user/app/local/templates/dashboard.html:27
+msgid "Preferences"
+msgstr "Предпочтения"
+
+#: src/rhosocial/user/app/local/errors.py:98
+msgid "The social account was rejected."
+msgstr "Учётная запись соцсети отклонена."
+
+#: src/rhosocial/user/app/local/errors.py:100
+#: src/rhosocial/user/app/local/templates/dashboard.html:116
+msgid "Social accounts"
+msgstr "Учётные записи соцсетей"
+
+#: src/rhosocial/user/app/local/errors.py:103
+msgid "The session was not found."
+msgstr "Сеанс не найден."
+
+#: src/rhosocial/user/app/local/errors.py:103
+#: src/rhosocial/user/app/local/errors.py:111
+#: src/rhosocial/user/app/local/errors.py:117
+msgid "Not found"
+msgstr "Не найдено"
+
+#: src/rhosocial/user/app/local/errors.py:106
+msgid "The access token name is required."
+msgstr "Имя токена доступа обязательно."
+
+#: src/rhosocial/user/app/local/errors.py:108
+#: src/rhosocial/user/app/local/templates/base.html:65
+#: src/rhosocial/user/app/local/templates/dashboard.html:22
+msgid "Access tokens"
+msgstr "Токены доступа"
+
+#: src/rhosocial/user/app/local/errors.py:111
+msgid "The access token was not found."
+msgstr "Токен доступа не найден."
+
+#: src/rhosocial/user/app/local/errors.py:114
+msgid "The group change was rejected."
+msgstr "Изменение группы отклонено."
+
+#: src/rhosocial/user/app/local/errors.py:117
+#, python-format
+msgid "User %(user_id)s was not found."
+msgstr "Пользователь %(user_id)s не найден."
+
+#: src/rhosocial/user/app/local/errors.py:120
+msgid "Unsupported language."
+msgstr "Неподдерживаемый язык."
+
+#: src/rhosocial/user/app/local/errors.py:120
+msgid "Unsupported language"
+msgstr "Неподдерживаемый язык"
+
+#: src/rhosocial/user/app/local/errors.py:123
+msgid "This action requires a POST request."
+msgstr "Для этого действия требуется запрос POST."
+
+#: src/rhosocial/user/app/local/errors.py:125
+msgid "Method not allowed"
+msgstr "Метод не разрешён"
+
+#: src/rhosocial/user/app/local/errors.py:128
+#, python-format
+msgid "An internal error occurred. Reference: %(request_id)s."
+msgstr "Произошла внутренняя ошибка. Номер для обращения: %(request_id)s."
+
+#: src/rhosocial/user/app/local/errors.py:130
+msgid "Internal error"
+msgstr "Внутренняя ошибка"
+
+#: src/rhosocial/user/app/local/templates/base.html:67
+#: src/rhosocial/user/app/local/templates/dashboard.html:18
+#: src/rhosocial/user/app/local/templates/step_up.html:16
+#: src/rhosocial/user/app/local/templates/tokens.html:81
+#: src/rhosocial/user/app/local/web.py:205
+msgid "Confirm password"
+msgstr "Подтвердить пароль"
+
+#: src/rhosocial/user/app/local/templates/_macros.html:12
+msgid "allow"
+msgstr "разрешить"
+
+#: src/rhosocial/user/app/local/templates/_macros.html:12
+msgid "deny"
+msgstr "запретить"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:3
+#, python-format
+msgid "%(count)s shown"
+msgstr "Показано: %(count)s"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:10
+#: src/rhosocial/user/app/local/templates/_users_table.html:19
+#: src/rhosocial/user/app/local/templates/audits.html:15
+#: src/rhosocial/user/app/local/templates/group_detail.html:20
+#: src/rhosocial/user/app/local/templates/groups.html:14
+#: src/rhosocial/user/app/local/templates/roles.html:15
+#: src/rhosocial/user/app/local/templates/sessions.html:15
+#: src/rhosocial/user/app/local/templates/tokens.html:24
+msgid "ID"
+msgstr "ID"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:11
+#: src/rhosocial/user/app/local/templates/_users_table.html:20
+#: src/rhosocial/user/app/local/templates/dashboard.html:13
+#: src/rhosocial/user/app/local/templates/dashboard.html:63
+#: src/rhosocial/user/app/local/templates/group_detail.html:20
+#: src/rhosocial/user/app/local/templates/user_detail.html:20
+#: src/rhosocial/user/app/local/templates/user_detail.html:47
+msgid "Username"
+msgstr "Имя пользователя"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:12
+#: src/rhosocial/user/app/local/templates/_users_table.html:21
+#: src/rhosocial/user/app/local/templates/dashboard.html:14
+#: src/rhosocial/user/app/local/templates/dashboard.html:67
+#: src/rhosocial/user/app/local/templates/group_detail.html:20
+#: src/rhosocial/user/app/local/templates/user_detail.html:24
+#: src/rhosocial/user/app/local/templates/user_detail.html:48
+msgid "E-mail"
+msgstr "Эл. почта"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:13
+#: src/rhosocial/user/app/local/templates/_users_table.html:22
+#: src/rhosocial/user/app/local/templates/dashboard.html:16
+#: src/rhosocial/user/app/local/templates/user_detail.html:32
+#: src/rhosocial/user/app/local/templates/user_detail.html:50
+msgid "Status"
+msgstr "Статус"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:30
+#, python-format
+msgid "No users match “%(query)s”."
+msgstr "Нет пользователей, соответствующих «%(query)s»."
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:30
+msgid "No users yet."
+msgstr "Пользователей пока нет."
+
+#: src/rhosocial/user/app/local/templates/audits.html:5
+msgid "Every guarded decision, newest first (up to 200 rows)."
+msgstr "Каждое проверенное решение, от новых к старым (не более 200 строк)."
+
+#: src/rhosocial/user/app/local/templates/audits.html:15
+#: src/rhosocial/user/app/local/templates/group_detail.html:51
+msgid "User"
+msgstr "Пользователь"
+
+#: src/rhosocial/user/app/local/templates/audits.html:16
+msgid "Action"
+msgstr "Действие"
+
+#: src/rhosocial/user/app/local/templates/audits.html:16
+msgid "Resource"
+msgstr "Ресурс"
+
+#: src/rhosocial/user/app/local/templates/audits.html:17
+msgid "Decision"
+msgstr "Решение"
+
+#: src/rhosocial/user/app/local/templates/audits.html:17
+msgid "Reason"
+msgstr "Причина"
+
+#: src/rhosocial/user/app/local/templates/audits.html:35
+msgid "No audit entries yet."
+msgstr "Записей аудита пока нет."
+
+#: src/rhosocial/user/app/local/templates/base.html:14
+msgid "Skip to content"
+msgstr "Перейти к содержимому"
+
+#: src/rhosocial/user/app/local/templates/base.html:23
+msgid "Main"
+msgstr "Основная навигация"
+
+#: src/rhosocial/user/app/local/templates/base.html:24
+#: src/rhosocial/user/app/local/templates/base.html:63
+msgid "Overview"
+msgstr "Обзор"
+
+#: src/rhosocial/user/app/local/templates/base.html:26
+#: src/rhosocial/user/app/local/templates/dashboard.html:173
+msgid "Users"
+msgstr "Пользователи"
+
+#: src/rhosocial/user/app/local/templates/base.html:27
+#: src/rhosocial/user/app/local/templates/dashboard.html:174
+#: src/rhosocial/user/app/local/templates/user_detail.html:84
+msgid "Groups"
+msgstr "Группы"
+
+#: src/rhosocial/user/app/local/templates/base.html:28
+#: src/rhosocial/user/app/local/templates/dashboard.html:175
+#: src/rhosocial/user/app/local/templates/group_detail.html:62
+#: src/rhosocial/user/app/local/templates/user_detail.html:56
+msgid "Roles"
+msgstr "Роли"
+
+#: src/rhosocial/user/app/local/templates/base.html:29
+#: src/rhosocial/user/app/local/templates/dashboard.html:176
+msgid "Audits"
+msgstr "Аудит"
+
+#: src/rhosocial/user/app/local/templates/base.html:41
+#: src/rhosocial/user/app/local/templates/base.html:42
+#: src/rhosocial/user/app/local/templates/dashboard.html:33
+msgid "Language"
+msgstr "Язык"
+
+#: src/rhosocial/user/app/local/templates/base.html:55
+msgid "Account menu"
+msgstr "Меню учётной записи"
+
+#: src/rhosocial/user/app/local/templates/base.html:61
+msgid "Signed in as"
+msgstr "Вы вошли как"
+
+#: src/rhosocial/user/app/local/templates/base.html:64
+#: src/rhosocial/user/app/local/templates/dashboard.html:21
+msgid "Sessions"
+msgstr "Сеансы"
+
+#: src/rhosocial/user/app/local/templates/base.html:72
+msgid "Sign out"
+msgstr "Выйти"
+
+#: src/rhosocial/user/app/local/templates/base.html:78
+#: src/rhosocial/user/app/local/templates/login.html:6
+#: src/rhosocial/user/app/local/templates/login.html:20
+msgid "Sign in"
+msgstr "Войти"
+
+#: src/rhosocial/user/app/local/templates/base.html:97
+msgid "Identity and RBAC for rhosocial-activerecord"
+msgstr "Идентификация и RBAC для rhosocial-activerecord"
+
+#: src/rhosocial/user/app/local/templates/base.html:99
+msgid "Local identity · roles resolved on every request"
+msgstr "Локальная идентичность · роли определяются при каждом запросе"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:5
+msgid ""
+"Signed in to the local identity system. Roles are read from the local "
+"graph on every request."
+msgstr ""
+"Вы вошли в локальную систему идентичности. Роли читаются из локального "
+"графа при каждом запросе."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:11
+msgid "Account"
+msgstr "Учётная запись"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:15
+#: src/rhosocial/user/app/local/templates/groups.html:14
+#: src/rhosocial/user/app/local/templates/groups.html:38
+#: src/rhosocial/user/app/local/templates/roles.html:15
+#: src/rhosocial/user/app/local/templates/tokens.html:25
+#: src/rhosocial/user/app/local/templates/tokens.html:64
+msgid "Name"
+msgstr "Имя"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:17
+msgid "Session expires"
+msgstr "Сеанс истекает"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:18
+msgid "Step-up"
+msgstr "Дополнительное подтверждение"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:18
+msgid "confirmed"
+msgstr "подтверждено"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:28
+msgid "Stored as canonical codes; the interface translates and formats them."
+msgstr "Хранятся как канонические коды; интерфейс переводит и форматирует их."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:43
+msgid "Time zone"
+msgstr "Часовой пояс"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:47
+msgid "Currency"
+msgstr "Валюта"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:51
+msgid "Save preferences"
+msgstr "Сохранить предпочтения"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:59
+#: src/rhosocial/user/app/local/templates/user_detail.html:16
+#: src/rhosocial/user/app/local/templates/user_detail.html:45
+msgid "Profile"
+msgstr "Профиль"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:71
+#: src/rhosocial/user/app/local/templates/dashboard.html:157
+#: src/rhosocial/user/app/local/templates/dashboard.html:193
+#: src/rhosocial/user/app/local/templates/user_detail.html:28
+#: src/rhosocial/user/app/local/templates/user_detail.html:49
+msgid "Display name"
+msgstr "Отображаемое имя"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:75
+#: src/rhosocial/user/app/local/templates/user_detail.html:39
+msgid "Save profile"
+msgstr "Сохранить профиль"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:82
+msgid "Changing the password signs out every other session."
+msgstr "Смена пароля завершает все остальные сеансы."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:86
+msgid "Current password"
+msgstr "Текущий пароль"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:90
+msgid "New password"
+msgstr "Новый пароль"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:94
+msgid "Repeat new password"
+msgstr "Повторите новый пароль"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:98
+msgid "Change password"
+msgstr "Сменить пароль"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:106
+msgid "Identity details"
+msgstr "Сведения об идентификации"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:107
+msgid ""
+"Sensitive fields are kept apart from the profile. Only a masked value is "
+"shown here."
+msgstr ""
+"Чувствительные поля хранятся отдельно от профиля. Здесь показывается "
+"только маскированное значение."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:109
+msgid "Phone"
+msgstr "Телефон"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:109
+msgid "verified"
+msgstr "подтверждён"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:110
+msgid "National ID"
+msgstr "Национальный идентификатор"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:111
+msgid "Address"
+msgstr "Адрес"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:117
+msgid "Registered for future binding only. A handle never authenticates anyone."
+msgstr ""
+"Регистрируется только для будущей привязки. Имя учётной записи никогда не"
+" служит аутентификацией."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:123
+#: src/rhosocial/user/app/local/templates/dashboard.html:145
+#: src/rhosocial/user/app/local/templates/dashboard.html:191
+msgid "Provider"
+msgstr "Провайдер"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:124
+#: src/rhosocial/user/app/local/templates/dashboard.html:153
+msgid "Handle"
+msgstr "Имя учётной записи"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:125
+msgid "State"
+msgstr "Состояние"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:140
+msgid "No social accounts registered."
+msgstr "Учётные записи соцсетей не зарегистрированы."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:161
+msgid "Register account"
+msgstr "Зарегистрировать учётную запись"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:169
+msgid "Management"
+msgstr "Управление"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:171
+msgid "User, group, role and audit pages are guarded by the local RBAC graph."
+msgstr ""
+"Страницы пользователей, групп, ролей и аудита защищены локальным графом "
+"RBAC."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:173
+msgid "Profiles, status and role assignments"
+msgstr "Профили, статус и назначенные роли"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:174
+msgid "Memberships and inherited roles"
+msgstr "Членство и унаследованные роли"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:175
+msgid "Permissions bundled per role"
+msgstr "Разрешения, собранные по ролям"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:176
+msgid "Allow and deny decisions"
+msgstr "Решения о разрешении и запрете"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:179
+msgid "No administration permission is granted to this account."
+msgstr "Этой учётной записи не предоставлены административные права."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:184
+msgid "Linked identities"
+msgstr "Связанные идентификации"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:185
+msgid ""
+"External providers bound to this local account. Credentials and MFA stay "
+"with the provider."
+msgstr ""
+"Внешние провайдеры, привязанные к этой локальной учётной записи. Учётные "
+"данные и MFA остаются у провайдера."
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:192
+msgid "Subject"
+msgstr "Субъект (sub)"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:208
+msgid "No linked identities."
+msgstr "Связанных идентификаций нет."
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:6
+msgid "All groups"
+msgstr "Все группы"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:7
+#: src/rhosocial/user/app/local/templates/user_detail.html:7
+msgid "local id"
+msgstr "локальный id"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:14
+msgid "Members"
+msgstr "Участники"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:34
+msgid "Remove"
+msgstr "Удалить"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:44
+msgid "No members yet."
+msgstr "Участников пока нет."
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:48
+msgid "Add a member"
+msgstr "Добавить участника"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:56
+msgid "Add member"
+msgstr "Добавить"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:70
+msgid "No roles attached to this group."
+msgstr "К этой группе не привязано ни одной роли."
+
+#: src/rhosocial/user/app/local/templates/groups.html:5
+msgid "Hierarchies are expressed with parent_id."
+msgstr "Иерархия выражается через parent_id."
+
+#: src/rhosocial/user/app/local/templates/groups.html:14
+msgid "Parent"
+msgstr "Родитель"
+
+#: src/rhosocial/user/app/local/templates/groups.html:28
+msgid "No groups yet."
+msgstr "Групп пока нет."
+
+#: src/rhosocial/user/app/local/templates/groups.html:34
+msgid "Create a group"
+msgstr "Создать группу"
+
+#: src/rhosocial/user/app/local/templates/groups.html:42
+msgid "Parent id"
+msgstr "Id родителя"
+
+#: src/rhosocial/user/app/local/templates/groups.html:42
+#: src/rhosocial/user/app/local/templates/tokens.html:68
+#: src/rhosocial/user/app/local/templates/tokens.html:72
+msgid "optional"
+msgstr "необязательно"
+
+#: src/rhosocial/user/app/local/templates/groups.html:46
+msgid "Create group"
+msgstr "Создать"
+
+#: src/rhosocial/user/app/local/templates/login.html:7
+msgid "Use the username or e-mail address of your local account."
+msgstr ""
+"Используйте имя пользователя или адрес электронной почты локальной "
+"учётной записи."
+
+#: src/rhosocial/user/app/local/templates/login.html:12
+#: src/rhosocial/user/app/local/templates/users.html:12
+msgid "Username or e-mail"
+msgstr "Имя пользователя или эл. почта"
+
+#: src/rhosocial/user/app/local/templates/roles.html:5
+msgid "A role is a named bundle of permissions."
+msgstr "Роль — это именованный набор разрешений."
+
+#: src/rhosocial/user/app/local/templates/roles.html:16
+msgid "Description"
+msgstr "Описание"
+
+#: src/rhosocial/user/app/local/templates/roles.html:16
+msgid "Permissions"
+msgstr "Разрешения"
+
+#: src/rhosocial/user/app/local/templates/roles.html:32
+msgid "No roles defined."
+msgstr "Роли не определены."
+
+#: src/rhosocial/user/app/local/templates/sessions.html:5
+msgid ""
+"Every browser session keeps its own revocable row; only token digests are"
+" stored."
+msgstr ""
+"У каждого сеанса браузера есть отдельная отзываемая запись; хранятся "
+"только хэши токенов."
+
+#: src/rhosocial/user/app/local/templates/sessions.html:16
+msgid "Signed in"
+msgstr "Вход выполнен"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:17
+msgid "Last seen"
+msgstr "Последняя активность"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:18
+#: src/rhosocial/user/app/local/templates/tokens.html:28
+msgid "Expires"
+msgstr "Истекает"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:19
+msgid "Client"
+msgstr "Клиент"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:26
+msgid "current"
+msgstr "текущий"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:34
+#: src/rhosocial/user/app/local/templates/tokens.html:45
+msgid "Revoke"
+msgstr "Отозвать"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:43
+msgid "No active sessions."
+msgstr "Нет активных сеансов."
+
+#: src/rhosocial/user/app/local/templates/sessions.html:48
+msgid "Revoke every other session"
+msgstr "Отозвать все остальные сеансы"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:49
+msgid "The session you are using stays signed in."
+msgstr "Сеанс, который вы используете, останется активным."
+
+#: src/rhosocial/user/app/local/templates/sessions.html:52
+msgid "Revoke other sessions"
+msgstr "Отозвать другие сеансы"
+
+#: src/rhosocial/user/app/local/templates/signed_out.html:5
+msgid "You have signed out. The session was revoked on the server."
+msgstr "Вы вышли из системы. Сеанс отозван на сервере."
+
+#: src/rhosocial/user/app/local/templates/signed_out.html:6
+msgid "Sign in again"
+msgstr "Войти снова"
+
+#: src/rhosocial/user/app/local/templates/step_up.html:6
+msgid "Confirm your password"
+msgstr "Подтвердите пароль"
+
+#: src/rhosocial/user/app/local/templates/step_up.html:7
+msgid ""
+"Sensitive actions stay available for a short while after you confirm the "
+"password again."
+msgstr ""
+"Чувствительные действия остаются доступны недолго после повторного "
+"подтверждения пароля."
+
+#: src/rhosocial/user/app/local/templates/tokens.html:5
+msgid ""
+"Personal access tokens authenticate scripts as you. The secret is shown "
+"once and only its digest is stored."
+msgstr ""
+"Личные токены доступа аутентифицируют скрипты от вашего имени. Секрет "
+"показывается один раз, хранится только его хэш."
+
+#: src/rhosocial/user/app/local/templates/tokens.html:11
+msgid "New access token"
+msgstr "Новый токен доступа"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:12
+msgid "Copy it now: it cannot be shown again."
+msgstr "Скопируйте сейчас: повторно он не отобразится."
+
+#: src/rhosocial/user/app/local/templates/tokens.html:26
+#: src/rhosocial/user/app/local/templates/tokens.html:68
+msgid "Scopes"
+msgstr "Области доступа"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:27
+msgid "Created"
+msgstr "Создан"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:29
+msgid "Last used"
+msgstr "Последнее использование"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:40
+msgid "never"
+msgstr "никогда"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:54
+msgid "No access tokens yet."
+msgstr "Токенов доступа пока нет."
+
+#: src/rhosocial/user/app/local/templates/tokens.html:59
+msgid "Create an access token"
+msgstr "Создать токен доступа"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:72
+msgid "Expires in days"
+msgstr "Истекает через (дней)"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:76
+msgid "Create token"
+msgstr "Создать токен"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:80
+msgid "Confirm your password before creating or revoking access tokens."
+msgstr "Подтвердите пароль перед созданием или отзывом токенов доступа."
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:6
+msgid "All users"
+msgstr "Все пользователи"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:34
+msgid "active"
+msgstr "активна"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:35
+msgid "disabled"
+msgstr "отключена"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:64
+msgid "No roles assigned."
+msgstr "Роли не назначены."
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:68
+msgid "Assign a role"
+msgstr "Назначить роль"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:71
+msgid "Role"
+msgstr "Роль"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:76
+msgid "Assign"
+msgstr "Назначить"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:92
+msgid "No group memberships."
+msgstr "Нет членства в группах."
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:97
+msgid "External identities"
+msgstr "Внешние идентификации"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:105
+msgid "No external identity linked."
+msgstr "Внешняя идентификация не связана."
+
+#: src/rhosocial/user/app/local/templates/users.html:4
+msgid "Accounts created by the CLI or by an administrator."
+msgstr "Учётные записи, созданные CLI или администратором."
+
+#: src/rhosocial/user/app/local/templates/users.html:11
+#: src/rhosocial/user/app/local/templates/users.html:17
+msgid "Search"
+msgstr "Поиск"
+

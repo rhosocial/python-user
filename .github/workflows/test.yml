@@ -23,15 +23,12 @@ permissions:
   contents: read
 
 env:
-  PYTHONPATH: src:apps/user_app/src:tests
+  PYTHONPATH: src:tests
   # Show skip reasons: a suite that skips silently is how this repo once
   # reported green while running nothing (see test_backend_discovery.py).
   PYTEST_ADDOPTS: -rs
   # Refs must match the git-pinned dependencies in pyproject.toml.
   CORE_REF: feature/backend-suggestions
-  # The application's framework (apps/user_app declares it by name). It is not
-  # on an index, so the job takes it from its repository.
-  AGENTPLANE_REF: main
 
 jobs:
   # ------------------------------------------------------------------
@@ -71,16 +68,9 @@ jobs:
           python -m pip install \
             "git+https://github.com/rhosocial/python-activerecord@${CORE_REF}" \
             "git+https://github.com/rhosocial/python-activerecord-postgres@${BACKEND_REF}"
-          python -m pip install -e .
-          # Two distributions live here: the published library and the
-          # unpublished application. The application's dependencies are named
-          # but resolved explicitly, because its siblings are local sources.
-          python -m pip install -e apps/user_app --no-deps
-          python -m pip install \
-            "git+https://github.com/rhosocial/python-agentplane@${AGENTPLANE_REF}" \
-            "babel>=2.12" fastapi httpx jinja2 "pyjwt[crypto]>=2.10.1" \
-            python-multipart starlette uvicorn \
-            pytest pytest-asyncio aiosqlite pyyaml
+          # One distribution: the framework, the local identity app and their
+          # optional web stack, plus the test tools.
+          python -m pip install -e ".[dev,local]"
       - name: Create PostgreSQL scenario config
         run: |
           mkdir -p tests/config

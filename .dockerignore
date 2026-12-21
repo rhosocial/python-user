@@ -20,5 +20,4 @@ __pycache__
 build
 dist
 # The siblings are named build contexts, not part of this context.
-agentplane
 siblings

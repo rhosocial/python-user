@@ -5,8 +5,8 @@ from rhosocial.user.identity.models import User
 from rhosocial.user.rbac.checker import PermissionChecker
 from rhosocial.user.rbac.groups import Group
 from rhosocial.user.rbac.rebac import RelationTuple
-from rhosocial.user_app.profile import find_by_username
-from rhosocial.user_app.sample import (
+from rhosocial.user.app.local.profile import find_by_username
+from rhosocial.user.app.local.sample import (
     SAMPLE_GROUPS,
     SAMPLE_USERS,
     seed_sample_organization,
@@ -99,7 +99,7 @@ def test_relation_tuples_are_stored(sync_db):
 
 
 def test_the_cli_exposes_the_sample_seed_command():
-    from rhosocial.user_app.cli import build_parser
+    from rhosocial.user.app.local.cli import build_parser
 
     args = build_parser().parse_args(["sample", "seed"])
 

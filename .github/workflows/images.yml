@@ -9,20 +9,15 @@
 # never builds an image: publishing is a deliberate act. Run it from the
 # Actions tab or `gh workflow run images.yml --ref main`.
 #
-# The application depends on the agentplane shell, which is not on an index.
-# The workflow checks it out beside this repository and mounts it as the
-# Dockerfile's named build context. A dispatch names the ref to bake so a
-# feature branch can be built without merging first.
+# The application is the bundled local identity system; its web stack is an
+# optional extra, so the image installs it explicitly. Only the activation
+# core and its PostgreSQL backend are named build contexts.
 
 name: Publish images
 
 on:
   workflow_dispatch:
     inputs:
-      agentplane_ref:
-        description: "python-agentplane ref to bake into the image"
-        required: false
-        default: "main"
       activerecord_ref:
         description: "python-activerecord ref (newest line, not on release yet)"
         required: false
@@ -54,13 +49,6 @@ jobs:
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
-
-      - name: Check out the agentplane sibling
-        uses: actions/checkout@v4
-        with:
-          repository: rhosocial/python-agentplane
-          ref: ${{ inputs.agentplane_ref }}
-          path: siblings/agentplane
 
       - name: Check out the activerecord sibling
         uses: actions/checkout@v4
@@ -186,7 +174,6 @@ jobs:
           context: .
           file: ./Dockerfile
           build-contexts: |
-            agentplane=siblings/agentplane
             activerecord=siblings/activerecord
             activerecord-postgres=siblings/activerecord-postgres
           platforms: linux/amd64,linux/arm64

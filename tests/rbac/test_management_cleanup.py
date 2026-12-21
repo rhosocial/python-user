@@ -10,7 +10,7 @@ from rhosocial.user.rbac.models import (
     UserRole,
 )
 from rhosocial.user.rbac.rebac import RelationTuple
-from rhosocial.user_app.management import delete_group, delete_role
+from rhosocial.user.app.local.management import delete_group, delete_role
 
 
 def test_deleting_a_role_removes_every_link(sync_db):

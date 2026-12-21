@@ -202,7 +202,7 @@ window and realm replay.
 ## Styles and design tokens
 
 `rhosocial.css` mirrors the tokens of
-`apps/user_app/src/rhosocial/user_app/static/app.css` (`--bg`, `--surface`,
+`src/rhosocial/user/app/local/static/app.css` (`--bg`, `--surface`,
 `--text`, `--muted`, `--border`, `--accent`, `--radius`, `--font`, and their
 dark values). The file then maps them onto PatternFly 5's `--pf-v5-*`
 variables used by `keycloak.v2`, and adds a small number of component rules.

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card card--narrow">
+  <p>{{ gettext("You have signed out. The session was revoked on the server.") }}</p>
+  <p><a class="button" href="/auth/login">{{ gettext("Sign in again") }}</a></p>
+</section>
+{% endblock %}

@@ -61,12 +61,16 @@ group:<support-id>#admin@user:<support-lead-id>
 
 判定点要同时检查两者：角色回答“能做什么”，元组回答“对哪个组”。所以 `platform.lead` 能管理 `platform`，不能管理 `support`。
 
-## 接到 Keycloak
+## 登录方式
 
-示例用户是本地身份。凭据、MFA 和会话仍由 Keycloak 持有，只有绑定 provider subject 后才能登录：
+使用随包交付的 `local` 身份系统时，示例用户用本地口令登录
+（`rar-user user set-password`），会话就是 `user_sessions` 里的行，不需要任何外部服务。
+
+如果部署选择 `agentplane` 身份系统，凭据、MFA 和会话由 Keycloak 负责。示例用户仍是本地身份，
+所以要先把 provider subject 绑定进来：
 
 ```bash
 rar-user user link --id <本地用户 id> --provider keycloak --subject <sub>
 ```
 
-这条显式运维绑定是安全路径；JIT 登录只有在链接已存在，或提供方声明邮箱已验证时，才会复用已有账户。
+这条显式绑定是安全路径；提供方已验证的邮箱是唯一的自动复用依据。

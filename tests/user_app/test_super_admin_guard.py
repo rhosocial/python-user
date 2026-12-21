@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import pytest
 
-from rhosocial.user_app.management import (
+from rhosocial.user.app.local.management import (
     revoke_role_async,
     set_user_status_async,
     update_user_profile_async,
 )
-from rhosocial.user_app.profile import create_user_async
+from rhosocial.user.app.local.profile import create_user_async
 from rhosocial.user.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
 from rhosocial.user.rbac.models import AsyncRole, AsyncUserRole
 

@@ -3,8 +3,8 @@
 
 from rhosocial.user.identity.models import User
 from rhosocial.user.rbac.models import Role
-from rhosocial.user_app.epoch import bump_epoch, read_epoch
-from rhosocial.user_app.management import assign_role
+from rhosocial.user.app.local.epoch import bump_epoch, read_epoch
+from rhosocial.user.app.local.management import assign_role
 
 
 def test_bump_is_monotonic(sync_db):

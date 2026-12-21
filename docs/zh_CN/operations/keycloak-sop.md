@@ -64,10 +64,10 @@ $env:USER_PUBLIC_URL='http://<local-host>:<app-port>'
 $env:USER_STATIC_BEARER='<operator token>'
 $env:USER_APP_HOST='::'                   # Windows：同时监听 IPv4/IPv6
 $env:USER_APP_PORT='<app-port>'
-python -c "from rhosocial.user_app.web import run; run()"
+python -c "from rhosocial.user.app.agentplane.web import run; run()"
 ```
 
-必须用 `rhosocial.user_app.web.run`，不要直接 `uvicorn`：Windows 上异步 PostgreSQL 驱动拒绝默认 Proactor 事件循环，`run` 会安装 Selector 循环。
+必须用 `rhosocial.user.app.agentplane.web.run`，不要直接 `uvicorn`：Windows 上异步 PostgreSQL 驱动拒绝默认 Proactor 事件循环，`run` 会安装 Selector 循环。
 
 ## 4. 创建测试身份
 
@@ -142,7 +142,7 @@ access token 有效期后会经过 `/auth/continue`，而不是静默变成匿�
 |---|---|---|
 | `<local-host>` 访问 502，`localhost` 正常 | 应用只监听 IPv4，代理走 IPv6 | 设 `USER_APP_HOST=::` |
 | Keycloak 返回后 `auth.state_invalid` | 起始主机与 redirect URI 不一致 | 从第一次请求起就用同一主机名 |
-| 500 `No backend configured` | 应用模型未加入 `ASYNC_MODELS` | 加到 `rhosocial/user_app/bootstrap.py`；偏好模型已有测试守护 |
+| 500 `No backend configured` | 应用模型未加入 `ASYNC_MODELS` | 加到 `rhosocial/user/app/agentplane/bootstrap.py`；偏好模型已有测试守护 |
 | 普通用户访问 `/admin/users` 得到 403 | 群组树授予了管理员角色 | 检查 `group_roles` 与 `user_roles`；普通组应只带 `user` |
 | Keycloak 询问“Do you want to log out?” | 结束会话时没有 ID token hint | 预期行为；确认后 SSO 会话结束 |
 | 退出后立刻又自动登录 | Keycloak SSO 会话仍有效 | 完成 Keycloak 退出确认，再重新登录 |

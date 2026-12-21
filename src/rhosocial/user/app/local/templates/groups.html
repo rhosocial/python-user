@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input %}
+
+{% block subtitle %}
+<p class="page-subtitle">{{ gettext("Hierarchies are expressed with parent_id.") }}</p>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>{{ gettext("ID") }}</th><th>{{ gettext("Name") }}</th><th>{{ gettext("Parent") }}</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="mono">{{ row.id }}</td>
+          <td><a href="/admin/groups/{{ row.id }}">{{ row.name }}</a></td>
+          <td>{{ row.parent_id if row.parent_id is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ gettext("No groups yet.") }}</p>
+  {% endif %}
+</section>
+
+{% if can_write %}
+<section class="card">
+  <h2>{{ gettext("Create a group") }}</h2>
+  <form method="post" action="/admin/groups" class="form-grid">
+    {{ csrf_input(csrf_field, token) }}
+    <label class="field">
+      <span>{{ gettext("Name") }}</span>
+      <input name="name" required>
+    </label>
+    <label class="field">
+      <span>{{ gettext("Parent id") }} <span class="muted">({{ gettext("optional") }})</span></span>
+      <input name="parent_id" inputmode="numeric" pattern="[0-9]*">
+    </label>
+    <div class="form-actions">
+      <button class="button" type="submit">{{ gettext("Create group") }}</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

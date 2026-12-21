@@ -18,7 +18,7 @@
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import (
+from rhosocial.user.app.local.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 
@@ -48,7 +48,7 @@ from rhosocial.user.identity import federation  # external_identities
 基础模型不声明导航描述符。需要时再组合：
 
 ```python
-from rhosocial.user_app.links import user_with_profile
+from rhosocial.user.app.local.links import user_with_profile
 from rhosocial.user.identity import User
 
 LinkedUser = user_with_profile(User)

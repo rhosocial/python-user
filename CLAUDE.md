@@ -7,7 +7,7 @@
 
 - **发行名**: `rhosocial-user`（PyPI），仓库名 `python-user`
 - **版本**: 仅定义于 `pyproject.toml`
-- **Python**: >= 3.8
+- **Python**: >= 3.10
 - **上游依赖**: `rhosocial-activerecord` git 分支 `release/v1.0.0.dev30`（见 `pyproject.toml`）
 - **支持后端**: PostgreSQL（唯一受支持后端；多租户将来用 schema 隔离）
 
@@ -97,8 +97,7 @@ src/rhosocial/user/
 
 约束：
 
-- 权限名即 scope（`user.users:read`）；`user_app` 的 `ALL_SCOPES` 必须全部落在
-  默认权限里，由 `tests/user_app/test_guard.py` 守住。
+- 权限名即 scope（`user.users:read`）；应用使用的 scope 必须全部落在默认权限里。
 - `resource` / `action` 为 `"*"` 是通配；deny 优先与实例级覆盖语义不变。
 - `group_admin` 只是**能力**；对某个组的管理权还要求
   `group:<id>#admin@user:<id>` 关系元组（`can_via_relation`）。
@@ -145,7 +144,7 @@ Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
 
 ## CLI（rar-user）
 
-`rar-user` 是**应用层**命令（源码在 `rhosocial.user_app.cli`，入口名保留）；框架
+`rar-user` 是**应用层**命令（源码在 `rhosocial.user.app.local.cli`）；框架
 `rhosocial.user` 不提供 CLI。两级命令 + FQN 契约（`--backend/--connection` >
 `USER_BACKEND/` `USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
 
@@ -175,8 +174,8 @@ rhosocial-activerecord migrate \
   rhosocial.user.migrations:create_rbac_tables \
   rhosocial.user.migrations:create_audit_tables \
   rhosocial.user.migrations:add_foreign_keys \
-  rhosocial.user_app.migrations:create_user_app_tables \
-  rhosocial.user_app.migrations:add_user_app_foreign_keys \
+  rhosocial.user.app.local.migrations:create_local_app_tables \
+  rhosocial.user.app.local.migrations:add_local_app_foreign_keys \
   --backend-class <backend> --config-class <config> --config ... \
   --record-store user-migrations.json
 ```
@@ -249,7 +248,7 @@ class UserRole(...):
 
 `rar-user integrity` 报告所有仍然悬空的引用（含多态的关系元组），发现即返回非零。
 它同时是「旧库在外键迁移之前建的表」的兜底：`add_foreign_keys`（框架 v004）与
-`add_user_app_foreign_keys`（应用 v009）只补缺失的约束，按引用形状比对，不会重复添加。
+`add_local_app_foreign_keys`（应用 v009）只补缺失的约束，按引用形状比对，不会重复添加。
 
 删除只发生在两处：
 
@@ -259,164 +258,87 @@ class UserRole(...):
 用户经 Web / REST / MCP / CLI 只能走到第 2 层，接口里没有「直接删一行」的入口；模型层的
 `delete()` 保持原样，不覆写、不拦截。
 
-## 默认应用（rhosocial.user_app）
+## 应用形态（rhosocial.user.app）
 
-`user_app` 是库的默认应用形态，不属于库的零协议红线。
+一个发行包 `rhosocial-user` 同时包含框架 `rhosocial.user.*` 与自包含的本地身份应用
+`rhosocial.user.app.local`；Keycloak 版应用 `rhosocial.user.app.agentplane` 留在仓库里，
+但**不进 wheel**（`[tool.setuptools.packages.find] exclude`）。
 
-### 分发形态：同仓第二个发行包，不发布
+### 两个内建身份系统
 
-发布到包索引的只有 `rhosocial-user`（内容仅 `rhosocial.user`）。应用是同一个仓库里的
-**第二个发行包** `rhosocial-user-app`，源码在 `apps/user_app/src/rhosocial/user_app/`，
-**不发布**——它不进 `rhosocial-user` 的 wheel，也不单独上传索引：
+身份系统在部署时选定一次，之后不可切换；令牌接入永远挂在所选系统上，不会出现第二套用户体系。
 
-```powershell
-# 开发/部署都从仓库路径安装（仓库根目录执行；worktree 同理）
-uv pip install --python .venv3.15 -e . -e apps/user_app
+- `local`：自包含。账号、口令、会话、访问令牌、登录限流、可选的 RBAC 与前端
+  （登录/退出、会话管理、账户自助、step-up、管理页）都在本仓库，只依赖
+  `rhosocial.user` 的公开 API 与 `[local]` extra 的 Web 栈，**不 import
+  `rhosocial.agentplane`**。
+- `agentplane`：Keycloak/OIDC 适配（`oidc` / `keycloak_admin` / `directory_sync`），
+  复用 local 的通用模块与模板基础。
+
+其它身份系统由使用方自研适配器接入；`USER_IDENTITY_SYSTEM` 必须是已注册的名字，
+且不能由请求头或参数逐请求切换。
+
+### 分发与安装
+
+- 单一发行包：`pip install -e ".[local]"` 得到框架 + 本地应用 + Web 栈。
+- 入口：`rar-user = rhosocial.user.app.local.cli:main`。
+- 模板、静态资源与六种语言的 `.po` 作为 package-data 随包分发。
+- `requires-python = ">=3.10"`。
+- agentplane 应用需要 `rhosocial-agentplane`，它不是本发行包的依赖。
+
+### 认证、会话与令牌（local）
+
+- 口令凭证在 `password_auths`（框架 `rhosocial.user.identity.password`）。
+- `user_sessions`：只存令牌与 CSRF 的 SHA-256 摘要、过期、撤销、step-up 截止与最近活动。
+- `user_access_tokens`：个人访问令牌，原文只显示一次，库里存摘要。
+- `user_login_throttles`：按归一化标识的摘要计数，窗口 + 锁定。
+- 每次解析都检查过期、撤销与账号禁用；失败文案统一，不区分账号是否存在。
+- 首个管理员只能由 CLI/初始化流程显式创建：
+
+  ```powershell
+  rar-user init --skip-existing --admin-username admin `
+      --admin-email admin@example.io --admin-password '<长口令>'
+  # 或建表之后
+  rar-user admin create --username admin --email admin@example.io
+  ```
+
+  没有默认口令，没有隐式登录路径。
+
+### Web
+
+```bash
+uvicorn rhosocial.user.app.local.web:from_environment --factory \
+    --host 0.0.0.0 --port 8000
 ```
 
-- 库的 `pyproject.toml` 没有 `rar-user` 入口、没有 `app` extra、也没有
-  `rhosocial.user_app` 的 package-data；这些一律归 `apps/user_app/pyproject.toml`。
-- 应用依赖库本身（`rhosocial-user`）、框架（`rhosocial-agentplane[web]`）以及它直接
-  import 的第三方包；两者都按裸名声明，开发时以本地路径安装。
-- 镜像构建同时安装两个发行包（`pip install --no-deps . apps/user_app`），并把 `apps/`
-  复制进镜像（见 `Dockerfile`）。测试、CI 的 `PYTHONPATH` 必须含
-  `apps/user_app/src`，否则 `rhosocial.user_app` 无法解析。
-- 拆分的守门测试是 `tests/user_app/test_packaging_split.py`。
+关键环境变量：`USER_CONNECTION` 或 `USER_SQLITE_PATH` / `USER_DB_*`、
+`USER_IDENTITY_SYSTEM`（`local`）、`USER_SESSION_SECURE/COOKIE/TTL_SECONDS`、
+`USER_PASSWORD_MIN_LENGTH`、`USER_LOGIN_MAX_FAILURES/WINDOW_SECONDS/LOCKOUT_SECONDS`、
+`USER_STEP_UP_TTL_SECONDS`、`USER_LOCALE_MODE/LOCALE/LOCALES_EXTRA`。
 
-### 职责边界：认证 + 自助，不定义授权语义
+### 国际化
 
-- **账号与凭证**的权威是 Keycloak；user_app 不存口令、不做 MFA。
-- user_app 只负责**认证与会话**（`login` / `callback` / `logout` / `continue` /
-  `step-up`、`userinfo`）和**自助**（账户页、locale/timezone/currency 偏好、自己的
-  会话列表/撤销）。它**不定义角色、权限、组、成员关系**。
-- **授权语义归 agentplane console**（`org` / `access` 模块）或业务方自己。没有
-  console 的小组织用 **Keycloak 的 realm role / group** 表达简单角色，而不是让
-  user_app 自建第二套模型。
-- 现有 `/admin/*` 页面与 `rar-user role|permission|group` 的日常管理命令是
-  **过渡形态**：console 的 `org`/`access` 落地后退役；CLI 只保留引导、诊断、
-  恢复类命令（`init`、`doctor`、`db`、`break-glass`、`sync`、`integrity`）。
-- 判断标准：改的是“谁能做什么” → console / 业务方；改的是“你是谁、你怎么登录、
-  你的会话” → user_app。
-
-- `app.py`：ActionSpec 清单（用户/组/角色/权限/审计）+ 静态 operator bearer。
-- `web.py`：Keycloak authorization code + PKCE、签名会话 cookie、首登 JIT（本地用户 +
-  `external_identities`）；只有已有外部身份链接或 `email_verified=true` 时才复用已有
-  账户，未验证邮箱一律新建账号。REST 壳挂同一个 ASGI app；`/admin/*` 的用户/组/角色/
-  审计页是**过渡形态**（见上节边界），由 `AsyncPermissionChecker` 守护，角色授予是
-  CSRF 保护的 POST。
-  `/` 账户页展示已关联外部身份，并可直接编辑 locale/timezone/currency 偏好。
-  登录接受受信主机上的 `next` 回跳；`/auth/continue` 用 refresh token 续期
-  `RHOSOCIAL_ACCESS`，再回到目标页面（tracker 的匿名跳转入口）。
-  页面用 Jinja2 渲染，模板与静态资源随包分发。
-- `templates/` + `static/`：一份共享基础模板、设计 token 样式表（含暗色模式）与
-  本地 vendored HTMX 2.0.4。页面在没有 JS 时仍可用；HTMX 只做用户列表搜索的
-  渐进增强（`/admin/users?q=` 在 `HX-Request` 下返回表格片段）。
-- 共享交互语义草案见根目录 `UI_CONTRACT.md`：python-user 是首个实现，tracker 是
-  第二个；两边稳定后再抽取为中立的 `rhosocial-webui` 包，不提前冻结模板 API。
-- 界面文案走 gettext：`en` 是源语言；随包交付联合国六种工作语言（见下条）。语言优先级为
-  `RHOSOCIAL_LOCALE` cookie > `Accept-Language` > `en`。`.po` 运行时加载，后续可切
-  `.mo`。新增文案后在 `apps/user_app` 下提取并更新各语言目录：
+- 六种联合国工作语言，`en` 为源语言；目录在
+  `src/rhosocial/user/app/local/locales/<code>/LC_MESSAGES/messages.po`。
+- 中文统一归一化为 `zh_CN`（不交付繁体目录）；近邻语言用显式映射
+  （`pt/gl/ca`→`es`，`uk/be`→`ru`，`fa/ur`→`ar`），其余回落 `en`。
+- 阿拉伯语为 RTL；语言切换器在顶栏，六种语言各用自己的语言名。
+- `.po` 运行时加载；新增文案后：
 
   ```powershell
   pybabel extract -F babel.cfg `
-    -o src/rhosocial/user_app/locales/messages.pot src/rhosocial/user_app
+      -o src/rhosocial/user/app/local/locales/messages.pot src/rhosocial/user/app/local
+  pybabel update -i src/rhosocial/user/app/local/locales/messages.pot `
+      -d src/rhosocial/user/app/local/locales -l zh_CN
   ```
-- **国际化与本地化（联合国六种工作语言）**：`en` / `zh_CN` / `ar` / `fr` / `ru` / `es`，
-  目录在 `locales/<code>/LC_MESSAGES/messages.po`。
-  - 中文一律按**现代汉语（简体中文）**交付：`zh`、`zh-CN`、`zh-TW`、`zh-HK`、
-    `zh-Hans*`、`zh-Hant*` 全部归一化为 `zh_CN`；不提供繁体目录。
-  - 其他语言**就近匹配**：先按主语言子标签匹配；近邻语言用显式表
-    （`pt`/`gl`/`ca` → `es`，`uk`/`be` → `ru`，`fa`/`ur` → `ar`）；其余回落 `en`。
-  - 阿拉伯语为 RTL：模板按当前语言输出 `<html dir="rtl">`；样式表不得用物理左右做
-    布局关键规则，确有需要时加 `[dir="rtl"]` 覆盖。语言切换器位于顶栏，是下拉选择，
-    列出六种语言的本语言名，当前语言即选中项。
-  - 文案提取后逐条翻译，保留 `%(name)s` 占位符；目录必须是 UTF-8，禁止把控制台编码
-    损坏的 `?` 写进 `.po`。
-  - 测试覆盖：六种语言的归一化与上述变体、各目录可加载、每种语言一条代表串、
-    阿拉伯语页面的 `dir="rtl"`。
-- 退出是 CSRF 保护的 POST；`GET /auth/logout` 返回 405。清空两枚会话 cookie 后优先
-  跳到 Keycloak 的 end-session，再回到 `/auth/signed-out`。
-- Web 错误以稳定 `code` + `params` 传递（`errors.py`），模板按当前语言翻译；异常原文
-  只进日志，不渲染到页面。时间等规范值由表现层格式化。
-- `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
-- `serve.py`：`USER_*` 环境变量 → `Settings`。
-- `profile.py`：应用表 `user_infos`（username/email/display_name/status）与
-  create/lookup/update helpers；以 `user_id` 指向 `identity.users`。
-- `preferences.py`：应用表 `app_user_preferences`，保存规范代码
-  （BCP 47 locale、IANA 时区、ISO 4217 货币）；展示层负责翻译与格式化。
-- `contacts.py`：`app_user_contacts`（手机号 + 验证标记）、
-  `app_user_sensitive`（身份证号、住址）、`app_user_social_accounts`
-  （微信/Google/Facebook/Microsoft/GitHub，仅登记，不作登录链接）。
-- `models.py`：派生 `AppUser(User)` / `AsyncAppUser`，混入 `info` /
-  `preferences` 两个 1:1 关系，是应用挂接自有数据的参考写法。
-- `links.py`：`user_with_profile` 关系工厂；框架的 `rhosocial.user.links` 不再含 profile。
-- `management.py`：协议无关的管理操作（用户资料、角色、组、权限）；框架只提供
-  checker / models 等原语，门面属于应用组合根。
-- `migrations.py`：`create_user_app_tables`（v004）建立在核心迁移之后；
-  `run_migrations` 一次运行框架 + 应用两组（含 `user_infos` 与
-  `app_user_preferences`）。
 
-```bash
-uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 8000
-```
+### 分层
 
-关键环境变量：`USER_CONNECTION`、`USER_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI`、
-`USER_SESSION_SECRET/COOKIE/SECURE`、`USER_STATIC_BEARER`（REST/CLI 开发用）、
-`USER_BOOTSTRAP_ADMIN_SUB` / `USER_BOOTSTRAP_ADMIN_EMAIL`（首次登录授予
-`identity_admin`，留空则不自动授权）。
-`USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
-`manage-users` 的服务账号；配置后禁用/启用本地账户会先同步 Keycloak
-（`enabled=false` + 撤销会话），失败则拒绝本地状态变更。
-`USER_KEYCLOAK_ADMIN_AUTH_REALM` 是**签发服务账号令牌的 realm**（默认与目标
-realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通常挂在 `master`，
-两者分开配置。`USER_KEYCLOAK_ADMIN_USERNAME/PASSWORD` 是只在本机联调时可用的
-替代方式：不配客户端密钥时用该管理员账号的密码授权取得令牌。生产仍应有专用的
-`manage-users` 服务账号，且只授予管理**目标 realm** 所需的最小角色。
-`USER_TRACKER_SYNC_URL` / `USER_TRACKER_SYNC_TOKEN` 可选地同步 tracker 的
-`ghat_users.disabled_at`；同步失败进入 `app_sync_events` outbox，由 Web lifespan
-或 `rar-user sync flush` 重试。
-`USER_BREAK_GLASS_REQUEST_TOKEN` / `USER_BREAK_GLASS_APPROVE_TOKEN` 是双人恢复的
-两个独立密钥；请求默认 15 分钟过期，批准后写审计。
-本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
-`USER_STEP_UP_ACR` 指定 `/auth/step-up` 向 Keycloak 请求的认证上下文（留空则不指定）；该端点用 `prompt=login` 与 `max_age=0` 强制重新认证，然后回到受信的 `next`。资源服务器根据令牌里的 `auth_time` / `acr` 判断证据是否足够，本地会话 cookie 不回答这个问题。
-`USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
-
-### 本地开发数据库（固定）
-
-本机开发统一使用上游 PostgreSQL 测试场景
-`python-activerecord-postgres/tests/config/postgres_scenarios.yaml` 中的
-`postgres_exts_19`（服务器 `private-postgres-test.private-test.invalid`）。**同一个服务器上按用途分库**，
-不要多个用途共用一个数据库：
-
-| 用途 | 命名连接 | 数据库 | 谁在用 |
-|---|---|---|---|
-| 应用开发数据 | `connections.local_exts_19_dev` | `user_dev` | Web、CLI、示例组织 |
-| 自动化测试 | `connections.local_exts_19` | `test_db` | `tests/`（fixture 会 `drop_all`） |
-
-`tests/config/local_scenarios.yaml` 把两者都注册为命名连接；该文件与真实连接值均不入库。
-**测试库的表会被测试清空**，所以应用进程绝不能指向测试库；反过来，测试也不该写开发库。
-从 worktree 运行 CLI 时：
-
-```powershell
-$env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='connections.local_exts_19_dev'
-$env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
-rar-user init --skip-existing
-rar-user sample seed
-```
-
-Web 进程用同一个 `USER_CONNECTION`，不要另配一套数据库。
-
-同组的 tracker 用另一组库：开发数据 `ghat`，测试 `ghat_test`（由测试 fixture 自建）。
-新建用途时先 `create database`，再在 `tests/config/local_scenarios.yaml` 里登记一个
-命名连接；不在任何仓库里写死数据库名之外的真实凭据。
-
-本地开发用一个固定主机名（例如 `<local-host>`）：user-app 8081、Keycloak 8082、
-tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；只有主机名相同才能
-共享会话 cookie（端口不影响 cookie）。具体主机名只写在本机未跟踪的 `.env` 里。
-会话 cookie 有两枚：`RHOSOCIAL_SESSION`（本地签名会话，只存 `sub`/`name`/`email`/`exp`）
-与 `RHOSOCIAL_ACCESS`（Keycloak access token，供 tracker 作为资源服务器本地验签）；
-两者都不含 token 之外的身份结论，角色每次从本地 RBAC 图查询，撤销即时生效。
+- `local` 拥有通用应用表（`user_infos`、`app_user_preferences`、`app_user_contacts`、
+  `app_user_sensitive`、`app_user_social_accounts`、`app_sync_events`、
+  `app_break_glass_requests`、`app_rbac_epoch`）与认证表，以及共享模板、样式与 i18n。
+- `agentplane` 拥有 Keycloak/OIDC 相关模块，并从 `local` import 通用 helper。
+- 框架 core 永不 import `app.*`。
 
 ## 容器镜像
 
@@ -445,10 +367,9 @@ docker build --build-context agentplane=..\python-agentplane `
 
 | 操作 | 命令 |
 |------|------|
-| 测试 | `$env:PYTHONPATH='src;apps/user_app/src;tests'; .\.venv3.14\Scripts\python.exe -m pytest tests/ -q` |
-| lint | `.\.venv3.14\Scripts\ruff.exe check src/ apps/ tests/` |
+| 测试 | `$env:PYTHONPATH='src;tests'; .\.venv3.14\Scripts\python.exe -m pytest tests/ -q` |
+| lint | `.\.venv3.14\Scripts\ruff.exe check src/ tests/` |
 | 构建（仅库） | `.\.venv3.14\Scripts\python.exe -m build` |
-| 构建（应用，不发布） | `cd apps/user_app; ..\..\..\.venv3.14\Scripts\python.exe -m build` |
 
 > 后端包 FQN 约定（activerecord ≥ 1.0.0.dev30）：`USER_TEST_BACKEND` 直接写后端包根
 > （如 `rhosocial.activerecord.backend.impl.postgres`），类从 `<fqn>.backend` 解析、

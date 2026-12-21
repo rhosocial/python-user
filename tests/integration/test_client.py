@@ -66,6 +66,14 @@ def test_a_failed_status_is_reported_with_its_code() -> None:
     assert raised.value.status == 403
 
 
+def test_a_transport_failure_is_reported_as_a_snapshot_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("control plane unreachable", request=request)
+
+    with pytest.raises(SnapshotError):
+        _sync_client(handler).snapshot()
+
+
 def test_a_body_that_is_not_a_snapshot_is_reported() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"unexpected": True})

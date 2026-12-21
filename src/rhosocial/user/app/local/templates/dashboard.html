@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input, status_badge %}
+
+{% block subtitle %}
+<p class="page-subtitle">{{ gettext("Signed in to the local identity system. Roles are read from the local graph on every request.") }}</p>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid--two">
+  <section class="card">
+    <h2>{{ gettext("Account") }}</h2>
+    <dl class="facts">
+      <div><dt>{{ gettext("Username") }}</dt><dd>{{ info.username if info and info.username else '—' }}</dd></div>
+      <div><dt>{{ gettext("E-mail") }}</dt><dd>{{ info.email if info and info.email else '—' }}</dd></div>
+      <div><dt>{{ gettext("Name") }}</dt><dd>{{ info.display_name if info and info.display_name else '—' }}</dd></div>
+      <div><dt>{{ gettext("Status") }}</dt><dd>{{ status_badge(info.status if info else None) }}</dd></div>
+      <div><dt>{{ gettext("Session expires") }}</dt><dd>{{ current_session.expires_at|format_datetime if current_session and current_session.expires_at else '—' }}</dd></div>
+      <div><dt>{{ gettext("Step-up") }}</dt><dd>{% if elevated %}{{ gettext("confirmed") }}{% else %}<a href="/auth/step-up">{{ gettext("Confirm password") }}</a>{% endif %}</dd></div>
+    </dl>
+    <div class="toolbar">
+      <a class="button button--ghost" href="/account/sessions">{{ gettext("Sessions") }}</a>
+      <a class="button button--ghost" href="/account/tokens">{{ gettext("Access tokens") }}</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>{{ gettext("Preferences") }}</h2>
+    <p class="muted">{{ gettext("Stored as canonical codes; the interface translates and formats them.") }}</p>
+    <form method="post" action="/account/preferences" class="form-grid">
+      {{ csrf_input(csrf_field, token) }}
+      {% if request.state.locale_policy.switcher() %}
+      <label class="field">
+        <span>{{ gettext("Language") }}</span>
+        <select name="locale">
+          {% for code, label in request.state.locale_policy.languages() %}
+          {% set catalog = request.state.locale_policy.catalog(code) %}
+          <option value="{{ catalog }}"{% if preferences and preferences.locale|replace('-', '_') == catalog %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label class="field">
+        <span>{{ gettext("Time zone") }}</span>
+        <input name="timezone" value="{{ preferences.timezone if preferences else '' }}" required placeholder="Asia/Shanghai">
+      </label>
+      <label class="field">
+        <span>{{ gettext("Currency") }}</span>
+        <input name="currency" value="{{ preferences.currency if preferences else '' }}" required maxlength="3" placeholder="CNY">
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">{{ gettext("Save preferences") }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="grid grid--two">
+  <section class="card">
+    <h2>{{ gettext("Profile") }}</h2>
+    <form method="post" action="/account/profile" class="form-grid">
+      {{ csrf_input(csrf_field, token) }}
+      <label class="field">
+        <span>{{ gettext("Username") }}</span>
+        <input name="username" value="{{ info.username if info and info.username else '' }}" required maxlength="150" autocomplete="username">
+      </label>
+      <label class="field">
+        <span>{{ gettext("E-mail") }}</span>
+        <input name="email" type="email" value="{{ info.email if info and info.email else '' }}" autocomplete="email">
+      </label>
+      <label class="field">
+        <span>{{ gettext("Display name") }}</span>
+        <input name="display_name" value="{{ info.display_name if info and info.display_name else '' }}" maxlength="255">
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">{{ gettext("Save profile") }}</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>{{ gettext("Password") }}</h2>
+    <p class="muted">{{ gettext("Changing the password signs out every other session.") }}</p>
+    <form method="post" action="/account/password" class="form-grid">
+      {{ csrf_input(csrf_field, token) }}
+      <label class="field">
+        <span>{{ gettext("Current password") }}</span>
+        <input name="current_password" type="password" required autocomplete="current-password">
+      </label>
+      <label class="field">
+        <span>{{ gettext("New password") }}</span>
+        <input name="new_password" type="password" required autocomplete="new-password">
+      </label>
+      <label class="field">
+        <span>{{ gettext("Repeat new password") }}</span>
+        <input name="confirm_password" type="password" required autocomplete="new-password">
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">{{ gettext("Change password") }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="grid grid--two">
+  <section class="card">
+    <h2>{{ gettext("Identity details") }}</h2>
+    <p class="muted">{{ gettext("Sensitive fields are kept apart from the profile. Only a masked value is shown here.") }}</p>
+    <dl class="facts">
+      <div><dt>{{ gettext("Phone") }}</dt><dd>{{ contact.phone if contact and contact.phone else '—' }}{% if contact and contact.phone and contact.phone_verified %} <span class="muted">{{ gettext("verified") }}</span>{% endif %}</dd></div>
+      <div><dt>{{ gettext("National ID") }}</dt><dd class="mono">{{ masked_national_id or '—' }}</dd></div>
+      <div><dt>{{ gettext("Address") }}</dt><dd>{{ sensitive.address if sensitive and sensitive.address else '—' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>{{ gettext("Social accounts") }}</h2>
+    <p class="muted">{{ gettext("Registered for future binding only. A handle never authenticates anyone.") }}</p>
+    {% if social_accounts %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ gettext("Provider") }}</th>
+            <th scope="col">{{ gettext("Handle") }}</th>
+            <th scope="col">{{ gettext("State") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for social in social_accounts %}
+          <tr>
+            <td>{{ social.provider }}</td>
+            <td class="mono">{{ social.handle }}</td>
+            <td>{{ social.link_state }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">{{ gettext("No social accounts registered.") }}</p>
+    {% endif %}
+    <form method="post" action="/account/social" class="form-grid">
+      {{ csrf_input(csrf_field, token) }}
+      <label class="field">
+        <span>{{ gettext("Provider") }}</span>
+        <select name="provider">
+          {% for provider in social_providers %}
+          <option value="{{ provider }}">{{ provider }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ gettext("Handle") }}</span>
+        <input name="handle" required maxlength="255" placeholder="wxid_... / @username">
+      </label>
+      <label class="field">
+        <span>{{ gettext("Display name") }}</span>
+        <input name="display_name" maxlength="255">
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">{{ gettext("Register account") }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="grid grid--two">
+  <section class="card">
+    <h2>{{ gettext("Management") }}</h2>
+    {% if can_admin %}
+    <p class="muted">{{ gettext("User, group, role and audit pages are guarded by the local RBAC graph.") }}</p>
+    <div class="link-grid">
+      <a class="link-tile" href="/admin/users"><strong>{{ gettext("Users") }}</strong><span>{{ gettext("Profiles, status and role assignments") }}</span></a>
+      <a class="link-tile" href="/admin/groups"><strong>{{ gettext("Groups") }}</strong><span>{{ gettext("Memberships and inherited roles") }}</span></a>
+      <a class="link-tile" href="/admin/roles"><strong>{{ gettext("Roles") }}</strong><span>{{ gettext("Permissions bundled per role") }}</span></a>
+      <a class="link-tile" href="/admin/audits"><strong>{{ gettext("Audits") }}</strong><span>{{ gettext("Allow and deny decisions") }}</span></a>
+    </div>
+    {% else %}
+    <p class="muted">{{ gettext("No administration permission is granted to this account.") }}</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>{{ gettext("Linked identities") }}</h2>
+    <p class="muted">{{ gettext("External providers bound to this local account. Credentials and MFA stay with the provider.") }}</p>
+    {% if identities %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ gettext("Provider") }}</th>
+            <th scope="col">{{ gettext("Subject") }}</th>
+            <th scope="col">{{ gettext("Display name") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for identity in identities %}
+          <tr>
+            <td>{{ identity.provider }}</td>
+            <td class="mono">{{ identity.subject }}</td>
+            <td>{{ identity.display_name or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">{{ gettext("No linked identities.") }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

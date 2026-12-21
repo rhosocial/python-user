@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chip_list %}
+
+{% block subtitle %}
+<p class="page-subtitle">{{ gettext("A role is a named bundle of permissions.") }}</p>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  {% if roles %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ gettext("ID") }}</th><th>{{ gettext("Name") }}</th>
+          <th>{{ gettext("Description") }}</th><th>{{ gettext("Permissions") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for role in roles %}
+        <tr>
+          <td class="mono">{{ role.id }}</td>
+          <td><strong>{{ role.name }}</strong></td>
+          <td>{{ role.description or '—' }}</td>
+          <td class="chips">{{ chip_list(role.permissions) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ gettext("No roles defined.") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

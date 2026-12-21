@@ -33,14 +33,14 @@ try:
 except ImportError:  # Python 3.8
     from typing_extensions import Annotated
 
-from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.backend.expression.types import BigIntType, VarCharType
 from rhosocial.activerecord.base import UseSqlType
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression.types import BigIntType, VarCharType
 from rhosocial.activerecord.field import (
     CompositePKMixin,
     DefaultTimestampMixin,
 )
+from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 
 from .._sources import register_source
 from .directory import (
@@ -51,6 +51,7 @@ from .directory import (
     DirectoryGroup,
     DirectoryMembership,
     DirectorySnapshot,
+    DirectorySource,
     DirectoryUser,
 )
 from .tombstones import INTEGRATION_DOMAIN
@@ -346,7 +347,7 @@ class AsyncDirectoryProjector:
                 await self._apply_deletion(deletion)
             await self._store_version(snapshot.version)
 
-    async def pull(self, client: Any, since: int = 0) -> DirectorySnapshot:
+    async def pull(self, client: DirectorySource, since: int = 0) -> DirectorySnapshot:
         """Ask *client* for a snapshot and apply it; return what was applied.
 
         *client* is any object with an ``async def snapshot(since)`` -- the

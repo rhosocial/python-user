@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from rhosocial.user_app.contacts import (
+from rhosocial.user.app.local.contacts import (
     AsyncUserContact,
     AsyncUserSocialAccount,
     UserContact,
@@ -15,8 +15,6 @@ from rhosocial.user_app.contacts import (
     normalize_social_provider,
     register_social_account_async,
 )
-from rhosocial.user_app.profile import create_user_async
-from rhosocial.user_app.web import _ensure_local_user
 
 
 def test_phone_and_social_values_are_validated():
@@ -30,44 +28,6 @@ def test_phone_and_social_values_are_validated():
 def test_national_id_is_masked_to_the_last_four():
     assert mask_national_id("110101199001010011").endswith("0011")
     assert "110101" not in mask_national_id("110101199001010011")
-
-
-@pytest.mark.asyncio
-async def test_verified_phone_links_an_existing_account(db):
-    from rhosocial.user_app.contacts import ensure_contact_async
-
-    user = await create_user_async("phone-owner", "phone@example.io")
-    await ensure_contact_async(user, phone="13800000001", phone_verified=True)
-
-    linked = await _ensure_local_user(
-        {
-            "sub": "phone-sub",
-            "preferred_username": "kc-phone",
-            "phone_number": "13800000001",
-            "phone_number_verified": True,
-        }
-    )
-
-    assert linked.id == user.id
-
-
-@pytest.mark.asyncio
-async def test_unverified_phone_never_links_an_existing_account(db):
-    from rhosocial.user_app.contacts import ensure_contact_async
-
-    user = await create_user_async("phone-owner", "phone@example.io")
-    await ensure_contact_async(user, phone="13800000001", phone_verified=True)
-
-    other = await _ensure_local_user(
-        {
-            "sub": "unverified-phone-sub",
-            "preferred_username": "kc-phone",
-            "phone_number": "13800000001",
-            "phone_number_verified": False,
-        }
-    )
-
-    assert other.id != user.id
 
 
 @pytest.mark.asyncio

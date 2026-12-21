@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python >= 3.8
+- Python >= 3.10
 - `rhosocial-activerecord` from the `release/v1.0.0.dev30` branch (git-pinned
   in `pyproject.toml`; no PyPI release is used yet)
 - The PostgreSQL backend package, also available as an extra (see below):
@@ -46,12 +46,16 @@ pip install -e ".[dev]"
 
 | Extra | Installs |
 |---|---|
-| `dev` | `pytest`, `pytest-asyncio`, `aiosqlite`, `pyyaml`, `ruff`, `mypy`, `black` |
-| `app` | `rhosocial-agentplane`, `fastapi`, `jinja2`, `uvicorn` |
-| `postgres` | `rhosocial-activerecord-postgres` @ `release/v1.0.0.dev17` |
+| `dev` | `pytest`, `pytest-asyncio`, `aiosqlite`, `pyyaml`, `httpx`, `fastapi`, `uvicorn`, `jinja2`, `python-multipart`, `ruff`, `mypy`, `black`, `isort` |
+| `local` | the bundled web application's stack: `fastapi`, `uvicorn`, `jinja2`, `python-multipart`, `babel`, `httpx` |
+| `postgres` | `rhosocial-activerecord-postgres` (the pinned backend branch) |
 
 `aiosqlite` stays in `dev` because the pure-logic suite runs on SQLite in
 memory. Password hashing uses the standard library (`hashlib.scrypt`).
+
+The `local` extra is optional: importing `rhosocial.user.app.local.auth`,
+`admin` or `cli` works without any web package. Installing it also installs the
+`rar-user` entry point of this distribution.
 
 ## Verify the installation
 

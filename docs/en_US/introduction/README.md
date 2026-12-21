@@ -5,7 +5,7 @@
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import create_user
+from rhosocial.user.app.local.profile import create_user
 from rhosocial.user.rbac import (
     Role, Permission, RolePermission, UserRole, PermissionChecker,
 )
@@ -26,7 +26,7 @@ checker.can(alice, "write", "doc")    # False
 ## What it provides
 
 - **`users`** — one row per user: `id` and timestamps.
-- **Reference application** (`rhosocial.user_app`) — `user_infos`, an
+- **Reference application** (`rhosocial.user.app.local`) — `user_infos`, an
   application-owned profile: username, email, display name, status, with
   `UNIQUE(username)` / `UNIQUE(email)` enforced by the database.
 - **Helpers** — `create_user`, `find_by_username`, `find_by_email`,

@@ -71,7 +71,7 @@ rar-user matrix
 
 ## What the CLI registers
 
-The application CLI (`rhosocial.user_app.cli`) imports: `identity` (users),
+The application CLI (`rhosocial.user.app.local.cli`) imports: `identity` (users),
 the application profile (`user_infos`), `identity.password`,
 `identity.federation`, `rbac` core and the `audit` domain. Optional modules
 (`rbac.groups`, `rbac.rebac`, `rbac.audits`) are **not** registered by the

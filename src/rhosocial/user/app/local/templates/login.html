@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input %}
+
+{% block content %}
+<section class="card card--narrow">
+  <h2>{{ gettext("Sign in") }}</h2>
+  <p class="muted">{{ gettext("Use the username or e-mail address of your local account.") }}</p>
+  <form method="post" action="/auth/login" class="form-grid">
+    {{ csrf_input(csrf_field, token) }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span>{{ gettext("Username or e-mail") }}</span>
+      <input name="identifier" required autofocus autocomplete="username">
+    </label>
+    <label class="field">
+      <span>{{ gettext("Password") }}</span>
+      <input name="password" type="password" required autocomplete="current-password">
+    </label>
+    <div class="form-actions">
+      <button class="button" type="submit">{{ gettext("Sign in") }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

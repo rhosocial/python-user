@@ -24,7 +24,7 @@ src/rhosocial/user/
 ```
 
 ```text
-apps/user_app/src/rhosocial/user_app/  the reference application
+src/rhosocial/user/app/local/  the reference application
 ├── profile.py         user_infos (application profile)
 ├── links.py           user_with_profile
 ├── migrations.py      application table migration
@@ -106,7 +106,7 @@ registered_domains()                      # {domain: [table, ...]}
 Optional tables exist only when their module was imported:
 
 ```python
-from rhosocial.user_app import profile     # user_infos
+from rhosocial.user.app.local import profile     # user_infos
 from rhosocial.user.identity import password    # password_auths
 from rhosocial.user.identity import federation  # external_identities
 from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
@@ -134,7 +134,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import UserInfo
+from rhosocial.user.app.local.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
 cfg = PostgresConnectionConfig(
@@ -170,7 +170,7 @@ Base entities declare no navigation descriptors. Compose them when you want
 them:
 
 ```python
-from rhosocial.user_app.links import user_with_profile
+from rhosocial.user.app.local.links import user_with_profile
 from rhosocial.user.identity import User
 
 LinkedUser = user_with_profile(User)

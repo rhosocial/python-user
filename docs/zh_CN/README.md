@@ -26,4 +26,4 @@
 6. **[命令行](cli/README.md)**
 7. **[后端](backends/README.md)**
 8. **[测试](testing/README.md)**
-9. **[Keycloak 联调标准操作手册](operations/keycloak-sop.md)**：本地端到端登录、验收清单与故障排查。
+9. **[Keycloak 联调标准操作手册（agentplane 身份系统）](operations/keycloak-sop.md)**：本地端到端登录、验收清单与故障排查。

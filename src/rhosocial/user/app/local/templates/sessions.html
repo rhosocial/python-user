@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input %}
+
+{% block subtitle %}
+<p class="page-subtitle">{{ gettext("Every browser session keeps its own revocable row; only token digests are stored.") }}</p>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  {% if sessions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ gettext("ID") }}</th>
+          <th>{{ gettext("Signed in") }}</th>
+          <th>{{ gettext("Last seen") }}</th>
+          <th>{{ gettext("Expires") }}</th>
+          <th>{{ gettext("Client") }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sessions %}
+        <tr>
+          <td class="mono">{{ row.id }}{% if row.id == current_session_id %} <span class="badge badge--ok">{{ gettext("current") }}</span>{% endif %}</td>
+          <td>{{ row.created_at|format_datetime if row.created_at else '—' }}</td>
+          <td>{{ row.last_seen_at|format_datetime if row.last_seen_at else '—' }}</td>
+          <td>{{ row.expires_at|format_datetime if row.expires_at else '—' }}</td>
+          <td class="muted">{{ row.user_agent or '—' }}</td>
+          <td class="actions">
+            <form method="post" action="/account/sessions/{{ row.id }}/revoke" class="inline-form">
+              {{ csrf_input(csrf_field, token) }}
+              <button class="button button--danger button--small" type="submit">{{ gettext("Revoke") }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ gettext("No active sessions.") }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ gettext("Revoke every other session") }}</h2>
+  <p class="muted">{{ gettext("The session you are using stays signed in.") }}</p>
+  <form method="post" action="/account/sessions/revoke-others" class="toolbar">
+    {{ csrf_input(csrf_field, token) }}
+    <button class="button button--danger" type="submit">{{ gettext("Revoke other sessions") }}</button>
+  </form>
+</section>
+{% endblock %}

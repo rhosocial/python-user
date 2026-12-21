@@ -2,7 +2,7 @@
 
 ## 环境要求
 
-- Python >= 3.8
+- Python >= 3.10
 - `rhosocial-activerecord` 取自 `release/v1.0.0.dev30` 分支
   （在 `pyproject.toml` 中以 git URL 固定；尚未使用 PyPI 发行版）
 - PostgreSQL 后端包（也可通过下方 extra 安装）：
@@ -45,9 +45,9 @@ pip install -e ".[dev]"
 
 | Extra | 安装内容 |
 |---|---|
-| `dev` | `pytest`、`pytest-asyncio`、`aiosqlite`、`pyyaml`、`ruff`、`mypy`、`black` |
-| `app` | `rhosocial-agentplane`、`fastapi`、`jinja2`、`uvicorn` |
-| `postgres` | `rhosocial-activerecord-postgres` @ `release/v1.0.0.dev17` |
+| `dev` | `pytest`、`pytest-asyncio`、`aiosqlite`、`pyyaml`、`httpx`、`fastapi`、`uvicorn`、`jinja2`、`python-multipart`、`ruff`、`mypy`、`black`、`isort` |
+| `local` | 随包 Web 应用的依赖：`fastapi`、`uvicorn`、`jinja2`、`python-multipart`、`babel`、`httpx` |
+| `postgres` | `rhosocial-activerecord-postgres`（固定的后端分支） |
 
 `dev` 里仍保留 `aiosqlite`，因为纯逻辑套件跑在内存 SQLite 上。
 密码哈希使用标准库（`hashlib.scrypt`）。

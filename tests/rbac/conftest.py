@@ -204,7 +204,7 @@ from rhosocial.user.identity.password import (  # noqa: E402
     AsyncPasswordAuth,
     PasswordAuth,
 )
-from rhosocial.user_app.contacts import (  # noqa: E402
+from rhosocial.user.app.local.contacts import (  # noqa: E402
     AsyncUserContact,
     AsyncUserSensitive,
     AsyncUserSocialAccount,
@@ -212,27 +212,27 @@ from rhosocial.user_app.contacts import (  # noqa: E402
     UserSensitive,
     UserSocialAccount,
 )
-from rhosocial.user_app.epoch import (  # noqa: E402
+from rhosocial.user.app.local.epoch import (  # noqa: E402
     AsyncRbacEpoch,
     RbacEpoch,
 )
-from rhosocial.user_app.break_glass import (  # noqa: E402
+from rhosocial.user.app.local.break_glass import (  # noqa: E402
     AsyncBreakGlassRequest,
     BreakGlassRequest,
 )
-from rhosocial.user_app.sync_outbox import (  # noqa: E402
+from rhosocial.user.app.local.sync_outbox import (  # noqa: E402
     AsyncSyncEvent,
     SyncEvent,
 )
-from rhosocial.user_app.preferences import (  # noqa: E402
+from rhosocial.user.app.local.preferences import (  # noqa: E402
     AsyncUserPreferences,
     UserPreferences,
 )
-from rhosocial.user_app.profile import (  # noqa: E402
+from rhosocial.user.app.local.profile import (  # noqa: E402
     AsyncUserInfo,
     UserInfo,
 )
-from rhosocial.user_app.migrations import (  # noqa: E402
+from rhosocial.user.app.local.migrations import (  # noqa: E402
     run_migrations,
     run_migrations_async,
 )

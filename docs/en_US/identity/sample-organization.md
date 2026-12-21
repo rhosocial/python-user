@@ -73,15 +73,19 @@ A decision site checks both: the role says *what* the user may do, the tuple
 says *where*. The `platform.lead` can administer `platform` and cannot
 administer `support`.
 
-## Connecting them to Keycloak
+## Signing in
 
-The sample users are local identities. Keycloak still owns credentials, MFA
-and sessions, so a user can sign in only after the provider subject is linked:
+With the bundled `local` identity system the sample users sign in with local
+passwords (`rar-user user set-password`) and their sessions are rows in
+`user_sessions`; nothing external is required.
+
+A deployment that selects the `agentplane` identity system instead delegates
+credentials, MFA and sessions to Keycloak. The sample users are still local
+identities, so an operator must link the provider subject first:
 
 ```bash
 rar-user user link --id <local-user-id> --provider keycloak --subject <sub>
 ```
 
-This explicit operator binding is the safe path; JIT login only reuses an
-existing account when that link exists or the provider asserts a verified
-email.
+That explicit binding is the safe path; a verified provider email is the only
+automatic reuse.

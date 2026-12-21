@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block subtitle %}
+<p class="page-subtitle">{{ gettext("Accounts created by the CLI or by an administrator.") }}</p>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <form class="toolbar" method="get" action="/admin/users" role="search">
+    <label class="search">
+      <span class="search__label">{{ gettext("Search") }}</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="{{ gettext('Username or e-mail') }}"
+             autocomplete="off"
+             hx-get="/admin/users" hx-target="#users-table" hx-swap="innerHTML"
+             hx-trigger="input changed delay:300ms, search" hx-push-url="true">
+    </label>
+    <button class="button button--ghost" type="submit">{{ gettext("Search") }}</button>
+  </form>
+
+  <div id="users-table">
+    {% include "_users_table.html" %}
+  </div>
+</section>
+{% endblock %}

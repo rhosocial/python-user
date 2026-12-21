@@ -1,8 +1,8 @@
 # Multi-arch build definition for the python-user application image.
 #
-# The application is the `user_app` form of the identity library. It needs the
-# agentplane shell, which is not published to an index, so the build mounts the
-# sibling as a named context.
+# The application is the bundled local identity system. The activation core
+# and its PostgreSQL backend are not on an index, so the build mounts them as
+# named contexts.
 
 variable "TAG" {
   default = "user-app:local"
@@ -10,10 +10,6 @@ variable "TAG" {
 
 variable "REGISTRY" {
   default = ""
-}
-
-variable "AGENTPLANE_CONTEXT" {
-  default = "../python-agentplane"
 }
 
 variable "ACTIVERECORD_CONTEXT" {
@@ -36,7 +32,6 @@ function "tag" {
 target "user-app" {
   dockerfile = "Dockerfile"
   contexts = {
-    agentplane            = AGENTPLANE_CONTEXT
     activerecord          = ACTIVERECORD_CONTEXT
     activerecord-postgres = ACTIVERECORD_POSTGRES_CONTEXT
   }

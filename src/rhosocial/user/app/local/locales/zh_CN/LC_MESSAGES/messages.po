@@ -1,0 +1,784 @@
+# Chinese (Simplified, China) translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-20 15:32+0800\n"
+"PO-Revision-Date: 2026-12-15 20:23+0800\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/user/app/local/errors.py:41
+msgid "Incorrect username or password."
+msgstr "用户名或密码不正确。"
+
+#: src/rhosocial/user/app/local/errors.py:43
+#: src/rhosocial/user/app/local/errors.py:48
+#: src/rhosocial/user/app/local/errors.py:53
+#: src/rhosocial/user/app/local/errors.py:56
+msgid "Sign-in failed"
+msgstr "登录失败"
+
+#: src/rhosocial/user/app/local/errors.py:46
+msgid "Too many sign-in attempts. Please wait and try again."
+msgstr "登录尝试次数过多，请稍后再试。"
+
+#: src/rhosocial/user/app/local/errors.py:51
+msgid "Your session has expired or been revoked; please sign in again."
+msgstr "会话已过期或已被撤销，请重新登录。"
+
+#: src/rhosocial/user/app/local/errors.py:56
+msgid "This account is disabled."
+msgstr "该账户已被禁用。"
+
+#: src/rhosocial/user/app/local/errors.py:59
+msgid "The CSRF token is missing or mismatched."
+msgstr "CSRF 令牌缺失或不匹配。"
+
+#: src/rhosocial/user/app/local/errors.py:61
+#: src/rhosocial/user/app/local/errors.py:81
+#: src/rhosocial/user/app/local/errors.py:84
+#: src/rhosocial/user/app/local/errors.py:87
+#: src/rhosocial/user/app/local/errors.py:90
+#: src/rhosocial/user/app/local/errors.py:114
+msgid "Forbidden"
+msgstr "禁止访问"
+
+#: src/rhosocial/user/app/local/errors.py:64
+msgid "Please confirm your password to continue."
+msgstr "请确认密码以继续。"
+
+#: src/rhosocial/user/app/local/errors.py:66
+msgid "Confirmation required"
+msgstr "需要确认"
+
+#: src/rhosocial/user/app/local/errors.py:69
+msgid "The current password is incorrect."
+msgstr "当前密码不正确。"
+
+#: src/rhosocial/user/app/local/errors.py:71
+#: src/rhosocial/user/app/local/errors.py:76
+#: src/rhosocial/user/app/local/templates/dashboard.html:81
+#: src/rhosocial/user/app/local/templates/login.html:16
+#: src/rhosocial/user/app/local/templates/step_up.html:12
+msgid "Password"
+msgstr "密码"
+
+#: src/rhosocial/user/app/local/errors.py:74
+#, python-format
+msgid "The password must be at least %(minimum)s characters."
+msgstr "密码至少需要 %(minimum)s 个字符。"
+
+#: src/rhosocial/user/app/local/errors.py:79
+#, python-format
+msgid "Missing permission %(resource)s:%(action)s."
+msgstr "缺少权限 %(resource)s:%(action)s。"
+
+#: src/rhosocial/user/app/local/errors.py:84
+msgid "You cannot administer this group."
+msgstr "你无权管理该组。"
+
+#: src/rhosocial/user/app/local/errors.py:87
+msgid "The selected role is not available."
+msgstr "所选角色不可用。"
+
+#: src/rhosocial/user/app/local/errors.py:90
+msgid "The profile change was rejected."
+msgstr "资料修改被拒绝。"
+
+#: src/rhosocial/user/app/local/errors.py:93
+msgid "The preference change was rejected."
+msgstr "偏好修改被拒绝。"
+
+#: src/rhosocial/user/app/local/errors.py:95
+#: src/rhosocial/user/app/local/templates/dashboard.html:27
+msgid "Preferences"
+msgstr "偏好"
+
+#: src/rhosocial/user/app/local/errors.py:98
+msgid "The social account was rejected."
+msgstr "社交账号登记被拒绝。"
+
+#: src/rhosocial/user/app/local/errors.py:100
+#: src/rhosocial/user/app/local/templates/dashboard.html:116
+msgid "Social accounts"
+msgstr "社交账号"
+
+#: src/rhosocial/user/app/local/errors.py:103
+msgid "The session was not found."
+msgstr "未找到该会话。"
+
+#: src/rhosocial/user/app/local/errors.py:103
+#: src/rhosocial/user/app/local/errors.py:111
+#: src/rhosocial/user/app/local/errors.py:117
+msgid "Not found"
+msgstr "未找到"
+
+#: src/rhosocial/user/app/local/errors.py:106
+msgid "The access token name is required."
+msgstr "访问令牌名称不能为空。"
+
+#: src/rhosocial/user/app/local/errors.py:108
+#: src/rhosocial/user/app/local/templates/base.html:65
+#: src/rhosocial/user/app/local/templates/dashboard.html:22
+msgid "Access tokens"
+msgstr "访问令牌"
+
+#: src/rhosocial/user/app/local/errors.py:111
+msgid "The access token was not found."
+msgstr "未找到该访问令牌。"
+
+#: src/rhosocial/user/app/local/errors.py:114
+msgid "The group change was rejected."
+msgstr "组修改被拒绝。"
+
+#: src/rhosocial/user/app/local/errors.py:117
+#, python-format
+msgid "User %(user_id)s was not found."
+msgstr "未找到用户 %(user_id)s。"
+
+#: src/rhosocial/user/app/local/errors.py:120
+msgid "Unsupported language."
+msgstr "不支持的语言。"
+
+#: src/rhosocial/user/app/local/errors.py:120
+msgid "Unsupported language"
+msgstr "不支持的语言"
+
+#: src/rhosocial/user/app/local/errors.py:123
+msgid "This action requires a POST request."
+msgstr "此操作需要 POST 请求。"
+
+#: src/rhosocial/user/app/local/errors.py:125
+msgid "Method not allowed"
+msgstr "不允许的方法"
+
+#: src/rhosocial/user/app/local/errors.py:128
+#, python-format
+msgid "An internal error occurred. Reference: %(request_id)s."
+msgstr "发生内部错误。参考编号：%(request_id)s。"
+
+#: src/rhosocial/user/app/local/errors.py:130
+msgid "Internal error"
+msgstr "内部错误"
+
+#: src/rhosocial/user/app/local/templates/base.html:67
+#: src/rhosocial/user/app/local/templates/dashboard.html:18
+#: src/rhosocial/user/app/local/templates/step_up.html:16
+#: src/rhosocial/user/app/local/templates/tokens.html:81
+#: src/rhosocial/user/app/local/web.py:205
+msgid "Confirm password"
+msgstr "确认密码"
+
+#: src/rhosocial/user/app/local/templates/_macros.html:12
+msgid "allow"
+msgstr "允许"
+
+#: src/rhosocial/user/app/local/templates/_macros.html:12
+msgid "deny"
+msgstr "拒绝"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:3
+#, python-format
+msgid "%(count)s shown"
+msgstr "共 %(count)s 条"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:10
+#: src/rhosocial/user/app/local/templates/_users_table.html:19
+#: src/rhosocial/user/app/local/templates/audits.html:15
+#: src/rhosocial/user/app/local/templates/group_detail.html:20
+#: src/rhosocial/user/app/local/templates/groups.html:14
+#: src/rhosocial/user/app/local/templates/roles.html:15
+#: src/rhosocial/user/app/local/templates/sessions.html:15
+#: src/rhosocial/user/app/local/templates/tokens.html:24
+msgid "ID"
+msgstr "ID"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:11
+#: src/rhosocial/user/app/local/templates/_users_table.html:20
+#: src/rhosocial/user/app/local/templates/dashboard.html:13
+#: src/rhosocial/user/app/local/templates/dashboard.html:63
+#: src/rhosocial/user/app/local/templates/group_detail.html:20
+#: src/rhosocial/user/app/local/templates/user_detail.html:20
+#: src/rhosocial/user/app/local/templates/user_detail.html:47
+msgid "Username"
+msgstr "用户名"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:12
+#: src/rhosocial/user/app/local/templates/_users_table.html:21
+#: src/rhosocial/user/app/local/templates/dashboard.html:14
+#: src/rhosocial/user/app/local/templates/dashboard.html:67
+#: src/rhosocial/user/app/local/templates/group_detail.html:20
+#: src/rhosocial/user/app/local/templates/user_detail.html:24
+#: src/rhosocial/user/app/local/templates/user_detail.html:48
+msgid "E-mail"
+msgstr "邮箱"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:13
+#: src/rhosocial/user/app/local/templates/_users_table.html:22
+#: src/rhosocial/user/app/local/templates/dashboard.html:16
+#: src/rhosocial/user/app/local/templates/user_detail.html:32
+#: src/rhosocial/user/app/local/templates/user_detail.html:50
+msgid "Status"
+msgstr "状态"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:30
+#, python-format
+msgid "No users match “%(query)s”."
+msgstr "没有匹配“%(query)s”的用户。"
+
+#: src/rhosocial/user/app/local/templates/_users_table.html:30
+msgid "No users yet."
+msgstr "暂无用户。"
+
+#: src/rhosocial/user/app/local/templates/audits.html:5
+msgid "Every guarded decision, newest first (up to 200 rows)."
+msgstr "所有受保护决策，按时间倒序（最多 200 条）。"
+
+#: src/rhosocial/user/app/local/templates/audits.html:15
+#: src/rhosocial/user/app/local/templates/group_detail.html:51
+msgid "User"
+msgstr "用户"
+
+#: src/rhosocial/user/app/local/templates/audits.html:16
+msgid "Action"
+msgstr "操作"
+
+#: src/rhosocial/user/app/local/templates/audits.html:16
+msgid "Resource"
+msgstr "资源"
+
+#: src/rhosocial/user/app/local/templates/audits.html:17
+msgid "Decision"
+msgstr "决策"
+
+#: src/rhosocial/user/app/local/templates/audits.html:17
+msgid "Reason"
+msgstr "原因"
+
+#: src/rhosocial/user/app/local/templates/audits.html:35
+msgid "No audit entries yet."
+msgstr "暂无审计记录。"
+
+#: src/rhosocial/user/app/local/templates/base.html:14
+msgid "Skip to content"
+msgstr "跳到主要内容"
+
+#: src/rhosocial/user/app/local/templates/base.html:23
+msgid "Main"
+msgstr "主导航"
+
+#: src/rhosocial/user/app/local/templates/base.html:24
+#: src/rhosocial/user/app/local/templates/base.html:63
+msgid "Overview"
+msgstr "概览"
+
+#: src/rhosocial/user/app/local/templates/base.html:26
+#: src/rhosocial/user/app/local/templates/dashboard.html:173
+msgid "Users"
+msgstr "用户"
+
+#: src/rhosocial/user/app/local/templates/base.html:27
+#: src/rhosocial/user/app/local/templates/dashboard.html:174
+#: src/rhosocial/user/app/local/templates/user_detail.html:84
+msgid "Groups"
+msgstr "组"
+
+#: src/rhosocial/user/app/local/templates/base.html:28
+#: src/rhosocial/user/app/local/templates/dashboard.html:175
+#: src/rhosocial/user/app/local/templates/group_detail.html:62
+#: src/rhosocial/user/app/local/templates/user_detail.html:56
+msgid "Roles"
+msgstr "角色"
+
+#: src/rhosocial/user/app/local/templates/base.html:29
+#: src/rhosocial/user/app/local/templates/dashboard.html:176
+msgid "Audits"
+msgstr "审计"
+
+#: src/rhosocial/user/app/local/templates/base.html:41
+#: src/rhosocial/user/app/local/templates/base.html:42
+#: src/rhosocial/user/app/local/templates/dashboard.html:33
+msgid "Language"
+msgstr "语言"
+
+#: src/rhosocial/user/app/local/templates/base.html:55
+msgid "Account menu"
+msgstr "账户菜单"
+
+#: src/rhosocial/user/app/local/templates/base.html:61
+msgid "Signed in as"
+msgstr "当前登录"
+
+#: src/rhosocial/user/app/local/templates/base.html:64
+#: src/rhosocial/user/app/local/templates/dashboard.html:21
+msgid "Sessions"
+msgstr "会话"
+
+#: src/rhosocial/user/app/local/templates/base.html:72
+msgid "Sign out"
+msgstr "退出登录"
+
+#: src/rhosocial/user/app/local/templates/base.html:78
+#: src/rhosocial/user/app/local/templates/login.html:6
+#: src/rhosocial/user/app/local/templates/login.html:20
+msgid "Sign in"
+msgstr "登录"
+
+#: src/rhosocial/user/app/local/templates/base.html:97
+msgid "Identity and RBAC for rhosocial-activerecord"
+msgstr "rhosocial-activerecord 的身份与 RBAC"
+
+#: src/rhosocial/user/app/local/templates/base.html:99
+msgid "Local identity · roles resolved on every request"
+msgstr "本地身份 · 每次请求都重新解析角色"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:5
+msgid ""
+"Signed in to the local identity system. Roles are read from the local "
+"graph on every request."
+msgstr "已登录本地身份系统。每次请求都从本地权限图读取角色。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:11
+msgid "Account"
+msgstr "账户"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:15
+#: src/rhosocial/user/app/local/templates/groups.html:14
+#: src/rhosocial/user/app/local/templates/groups.html:38
+#: src/rhosocial/user/app/local/templates/roles.html:15
+#: src/rhosocial/user/app/local/templates/tokens.html:25
+#: src/rhosocial/user/app/local/templates/tokens.html:64
+msgid "Name"
+msgstr "姓名"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:17
+msgid "Session expires"
+msgstr "会话过期时间"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:18
+msgid "Step-up"
+msgstr "二次确认"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:18
+msgid "confirmed"
+msgstr "已确认"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:28
+msgid "Stored as canonical codes; the interface translates and formats them."
+msgstr "仅保存规范代码，由界面负责翻译与格式化。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:43
+msgid "Time zone"
+msgstr "时区"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:47
+msgid "Currency"
+msgstr "货币"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:51
+msgid "Save preferences"
+msgstr "保存偏好"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:59
+#: src/rhosocial/user/app/local/templates/user_detail.html:16
+#: src/rhosocial/user/app/local/templates/user_detail.html:45
+msgid "Profile"
+msgstr "资料"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:71
+#: src/rhosocial/user/app/local/templates/dashboard.html:157
+#: src/rhosocial/user/app/local/templates/dashboard.html:193
+#: src/rhosocial/user/app/local/templates/user_detail.html:28
+#: src/rhosocial/user/app/local/templates/user_detail.html:49
+msgid "Display name"
+msgstr "显示名称"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:75
+#: src/rhosocial/user/app/local/templates/user_detail.html:39
+msgid "Save profile"
+msgstr "保存资料"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:82
+msgid "Changing the password signs out every other session."
+msgstr "修改密码会退出其他所有会话。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:86
+msgid "Current password"
+msgstr "当前密码"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:90
+msgid "New password"
+msgstr "新密码"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:94
+msgid "Repeat new password"
+msgstr "再次输入新密码"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:98
+msgid "Change password"
+msgstr "修改密码"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:106
+msgid "Identity details"
+msgstr "身份信息"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:107
+msgid ""
+"Sensitive fields are kept apart from the profile. Only a masked value is "
+"shown here."
+msgstr "敏感字段与资料表分开保存，这里只显示掩码。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:109
+msgid "Phone"
+msgstr "手机号"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:109
+msgid "verified"
+msgstr "已验证"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:110
+msgid "National ID"
+msgstr "身份证号"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:111
+msgid "Address"
+msgstr "住址"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:117
+msgid "Registered for future binding only. A handle never authenticates anyone."
+msgstr "仅登记以备将来绑定；账号名绝不用于登录认证。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:123
+#: src/rhosocial/user/app/local/templates/dashboard.html:145
+#: src/rhosocial/user/app/local/templates/dashboard.html:191
+msgid "Provider"
+msgstr "提供方"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:124
+#: src/rhosocial/user/app/local/templates/dashboard.html:153
+msgid "Handle"
+msgstr "账号名"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:125
+msgid "State"
+msgstr "状态"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:140
+msgid "No social accounts registered."
+msgstr "暂无已登记社交账号。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:161
+msgid "Register account"
+msgstr "登记账号"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:169
+msgid "Management"
+msgstr "管理"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:171
+msgid "User, group, role and audit pages are guarded by the local RBAC graph."
+msgstr "用户、组、角色与审计页面由本地 RBAC 图保护。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:173
+msgid "Profiles, status and role assignments"
+msgstr "资料、状态与角色分配"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:174
+msgid "Memberships and inherited roles"
+msgstr "成员关系与继承角色"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:175
+msgid "Permissions bundled per role"
+msgstr "角色包含的权限"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:176
+msgid "Allow and deny decisions"
+msgstr "允许与拒绝的决策"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:179
+msgid "No administration permission is granted to this account."
+msgstr "此账户未获授予任何管理权限。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:184
+msgid "Linked identities"
+msgstr "已关联身份"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:185
+msgid ""
+"External providers bound to this local account. Credentials and MFA stay "
+"with the provider."
+msgstr "绑定到本地账户的外部提供方；凭据与 MFA 保留在提供方。"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:192
+msgid "Subject"
+msgstr "主体"
+
+#: src/rhosocial/user/app/local/templates/dashboard.html:208
+msgid "No linked identities."
+msgstr "暂无已关联身份。"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:6
+msgid "All groups"
+msgstr "所有组"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:7
+#: src/rhosocial/user/app/local/templates/user_detail.html:7
+msgid "local id"
+msgstr "本地 ID"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:14
+msgid "Members"
+msgstr "成员"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:34
+msgid "Remove"
+msgstr "移除"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:44
+msgid "No members yet."
+msgstr "暂无成员。"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:48
+msgid "Add a member"
+msgstr "添加成员"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:56
+msgid "Add member"
+msgstr "添加"
+
+#: src/rhosocial/user/app/local/templates/group_detail.html:70
+msgid "No roles attached to this group."
+msgstr "该组暂无角色。"
+
+#: src/rhosocial/user/app/local/templates/groups.html:5
+msgid "Hierarchies are expressed with parent_id."
+msgstr "层级通过 parent_id 表示。"
+
+#: src/rhosocial/user/app/local/templates/groups.html:14
+msgid "Parent"
+msgstr "父组"
+
+#: src/rhosocial/user/app/local/templates/groups.html:28
+msgid "No groups yet."
+msgstr "暂无组。"
+
+#: src/rhosocial/user/app/local/templates/groups.html:34
+msgid "Create a group"
+msgstr "创建组"
+
+#: src/rhosocial/user/app/local/templates/groups.html:42
+msgid "Parent id"
+msgstr "父组 ID"
+
+#: src/rhosocial/user/app/local/templates/groups.html:42
+#: src/rhosocial/user/app/local/templates/tokens.html:68
+#: src/rhosocial/user/app/local/templates/tokens.html:72
+msgid "optional"
+msgstr "可选"
+
+#: src/rhosocial/user/app/local/templates/groups.html:46
+msgid "Create group"
+msgstr "创建"
+
+#: src/rhosocial/user/app/local/templates/login.html:7
+msgid "Use the username or e-mail address of your local account."
+msgstr "请使用本地账户的用户名或电子邮件地址。"
+
+#: src/rhosocial/user/app/local/templates/login.html:12
+#: src/rhosocial/user/app/local/templates/users.html:12
+msgid "Username or e-mail"
+msgstr "用户名或邮箱"
+
+#: src/rhosocial/user/app/local/templates/roles.html:5
+msgid "A role is a named bundle of permissions."
+msgstr "角色是一组命名权限。"
+
+#: src/rhosocial/user/app/local/templates/roles.html:16
+msgid "Description"
+msgstr "描述"
+
+#: src/rhosocial/user/app/local/templates/roles.html:16
+msgid "Permissions"
+msgstr "权限"
+
+#: src/rhosocial/user/app/local/templates/roles.html:32
+msgid "No roles defined."
+msgstr "暂无角色。"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:5
+msgid ""
+"Every browser session keeps its own revocable row; only token digests are"
+" stored."
+msgstr "每个浏览器会话都有独立可撤销的记录；仅保存令牌摘要。"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:16
+msgid "Signed in"
+msgstr "登录时间"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:17
+msgid "Last seen"
+msgstr "最近活动"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:18
+#: src/rhosocial/user/app/local/templates/tokens.html:28
+msgid "Expires"
+msgstr "到期时间"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:19
+msgid "Client"
+msgstr "客户端"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:26
+msgid "current"
+msgstr "当前"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:34
+#: src/rhosocial/user/app/local/templates/tokens.html:45
+msgid "Revoke"
+msgstr "撤销"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:43
+msgid "No active sessions."
+msgstr "没有活动会话。"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:48
+msgid "Revoke every other session"
+msgstr "撤销其他所有会话"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:49
+msgid "The session you are using stays signed in."
+msgstr "你正在使用的会话会保持登录。"
+
+#: src/rhosocial/user/app/local/templates/sessions.html:52
+msgid "Revoke other sessions"
+msgstr "撤销其他会话"
+
+#: src/rhosocial/user/app/local/templates/signed_out.html:5
+msgid "You have signed out. The session was revoked on the server."
+msgstr "你已退出登录，服务器端会话已撤销。"
+
+#: src/rhosocial/user/app/local/templates/signed_out.html:6
+msgid "Sign in again"
+msgstr "重新登录"
+
+#: src/rhosocial/user/app/local/templates/step_up.html:6
+msgid "Confirm your password"
+msgstr "确认密码"
+
+#: src/rhosocial/user/app/local/templates/step_up.html:7
+msgid ""
+"Sensitive actions stay available for a short while after you confirm the "
+"password again."
+msgstr "再次确认密码后，敏感操作在短时间内仍可用。"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:5
+msgid ""
+"Personal access tokens authenticate scripts as you. The secret is shown "
+"once and only its digest is stored."
+msgstr "个人访问令牌以你的身份验证脚本。密钥只显示一次，仅保存其摘要。"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:11
+msgid "New access token"
+msgstr "新建访问令牌"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:12
+msgid "Copy it now: it cannot be shown again."
+msgstr "请立即复制：之后无法再次显示。"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:26
+#: src/rhosocial/user/app/local/templates/tokens.html:68
+msgid "Scopes"
+msgstr "权限范围"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:27
+msgid "Created"
+msgstr "创建时间"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:29
+msgid "Last used"
+msgstr "最近使用"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:40
+msgid "never"
+msgstr "永不"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:54
+msgid "No access tokens yet."
+msgstr "暂无访问令牌。"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:59
+msgid "Create an access token"
+msgstr "创建访问令牌"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:72
+msgid "Expires in days"
+msgstr "有效期（天）"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:76
+msgid "Create token"
+msgstr "创建令牌"
+
+#: src/rhosocial/user/app/local/templates/tokens.html:80
+msgid "Confirm your password before creating or revoking access tokens."
+msgstr "创建或撤销访问令牌前请先确认密码。"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:6
+msgid "All users"
+msgstr "所有用户"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:34
+msgid "active"
+msgstr "启用"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:35
+msgid "disabled"
+msgstr "禁用"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:64
+msgid "No roles assigned."
+msgstr "未分配角色。"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:68
+msgid "Assign a role"
+msgstr "分配角色"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:71
+msgid "Role"
+msgstr "角色"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:76
+msgid "Assign"
+msgstr "分配"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:92
+msgid "No group memberships."
+msgstr "未加入任何组。"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:97
+msgid "External identities"
+msgstr "外部身份"
+
+#: src/rhosocial/user/app/local/templates/user_detail.html:105
+msgid "No external identity linked."
+msgstr "未关联外部身份。"
+
+#: src/rhosocial/user/app/local/templates/users.html:4
+msgid "Accounts created by the CLI or by an administrator."
+msgstr "由命令行或管理员创建的账户。"
+
+#: src/rhosocial/user/app/local/templates/users.html:11
+#: src/rhosocial/user/app/local/templates/users.html:17
+msgid "Search"
+msgstr "搜索"
+

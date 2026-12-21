@@ -1,0 +1,104 @@
+{% from "_macros.html" import csrf_input %}
+<!doctype html>
+<html lang="{{ locale|replace('_', '-') }}" dir="{{ text_direction(locale) }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <title>{% block title %}{{ title }}{% endblock %} · rhosocial user</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ gettext("Skip to content") }}</a>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="/" aria-label="rhosocial user, home">
+        {# Replace this provisional mark with <img class="brand__logo" src="/static/logo.svg" alt=""> when the logo is ready. #}
+        <span class="brand__mark" aria-hidden="true">r</span>
+        <span class="brand__name">rhosocial <span>user</span></span>
+      </a>
+      {% if actor %}
+      <nav class="nav" aria-label="{{ gettext('Main') }}">
+        <a class="nav__link{% if section == 'home' %} is-active{% endif %}" href="/">{{ gettext("Overview") }}</a>
+        {% if can_admin %}
+        <a class="nav__link{% if section == 'users' %} is-active{% endif %}" href="/admin/users">{{ gettext("Users") }}</a>
+        <a class="nav__link{% if section == 'groups' %} is-active{% endif %}" href="/admin/groups">{{ gettext("Groups") }}</a>
+        <a class="nav__link{% if section == 'roles' %} is-active{% endif %}" href="/admin/roles">{{ gettext("Roles") }}</a>
+        <a class="nav__link{% if section == 'audits' %} is-active{% endif %}" href="/admin/audits">{{ gettext("Audits") }}</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+      <div class="topbar__tools">
+        {# The languages the deployment offers, each written in its own
+           language. The current language is the selected option, so a reader
+           always sees where they are before they read anything else. A fixed
+           deployment offers no choice and renders no switcher. #}
+        {% set policy = request.state.locale_policy %}
+        {% if policy.switcher() %}
+        <label class="locale-switch">
+          <span class="locale-switch__label">{{ gettext("Language") }}</span>
+          <select class="locale-switch__select" aria-label="{{ gettext('Language') }}"
+                  data-locale-switch>
+            {% for code, label in policy.languages() %}
+            <option value="/locale/{{ code }}?next={{ request.url.path }}"
+                    lang="{{ code }}"{% if policy.catalog(code) == locale %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        {% if actor %}
+        {% set account_label = account.email if account and account.email else 'user ' ~ actor.id %}
+        <div class="account">
+          <details class="menu">
+            <summary class="menu__trigger" aria-label="{{ gettext('Account menu') }}">
+              <span class="avatar" aria-hidden="true">{{ account_label[0]|upper }}</span>
+              <span class="menu__label">{{ account_label }}</span>
+              <span class="menu__caret" aria-hidden="true"></span>
+            </summary>
+            <div class="menu__panel">
+              <p class="menu__heading">{{ gettext("Signed in as") }}</p>
+              <p class="menu__email">{{ account_label }}</p>
+              <a class="menu__item" href="/">{{ gettext("Overview") }}</a>
+              <a class="menu__item" href="/account/sessions">{{ gettext("Sessions") }}</a>
+              <a class="menu__item" href="/account/tokens">{{ gettext("Access tokens") }}</a>
+              {% if not elevated %}
+              <a class="menu__item" href="/auth/step-up">{{ gettext("Confirm password") }}</a>
+              {% endif %}
+              <hr class="menu__sep">
+              <form method="post" action="/auth/logout" class="menu__form">
+                {{ csrf_input(csrf_field, token) }}
+                <button class="menu__item menu__item--button" type="submit">{{ gettext("Sign out") }}</button>
+              </form>
+            </div>
+          </details>
+        </div>
+        {% else %}
+        <a class="button button--ghost" href="/auth/login">{{ gettext("Sign in") }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <div class="page-head">
+      <div>
+        <h1>{{ title }}</h1>
+        {% block subtitle %}{% endblock %}
+      </div>
+      {% block actions %}{% endblock %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>
+        <strong>rhosocial user</strong>
+        <span class="muted">{{ gettext("Identity and RBAC for rhosocial-activerecord") }}</span>
+      </p>
+      <p class="muted">{{ gettext("Local identity · roles resolved on every request") }}</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -46,9 +46,14 @@ class SnapshotHttpClient:
         headers = {"Accept": "application/json"}
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
-        response = self._client.get(
-            self._base_url + self.PATH, params={"since": since}, headers=headers
-        )
+        try:
+            response = self._client.get(
+                self._base_url + self.PATH, params={"since": since}, headers=headers
+            )
+        except httpx.HTTPError as exc:
+            # A dead transport is the same failure as a bad answer: the port
+            # promises SnapshotError, never an httpx exception.
+            raise SnapshotError(0, f"transport error: {exc}") from exc
         return self.parse(response)
 
     def close(self) -> None:
@@ -93,9 +98,12 @@ class AsyncSnapshotHttpClient:
         headers = {"Accept": "application/json"}
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
-        response = await self._client.get(
-            self._base_url + self.PATH, params={"since": since}, headers=headers
-        )
+        try:
+            response = await self._client.get(
+                self._base_url + self.PATH, params={"since": since}, headers=headers
+            )
+        except httpx.HTTPError as exc:
+            raise SnapshotError(0, f"transport error: {exc}") from exc
         return SnapshotHttpClient.parse(response)
 
     async def aclose(self) -> None:

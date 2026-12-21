@@ -8,7 +8,7 @@
 
 ## 最低版本要求
 
-- Python >= 3.8（测试套件同时覆盖 3.15）
+- Python >= 3.10（测试套件同时覆盖 3.15）
 - `rhosocial-activerecord` @ `release/v1.0.0.dev30`（git 固定）
 - 一个后端：唯一受支持的是 PostgreSQL，需要 `rhosocial-activerecord-postgres` 及其驱动
 

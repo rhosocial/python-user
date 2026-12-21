@@ -6,10 +6,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rhosocial-user"
 version = "1.0.0.dev1"
-description = "Identity and RBAC authorization for rhosocial-activerecord"
+description = "Identity, RBAC authorization and a local identity app for rhosocial-activerecord"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 authors = [
     { name = "rhosocial", email = "dev@rhosocial.org" }
 ]
@@ -22,8 +22,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -33,24 +31,39 @@ classifiers = [
 ]
 dependencies = [
     "rhosocial-activerecord @ git+https://github.com/rhosocial/python-activerecord.git@feature/backend-suggestions",
-    "pydantic>=2.12.0; python_version >= '3.9'",
-    "pydantic>=2.10.6; python_version == '3.8'",
+    "pydantic>=2.12.0",
     "typing-extensions>=4.12.0",
+    # Windows has no system time-zone database; preferences validate IANA names.
+    "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]
+# The web stack of the bundled local identity system. Import it lazily: the
+# library and the CLI work without these packages installed.
+local = [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "python-multipart",
+    "babel>=2.12",
+    "httpx",
+]
 dev = [
     "babel>=2.12",
     "pytest",
     "pytest-asyncio",
     "aiosqlite",
     "pyyaml",
+    "httpx",
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "python-multipart",
     "ruff>=0.1.0",
     "mypy>=1.0.0,<1.14.0",
     "black>=23.0.0",
+    "isort>=5.12",
 ]
-# The default application (rhosocial.user_app) is not part of this
-# distribution: it lives in apps/user_app as its own, unpublished package.
 
 # PostgreSQL is the only supported backend. The extra pins the matching
 # release branch of its package.
@@ -58,13 +71,33 @@ postgres = [
     "rhosocial-activerecord-postgres @ git+https://github.com/rhosocial/python-activerecord-postgres.git@feature/backend-suggestions",
 ]
 
+[project.scripts]
+rar-user = "rhosocial.user.app.local.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/rhosocial/python-user"
 Repository = "https://github.com/rhosocial/python-user.git"
 
+[tool.setuptools]
+# Only the files listed in package-data ship; without this, files under an
+# excluded subpackage can still ride along as data of its parent package.
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = true
+# The Keycloak-backed shell stays in the repository for deployments that use
+# it, but it is not part of this wheel: only the self-contained local system
+# ships.
+exclude = ["rhosocial.user.app.agentplane*"]
+
+[tool.setuptools.package-data]
+"rhosocial.user.app.local" = [
+    "templates/*.html",
+    "static/*",
+    "locales/*.pot",
+    "locales/*/LC_MESSAGES/*.po",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -76,7 +109,13 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py38"
+target-version = "py310"
+
+[tool.isort]
+profile = "black"
+
+[tool.black]
+target-version = ["py310"]
 
 [tool.ruff.lint]
 select = ["E", "F", "B"]
@@ -85,7 +124,7 @@ select = ["E", "F", "B"]
 ignore = ["B008", "B024"]
 
 [tool.mypy]
-python_version = "3.8"
+python_version = "3.10"
 warn_return_any = true
 warn_unused_configs = true
 
@@ -93,7 +132,7 @@ warn_unused_configs = true
 module = ["rhosocial.activerecord.*"]
 ignore_missing_imports = true
 
-# Third-party packages whose sources use syntax newer than the 3.8 analysis
+# Third-party packages whose sources use syntax newer than the 3.10 analysis
 # target; skip analyzing them entirely.
 [[tool.mypy.overrides]]
 module = ["anyio.*", "fastapi.*", "httpx.*", "starlette.*", "pydantic.*"]

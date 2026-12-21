@@ -6,7 +6,7 @@
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import create_user
+from rhosocial.user.app.local.profile import create_user
 from rhosocial.user.rbac import (
     Role, Permission, RolePermission, UserRole, PermissionChecker,
 )
@@ -27,7 +27,7 @@ checker.can(alice, "write", "doc")    # False
 ## 提供什么
 
 - **`users`** — 每用户一行：`id` 与时间戳。
-- **参考应用**（`rhosocial.user_app`）— `user_infos` 是应用自有的资料表：
+- **参考应用**（`rhosocial.user.app.local`）— `user_infos` 是应用自有的资料表：
   username、email、display_name、status，并由数据库强制
   `UNIQUE(username)` / `UNIQUE(email)`。
 - **Helper** — `create_user`、`find_by_username`、`find_by_email`、

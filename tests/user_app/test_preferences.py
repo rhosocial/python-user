@@ -3,9 +3,8 @@
 
 import pytest
 
-from rhosocial.user.identity.models import AsyncUser
-from rhosocial.user_app.models import AsyncAppUser
-from rhosocial.user_app.preferences import (
+from rhosocial.user.app.local.models import AsyncAppUser
+from rhosocial.user.app.local.preferences import (
     AsyncUserPreferences,
     ensure_preferences_async,
     get_preferences_async,
@@ -14,6 +13,7 @@ from rhosocial.user_app.preferences import (
     normalize_timezone,
     update_preferences_async,
 )
+from rhosocial.user.identity.models import AsyncUser
 
 
 def test_canonical_value_validation():
@@ -28,7 +28,7 @@ def test_canonical_value_validation():
 
 
 def test_bootstrap_binds_the_preferences_model():
-    from rhosocial.user_app.bootstrap import ASYNC_MODELS
+    from rhosocial.user.app.local.bootstrap import ASYNC_MODELS
 
     assert AsyncUserPreferences in ASYNC_MODELS
 

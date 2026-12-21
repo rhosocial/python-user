@@ -13,7 +13,7 @@ rhosocial-activerecord.
   idempotently (`--no-seed` to skip); seeding creates no users or groups.
   `"*"` in a permission's `resource` or `action` is now a wildcard, so
   `super_admin` covers a new permission without editing the role.
-- **Default web application** (`rhosocial.user_app.web`): Keycloak
+- **Default web application** (`rhosocial.user.app.agentplane.web`): Keycloak
   authorization-code + PKCE login, a signed HttpOnly session cookie, a second
   `RHOSOCIAL_ACCESS` cookie carrying the access token for sibling resource
   servers, and JIT creation of the local user plus the `external_identities`
@@ -25,6 +25,13 @@ rhosocial-activerecord.
 
 ### Changed
 
+- **One distribution with a local identity system**: `rhosocial-user` now
+  ships `rhosocial.user.app.local` (password login, durable hashed sessions
+  and access tokens, step-up, self-service, admin pages and `rar-user`)
+  alongside the framework; the `[local]` extra carries its web stack. The
+  Keycloak-backed shell moved to `rhosocial.user.app.agentplane` and is
+  excluded from the wheel. `requires-python` is now `>=3.10`, and the retired
+  `rhosocial.user_app` package and `apps/user_app` distribution are gone.
 - **PostgreSQL is the only supported backend.** The `mysql`, `mariadb`,
   `firebird`, `sqlserver`, `oracle` and `all-backends` extras are removed;
   `postgres` remains, and SQLite is kept only as the zero-configuration

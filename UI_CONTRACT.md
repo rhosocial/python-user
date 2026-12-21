@@ -1,6 +1,6 @@
 # UI interaction contract (draft)
 
-Status: **draft**. The first implementation is `rhosocial.user_app` (python-user).
+Status: **draft**. The first implementation is `rhosocial.user.app.local` (python-user).
 The second implementation will be the GitHub Actions tracker. This file is not a
 package yet; it is the contract the two implementations are measured against.
 
@@ -234,7 +234,7 @@ places, and the differences are not a reason to widen the contract yet:
 - **No flash.** Writes redirect back to the queue, and the changed row is the
   feedback. A success banner is a future addition.
 - **A local copy of the templates and stylesheet.** The tracker does not depend
-  on `rhosocial.user_app`; the shared copy is vendored until extraction.
+  on `rhosocial.user.app.local`; the shared copy is vendored until extraction.
 - **Framework-rendered completion and error pages stay English.** The tracker
   localises its own view/manage/invalid/forbidden pages; the framework's
   post-submit page still renders with the default environment until the

@@ -9,7 +9,7 @@ import pytest
 from rhosocial.activerecord.backend.impl.sqlite.config import (
     SQLiteConnectionConfig,
 )
-from rhosocial.user_app.cli import build_parser, main
+from rhosocial.user.app.local.cli import build_parser, main
 
 
 @pytest.fixture

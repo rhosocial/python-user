@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input %}
+
+{% block subtitle %}
+<p class="page-subtitle">{{ gettext("Personal access tokens authenticate scripts as you. The secret is shown once and only its digest is stored.") }}</p>
+{% endblock %}
+
+{% block content %}
+{% if issued_token %}
+<section class="card">
+  <h2>{{ gettext("New access token") }}</h2>
+  <p>{{ gettext("Copy it now: it cannot be shown again.") }}</p>
+  <p class="mono">{{ issued_token }}</p>
+  <p class="muted">{{ issued_token_name }}{% if issued_token_scopes %} · {{ issued_token_scopes }}{% endif %}</p>
+</section>
+{% endif %}
+
+<section class="card">
+  {% if tokens %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ gettext("ID") }}</th>
+          <th>{{ gettext("Name") }}</th>
+          <th>{{ gettext("Scopes") }}</th>
+          <th>{{ gettext("Created") }}</th>
+          <th>{{ gettext("Expires") }}</th>
+          <th>{{ gettext("Last used") }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in tokens %}
+        <tr>
+          <td class="mono">{{ row.id }}</td>
+          <td><strong>{{ row.name }}</strong></td>
+          <td class="mono">{{ row.scopes or '—' }}</td>
+          <td>{{ row.created_at|format_datetime if row.created_at else '—' }}</td>
+          <td>{{ row.expires_at|format_datetime if row.expires_at else gettext("never") }}</td>
+          <td>{{ row.last_used_at|format_datetime if row.last_used_at else '—' }}</td>
+          <td class="actions">
+            <form method="post" action="/account/tokens/{{ row.id }}/revoke" class="inline-form">
+              {{ csrf_input(csrf_field, token) }}
+              <button class="button button--danger button--small" type="submit">{{ gettext("Revoke") }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ gettext("No access tokens yet.") }}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ gettext("Create an access token") }}</h2>
+  {% if elevated %}
+  <form method="post" action="/account/tokens" class="form-grid">
+    {{ csrf_input(csrf_field, token) }}
+    <label class="field">
+      <span>{{ gettext("Name") }}</span>
+      <input name="name" required maxlength="120" placeholder="ci-deploy">
+    </label>
+    <label class="field">
+      <span>{{ gettext("Scopes") }} <span class="muted">({{ gettext("optional") }})</span></span>
+      <input name="scopes" maxlength="255" placeholder="user.read user.write">
+    </label>
+    <label class="field">
+      <span>{{ gettext("Expires in days") }} <span class="muted">({{ gettext("optional") }})</span></span>
+      <input name="expires_in_days" inputmode="numeric" pattern="[0-9]*">
+    </label>
+    <div class="form-actions">
+      <button class="button" type="submit">{{ gettext("Create token") }}</button>
+    </div>
+  </form>
+  {% else %}
+  <p class="muted">{{ gettext("Confirm your password before creating or revoking access tokens.") }}</p>
+  <p><a class="button" href="/auth/step-up?next=/account/tokens">{{ gettext("Confirm password") }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

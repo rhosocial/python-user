@@ -83,10 +83,10 @@ $env:USER_PUBLIC_URL='http://<local-host>:<app-port>'
 $env:USER_STATIC_BEARER='<operator token>'
 $env:USER_APP_HOST='::'                   # Windows: listen on IPv4 and IPv6
 $env:USER_APP_PORT='<app-port>'
-python -c "from rhosocial.user_app.web import run; run()"
+python -c "from rhosocial.user.app.agentplane.web import run; run()"
 ```
 
-Use `rhosocial.user_app.web.run`, not bare `uvicorn`: on Windows the async
+Use `rhosocial.user.app.agentplane.web.run`, not bare `uvicorn`: on Windows the async
 PostgreSQL driver refuses the default Proactor loop, and `run` installs a
 Selector loop.
 
@@ -174,7 +174,7 @@ silently becoming anonymous.
 |---|---|---|
 | Browser shows 502 on `<local-host>`, `localhost` works | app listens on IPv4 only while the proxy reaches IPv6 | set `USER_APP_HOST=::` |
 | `auth.state_invalid` after Keycloak | started on a different host than the redirect URI | use one hostname from the first request |
-| 500 `No backend configured` | an application model is missing from `ASYNC_MODELS` | add it to `rhosocial/user_app/bootstrap.py`; a test guards the preference model |
+| 500 `No backend configured` | an application model is missing from `ASYNC_MODELS` | add it to `rhosocial/user/app/agentplane/bootstrap.py`; a test guards the preference model |
 | `/admin/users` 403 for a regular user | the group tree grants an administrator role | inspect `group_roles` and `user_roles`; regular groups should carry `user` |
 | Keycloak asks “Do you want to log out?” | end-session was called without an ID token hint | expected; confirming ends the SSO session |
 | Login immediately returns to the app after logout | Keycloak SSO session is still active | complete the Keycloak logout confirmation, then sign in again |

@@ -13,7 +13,7 @@ class _SQLiteProvider(RBACProviderBase):
 
     def setup_rbac_models(self):
         from rhosocial.user.identity.models import User
-        from rhosocial.user_app.profile import UserInfo
+        from rhosocial.user.app.local.profile import UserInfo
         from rhosocial.user.rbac.models import (
             Role, Permission, UserRole, RolePermission,
         )
@@ -36,7 +36,7 @@ class _SQLiteProvider(RBACProviderBase):
 
     def cleanup_after_test(self):
         from rhosocial.user.identity.models import User
-        from rhosocial.user_app.profile import UserInfo
+        from rhosocial.user.app.local.profile import UserInfo
         from rhosocial.user.rbac.models import (
             Role, Permission, UserRole, RolePermission,
         )

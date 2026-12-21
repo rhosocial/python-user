@@ -24,7 +24,7 @@ src/rhosocial/user/
 ```
 
 ```text
-apps/user_app/src/rhosocial/user_app/  参考应用
+src/rhosocial/user/app/local/  参考应用
 ├── profile.py         user_infos（应用资料表）
 ├── links.py           user_with_profile
 ├── migrations.py      应用表迁移
@@ -103,7 +103,7 @@ registered_domains()                      # {域: [表名, ...]}
 可选表只有在 import 对应模块后才存在：
 
 ```python
-from rhosocial.user_app import profile     # user_infos
+from rhosocial.user.app.local import profile     # user_infos
 from rhosocial.user.identity import password    # password_auths
 from rhosocial.user.identity import federation  # external_identities
 from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
@@ -129,7 +129,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import UserInfo
+from rhosocial.user.app.local.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
 cfg = PostgresConnectionConfig(
@@ -162,7 +162,7 @@ for model in (UserInfo, Role, Permission, UserRole, RolePermission):
 基础实体不声明任何导航描述符。需要时再组合：
 
 ```python
-from rhosocial.user_app.links import user_with_profile
+from rhosocial.user.app.local.links import user_with_profile
 from rhosocial.user.identity import User
 
 LinkedUser = user_with_profile(User)

@@ -33,5 +33,5 @@ Identity and RBAC authorization for
 6. **[CLI](cli/README.md)**
 7. **[Backends](backends/README.md)**
 8. **[Testing](testing/README.md)**
-9. **[Keycloak integration SOP](operations/keycloak-sop.md)**: local
+9. **[Keycloak integration SOP (agentplane identity system)](operations/keycloak-sop.md)**: local
    end-to-end login, acceptance checks and troubleshooting.

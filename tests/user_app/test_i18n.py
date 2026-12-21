@@ -7,16 +7,8 @@ import re
 
 import pytest
 from babel.messages.pofile import read_po
-from fastapi.testclient import TestClient
-from rhosocial.user.identity import federation
-from rhosocial.user_app.profile import create_user_async
-from rhosocial.user.rbac.models import (
-    AsyncPermission,
-    AsyncRole,
-    AsyncRolePermission,
-    AsyncUserRole,
-)
-from rhosocial.user_app.i18n import (
+
+from rhosocial.user.app.local.i18n import (
     DEFAULT_LOCALE,
     LOCALES_DIR,
     SUPPORTED_LOCALES,
@@ -26,13 +18,9 @@ from rhosocial.user_app.i18n import (
     text_direction,
     translations,
 )
-from rhosocial.user_app.session import encode_session
-from rhosocial.user_app.settings import Settings
-from rhosocial.user_app.web import create_web_app
+from rhosocial.user.app.local.settings import Settings
 
-SECRET = "i18n-session-secret"
-COOKIE = "ut_session"
-ADMIN_SUB = "i18n-admin"
+ADMIN_PASSWORD = "correct horse battery"
 
 #: One label per catalogue, so a load failure or an empty file cannot pass.
 SIGN_OUT = {
@@ -53,10 +41,32 @@ def _settings() -> Settings:
         connection=None,
         bearer_token="operator-key",
         trusted_domains=("testserver",),
-        session_secret=SECRET,
-        session_cookie=COOKIE,
+        session_cookie="ut_session",
         session_secure=False,
     )
+
+
+def _csrf(html: str) -> str:
+    match = re.search(r'name="csrf_token" value="([^"]+)"', html)
+    assert match, html[:400]
+    return match.group(1)
+
+
+async def _sign_in(client, username: str = "admin", password: str = ADMIN_PASSWORD):
+    page = await client.get("/auth/login")
+    token = _csrf(page.text)
+    signed_in = await client.post(
+        "/auth/login",
+        data={
+            "identifier": username,
+            "password": password,
+            "csrf_token": token,
+            "next": "/",
+        },
+        follow_redirects=False,
+    )
+    assert signed_in.status_code == 303, signed_in.text[:400]
+    return signed_in
 
 
 def test_the_six_united_nations_working_languages_are_shipped() -> None:
@@ -170,31 +180,10 @@ def test_every_catalogue_covers_the_extracted_template() -> None:
         assert not missing, f"{locale} misses {missing}"
 
 
-async def _admin_client() -> TestClient:
-    admin = await create_user_async("i18n-admin", "i18n-admin@example.io")
-    role = AsyncRole(name="i18n-admin", description="test administrator")
-    await role.save()
-    permission = AsyncPermission(
-        name="user.users:read", resource="user.users", action="read"
-    )
-    await permission.save()
-    await AsyncRolePermission(role_id=role.id, permission_id=permission.id).save()
-    await AsyncUserRole(user_id=admin.id, role_id=role.id).save()
-    await federation.link_external_identity_async(admin, "keycloak", ADMIN_SUB)
-    app = create_web_app(_settings(), configure_models=False)
-    client = TestClient(app, base_url="https://testserver")
-    client.cookies.set(
-        COOKIE,
-        encode_session(subject=ADMIN_SUB, secret=SECRET, ttl_seconds=300, name="Admin"),
-    )
-    return client
-
-
-async def test_chinese_cookie_renders_chinese_shell(db):
-    client = await _admin_client()
-    with client:
-        client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
-        page = client.get("/admin/users")
+async def test_chinese_cookie_renders_chinese_shell(db, admin, client):
+    await _sign_in(client)
+    client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
+    page = await client.get("/admin/users")
 
     assert page.status_code == 200
     assert "用户" in page.text
@@ -203,10 +192,9 @@ async def test_chinese_cookie_renders_chinese_shell(db):
     assert 'dir="ltr"' in page.text
 
 
-async def test_the_switcher_lists_six_languages_with_native_names(db):
-    client = await _admin_client()
-    with client:
-        page = client.get("/admin/users")
+async def test_the_switcher_lists_six_languages_with_native_names(db, admin, client):
+    await _sign_in(client)
+    page = await client.get("/admin/users")
 
     assert page.status_code == 200
     assert 'class="locale-switch__select"' in page.text
@@ -216,11 +204,10 @@ async def test_the_switcher_lists_six_languages_with_native_names(db):
         assert f'value="/locale/{code}?next=/admin/users"' in page.text
 
 
-async def test_the_switcher_marks_the_current_language_as_selected(db):
-    client = await _admin_client()
-    with client:
-        client.cookies.set("RHOSOCIAL_LOCALE", "ru")
-        page = client.get("/admin/users")
+async def test_the_switcher_marks_the_current_language_as_selected(db, admin, client):
+    await _sign_in(client)
+    client.cookies.set("RHOSOCIAL_LOCALE", "ru")
+    page = await client.get("/admin/users")
 
     assert page.status_code == 200
     options = re.findall(r"<option\b[^>]*>.*?</option>", page.text, re.S)
@@ -229,22 +216,35 @@ async def test_the_switcher_marks_the_current_language_as_selected(db):
     assert "Русский" in selected[0]
 
 
-async def test_accept_language_chooses_chinese_without_a_cookie(db):
-    client = await _admin_client()
-    with client:
-        page = client.get("/admin/users", headers={"Accept-Language": "zh-CN,zh;q=0.9"})
+async def test_accept_language_chooses_chinese_without_a_cookie(db, admin, client):
+    await _sign_in(client)
+    page = await client.get(
+        "/admin/users", headers={"Accept-Language": "zh-CN,zh;q=0.9"}
+    )
 
     assert page.status_code == 200
     assert "用户" in page.text
 
 
-def test_switching_language_sets_the_cookie_and_keeps_relative_redirects() -> None:
+async def test_switching_language_sets_the_cookie_and_keeps_relative_redirects(db):
+    from httpx import ASGITransport, AsyncClient
+
+    from rhosocial.user.app.local.web import create_web_app
+
     app = create_web_app(_settings(), configure_models=False)
-    with TestClient(app, base_url="https://testserver") as client:
-        switched = client.get("/locale/zh_CN?next=/admin/users", follow_redirects=False)
-        unsafe = client.get("/locale/en?next=//evil.example", follow_redirects=False)
-        unknown = client.get("/locale/de")
-        arabic = client.get("/locale/ar?next=/admin/users", follow_redirects=False)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        switched = await client.get(
+            "/locale/zh-CN?next=/admin/users", follow_redirects=False
+        )
+        unsafe = await client.get(
+            "/locale/en?next=//evil.example", follow_redirects=False
+        )
+        unknown = await client.get("/locale/de")
+        arabic = await client.get(
+            "/locale/ar?next=/admin/users", follow_redirects=False
+        )
         final_cookie = client.cookies.get("RHOSOCIAL_LOCALE")
 
     assert switched.status_code == 303
@@ -256,34 +256,30 @@ def test_switching_language_sets_the_cookie_and_keeps_relative_redirects() -> No
     assert unknown.status_code == 400
 
 
-def test_an_expired_login_asks_the_person_to_sign_in_again() -> None:
+async def test_a_method_error_is_localized_and_arabic_is_right_to_left(db):
+    from httpx import ASGITransport, AsyncClient
+
+    from rhosocial.user.app.local.web import create_web_app
+
     app = create_web_app(_settings(), configure_models=False)
-    with TestClient(app, base_url="https://testserver") as client:
-        english = client.get("/auth/callback?code=code&state=stale")
-        client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
-        chinese = client.get("/auth/callback?code=code&state=stale")
-
-    assert "auth.state_invalid" in english.text
-    assert "Your sign-in has expired; please sign in again." in english.text
-    assert "登录已过期，请重新登录。" in chinese.text
-
-
-def test_an_arabic_page_is_right_to_left() -> None:
-    app = create_web_app(_settings(), configure_models=False)
-    with TestClient(app, base_url="https://testserver") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        english = await client.get("/auth/logout")
         client.cookies.set("RHOSOCIAL_LOCALE", "ar")
-        page = client.get("/auth/callback?code=code&state=stale")
+        arabic = await client.get("/auth/logout")
 
-    assert page.status_code == 400
-    assert '<html lang="ar" dir="rtl">' in page.text
-    assert "انتهت صلاحية تسجيل دخولك؛ يرجى تسجيل الدخول مرة أخرى." in page.text
+    assert english.status_code == 405
+    assert "http.post_required" in english.text
+    assert arabic.status_code == 405
+    assert '<html lang="ar" dir="rtl">' in arabic.text
+    assert "يتطلب هذا الإجراء طلب POST." in arabic.text
 
 
-async def test_not_found_is_localized_and_carries_a_code(db):
-    client = await _admin_client()
-    with client:
-        client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
-        page = client.get("/admin/users/999")
+async def test_not_found_is_localized_and_carries_a_code(db, admin, client):
+    await _sign_in(client)
+    client.cookies.set("RHOSOCIAL_LOCALE", "zh_CN")
+    page = await client.get("/admin/users/999")
 
     assert page.status_code == 404
     assert "未找到用户 999。" in page.text

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from rhosocial.user_app.cli.integrity import missing_values, scan
+from rhosocial.user.app.local.cli.integrity import missing_values, scan
 
 
 def test_missing_values_reports_only_real_dangling_references() -> None:

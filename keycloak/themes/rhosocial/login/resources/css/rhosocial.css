@@ -5,7 +5,7 @@
  * theme.properties), so rules of equal specificity win here.
  *
  * The tokens mirror the user application stylesheet
- * (apps/user_app/src/rhosocial/user_app/static/app.css): one palette for
+ * (src/rhosocial/user/app/local/static/app.css): one palette for
  * the Keycloak pages and the application pages. No web fonts, no CDN.
  */
 

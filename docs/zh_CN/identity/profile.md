@@ -57,7 +57,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user_app.profile import create_user, find_by_username
+from rhosocial.user.app.local.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -78,7 +78,7 @@ from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
 from rhosocial.user.identity.models import User
-from rhosocial.user_app.profile import UserInfo
+from rhosocial.user.app.local.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

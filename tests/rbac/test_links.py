@@ -7,7 +7,7 @@ from rhosocial.user.rbac.groups import UserGroup
 from rhosocial.user.links import (
     user_with_roles, user_with_groups,
 )
-from rhosocial.user_app.links import user_with_profile
+from rhosocial.user.app.local.links import user_with_profile
 
 from helpers import make_user, make_user_async, make_role, assign
 

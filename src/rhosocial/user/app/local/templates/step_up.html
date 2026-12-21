@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_input %}
+
+{% block content %}
+<section class="card card--narrow">
+  <h2>{{ gettext("Confirm your password") }}</h2>
+  <p class="muted">{{ gettext("Sensitive actions stay available for a short while after you confirm the password again.") }}</p>
+  <form method="post" action="/auth/step-up" class="form-grid">
+    {{ csrf_input(csrf_field, token) }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span>{{ gettext("Password") }}</span>
+      <input name="password" type="password" required autofocus autocomplete="current-password">
+    </label>
+    <div class="form-actions">
+      <button class="button" type="submit">{{ gettext("Confirm password") }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

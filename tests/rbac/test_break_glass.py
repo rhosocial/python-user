@@ -6,7 +6,7 @@ import pytest
 from rhosocial.user.audit import AuditLog
 from rhosocial.user.identity.models import User
 from rhosocial.user.rbac.models import Role, UserRole
-from rhosocial.user_app.break_glass import (
+from rhosocial.user.app.local.break_glass import (
     BreakGlassError,
     approve_request,
     request_super_admin,

@@ -1,7 +1,7 @@
 # tests/rhosocial/activerecord_test/rbac/helpers.py
 """Shared test helpers that create users/roles/permissions in one call."""
 
-from rhosocial.user_app.profile import (
+from rhosocial.user.app.local.profile import (
     create_user, create_user_async, find_by_username,
 )
 from rhosocial.user.rbac.models import (

@@ -18,7 +18,7 @@ a status. It is optional; import the module to register it and use the helpers:
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import (
+from rhosocial.user.app.local.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 
@@ -51,7 +51,7 @@ Base models declare no navigation descriptors. Compose them when you want
 them:
 
 ```python
-from rhosocial.user_app.links import user_with_profile
+from rhosocial.user.app.local.links import user_with_profile
 from rhosocial.user.identity import User
 
 LinkedUser = user_with_profile(User)

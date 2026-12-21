@@ -14,7 +14,7 @@ Please select your language / 请选择语言:
 
 - `users` is the identity anchor; concrete profile tables (username / email /
   display name / status) belong to the application, with a shipped reference
-  implementation in `rhosocial.user_app`.
+  implementation in `rhosocial.user.app.local`.
 - **RBAC core** — roles, permissions and assignments with deny precedence,
   instance-level overrides and ABAC conditions.
 - **Optional modules** (adopt-by-import): password credentials, external

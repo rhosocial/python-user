@@ -7,8 +7,9 @@ import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from rhosocial.user_app.settings import Settings
-from rhosocial.user_app.web import create_web_app
+
+from rhosocial.user.app.local.settings import Settings
+from rhosocial.user.app.local.web import create_web_app
 
 
 def _settings(**overrides: object) -> Settings:
@@ -30,8 +31,8 @@ def _client(**overrides: object) -> TestClient:
 
 
 def _error_page(client: TestClient) -> str:
-    # An expired sign-in renders the shell without touching the database.
-    return client.get("/auth/callback?code=code&state=stale").text
+    # A method error renders the shell without touching the database.
+    return client.get("/auth/logout").text
 
 
 def test_fixed_mode_hides_the_switcher_and_the_route() -> None:
@@ -63,7 +64,7 @@ def test_a_fixed_arabic_deployment_is_right_to_left() -> None:
 def test_auto_mode_still_negotiates() -> None:
     with _client() as client:
         page = client.get(
-            "/auth/callback?code=code&state=stale",
+            "/auth/logout",
             headers={"Accept-Language": "fr-FR"},
         ).text
 
@@ -102,17 +103,16 @@ class _PseudoTranslations:
 def test_no_template_string_bypasses_gettext(monkeypatch: object) -> None:
     from babel.messages.pofile import read_po
 
-    from rhosocial.user_app import web
+    from rhosocial.user.app.local import web
 
     monkeypatch.setattr(  # type: ignore[attr-defined]
         web, "translations", lambda locale: _PseudoTranslations()
     )
-    monkeypatch.setattr(web, "_TEMPLATES", {})  # type: ignore[attr-defined]
 
     with _client() as client:
         page = _error_page(client)
 
-    from rhosocial.user_app.i18n import LOCALES_DIR
+    from rhosocial.user.app.local.i18n import LOCALES_DIR
 
     with (LOCALES_DIR / "messages.pot").open("rb") as stream:
         msgids = [message.id for message in read_po(stream) if message.id]
