@@ -29,6 +29,8 @@ from rhosocial.user.identity.federation import (
     ExternalIdentity,
 )
 
+from .settings import Settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -73,24 +75,22 @@ class KeycloakAdminConfig:
         }
 
     @classmethod
-    def from_settings(cls, settings: Any) -> Optional["KeycloakAdminConfig"]:
+    def from_settings(cls, settings: Settings) -> Optional["KeycloakAdminConfig"]:
         """Build a config from application settings, deriving the issuer parts."""
-        base = str(getattr(settings, "keycloak_admin_url", "") or "").strip()
-        realm = str(getattr(settings, "keycloak_admin_realm", "") or "").strip()
-        auth_realm = str(
-            getattr(settings, "keycloak_admin_auth_realm", "") or ""
-        ).strip()
-        issuer = str(getattr(settings, "oidc_issuer", "") or "").strip()
+        base = str(settings.keycloak_admin_url or "").strip()
+        realm = str(settings.keycloak_admin_realm or "").strip()
+        auth_realm = str(settings.keycloak_admin_auth_realm or "").strip()
+        issuer = str(settings.oidc_issuer or "").strip()
         if issuer and (not base or not realm):
             parsed = urlsplit(issuer)
             prefix, _, suffix = parsed.path.partition("/realms/")
             if suffix:
                 base = base or f"{parsed.scheme}://{parsed.netloc}{prefix}"
                 realm = realm or suffix.split("/", 1)[0]
-        client_id = str(getattr(settings, "keycloak_admin_client_id", "") or "").strip()
-        username = str(getattr(settings, "keycloak_admin_username", "") or "").strip()
-        password = str(getattr(settings, "keycloak_admin_password", "") or "")
-        client_secret = str(getattr(settings, "keycloak_admin_client_secret", "") or "")
+        client_id = str(settings.keycloak_admin_client_id or "").strip()
+        username = str(settings.keycloak_admin_username or "").strip()
+        password = str(settings.keycloak_admin_password or "")
+        client_secret = str(settings.keycloak_admin_client_secret or "")
         if not base or not realm or not client_id:
             return None
         if not client_secret and not (username and password):
@@ -103,7 +103,7 @@ class KeycloakAdminConfig:
             client_secret=client_secret,
             username=username,
             password=password,
-            timeout=float(getattr(settings, "keycloak_admin_timeout", 5.0)),
+            timeout=float(settings.keycloak_admin_timeout),
         )
 
     @classmethod
@@ -139,8 +139,8 @@ class KeycloakAdminConfig:
         )
 
 
-class KeycloakAdmin:
-    """Small, explicit subset of the Admin API used by the application."""
+class AsyncKeycloakAdmin:
+    """The asynchronous twin: a small, explicit subset of the Admin API."""
 
     def __init__(self, config: KeycloakAdminConfig, http: Any = None) -> None:
         self.config = config
@@ -184,13 +184,12 @@ class KeycloakAdmin:
     async def enable_user(self, subject: str) -> None:
         await self.set_enabled(subject, True)
 
-    async def aclose(self) -> None:
-        close = getattr(self._http, "aclose", None)
-        if close is not None:
-            await close()
+    async def close(self) -> None:
+        """Close the underlying client; the async twin of ``KeycloakAdmin.close``."""
+        await self._http.aclose()
 
 
-class SyncKeycloakAdmin:
+class KeycloakAdmin:
     """The synchronous twin, used by the command line.
 
     It speaks to the same endpoints with an ordinary ``httpx.Client``; the two
@@ -243,21 +242,21 @@ class SyncKeycloakAdmin:
             close()
 
 
-_ADMIN: Optional[KeycloakAdmin] = None
+_ADMIN: Optional[AsyncKeycloakAdmin] = None
 
 
 def configure_keycloak_admin(config: Optional[KeycloakAdminConfig]) -> None:
     """Install or clear the process-wide admin client."""
     global _ADMIN
-    _ADMIN = KeycloakAdmin(config) if config is not None else None
+    _ADMIN = AsyncKeycloakAdmin(config) if config is not None else None
 
 
-def configured_keycloak_admin() -> Optional[KeycloakAdmin]:
+def configured_keycloak_admin() -> Optional[AsyncKeycloakAdmin]:
     """The configured client, or one built from the environment."""
     if _ADMIN is not None:
         return _ADMIN
     config = KeycloakAdminConfig.from_environment()
-    return KeycloakAdmin(config) if config is not None else None
+    return AsyncKeycloakAdmin(config) if config is not None else None
 
 
 async def _subject_for_user_async(user_id: int) -> Optional[str]:
@@ -312,7 +311,7 @@ def apply_enabled_sync(user_id: int, enabled: bool) -> bool:
         )
         return False
 
-    admin = SyncKeycloakAdmin(config)
+    admin = KeycloakAdmin(config)
     try:
         if enabled:
             admin.enable_user(subject)
@@ -324,8 +323,8 @@ def apply_enabled_sync(user_id: int, enabled: bool) -> bool:
 
 
 __all__ = [
+    "AsyncKeycloakAdmin",
     "KeycloakAdmin",
-    "SyncKeycloakAdmin",
     "KeycloakAdminConfig",
     "KeycloakAdminError",
     "apply_enabled_async",

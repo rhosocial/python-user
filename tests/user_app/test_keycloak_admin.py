@@ -3,15 +3,14 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 from rhosocial.user_app.keycloak_admin import (
+    AsyncKeycloakAdmin,
     KeycloakAdmin,
     KeycloakAdminConfig,
     KeycloakAdminError,
-    SyncKeycloakAdmin,
 )
+from rhosocial.user_app.settings import Settings
 
 
 class _Response:
@@ -72,7 +71,7 @@ def _config() -> KeycloakAdminConfig:
 
 async def test_disable_sets_enabled_false_and_revokes_sessions() -> None:
     http = _Http()
-    admin = KeycloakAdmin(_config(), http=http)
+    admin = AsyncKeycloakAdmin(_config(), http=http)
 
     await admin.disable_user("user-123")
 
@@ -90,7 +89,7 @@ async def test_disable_sets_enabled_false_and_revokes_sessions() -> None:
 
 async def test_enable_sets_enabled_true_without_revoking() -> None:
     http = _Http()
-    admin = KeycloakAdmin(_config(), http=http)
+    admin = AsyncKeycloakAdmin(_config(), http=http)
 
     await admin.enable_user("user-123")
 
@@ -113,16 +112,14 @@ async def test_a_failed_admin_call_raises() -> None:
         return _Response(403)
 
     http.request = fail  # type: ignore[method-assign]
-    admin = KeycloakAdmin(_config(), http=http)
+    admin = AsyncKeycloakAdmin(_config(), http=http)
 
     with pytest.raises(KeycloakAdminError, match="HTTP 403"):
         await admin.disable_user("user-123")
 
 
 def test_config_can_be_derived_from_the_issuer() -> None:
-    settings = SimpleNamespace(
-        keycloak_admin_url="",
-        keycloak_admin_realm="",
+    settings = Settings(
         keycloak_admin_client_id="user-app-admin",
         keycloak_admin_client_secret="secret",
         keycloak_admin_timeout=3.0,
@@ -147,7 +144,7 @@ async def test_the_token_comes_from_the_auth_realm_not_the_target_realm() -> Non
         client_secret="secret",
     )
 
-    await KeycloakAdmin(config, http=http).enable_user("user-123")
+    await AsyncKeycloakAdmin(config, http=http).enable_user("user-123")
 
     assert http.token_calls[0][0] == (
         "http://auth.example:8082/realms/master/protocol/openid-connect/token"
@@ -168,7 +165,7 @@ async def test_an_admin_password_grant_replaces_the_client_secret() -> None:
         password="pw",
     )
 
-    await KeycloakAdmin(config, http=http).disable_user("user-123")
+    await AsyncKeycloakAdmin(config, http=http).disable_user("user-123")
 
     assert http.token_calls[0][1] == {
         "grant_type": "password",
@@ -180,7 +177,7 @@ async def test_an_admin_password_grant_replaces_the_client_secret() -> None:
 
 def test_the_sync_client_sends_the_same_requests() -> None:
     http = _SyncHttp()
-    admin = SyncKeycloakAdmin(_config(), http=http)
+    admin = KeycloakAdmin(_config(), http=http)
 
     admin.disable_user("user-123")
     admin.close()
@@ -203,4 +200,4 @@ def test_the_sync_client_reports_a_failed_token() -> None:
     http = _SyncHttp(token_status=500)
 
     with pytest.raises(KeycloakAdminError):
-        SyncKeycloakAdmin(_config(), http=http).enable_user("user-123")
+        KeycloakAdmin(_config(), http=http).enable_user("user-123")
