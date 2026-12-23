@@ -17,6 +17,8 @@ import types
 import typing
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Type
 
+from pydantic.fields import FieldInfo
+
 from rhosocial.activerecord.backend.dialect.exceptions import (
     UnsupportedDataTypeError,
     UnsupportedFeatureError,
@@ -114,8 +116,8 @@ def _python_type(annotation: Any) -> Any:
     return annotation
 
 
-def _markers(field_info: Any) -> Tuple[Any, ...]:
-    return tuple(getattr(field_info, "metadata", ()) or ())
+def _markers(field_info: FieldInfo) -> Tuple[Any, ...]:
+    return tuple(field_info.metadata or ())
 
 
 def _primary_key_columns(model: Type) -> List[str]:

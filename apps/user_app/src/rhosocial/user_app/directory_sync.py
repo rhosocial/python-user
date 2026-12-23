@@ -24,6 +24,8 @@ from rhosocial.user.identity.federation import (
     PROVIDER_KEYCLOAK,
 )
 
+from .settings import Settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -50,16 +52,12 @@ class TrackerSyncConfig:
         )
 
     @classmethod
-    def from_settings(cls, settings: Any) -> Optional["TrackerSyncConfig"]:
-        url = str(getattr(settings, "tracker_sync_url", "") or "").strip()
-        token = str(getattr(settings, "tracker_sync_token", "") or "").strip()
+    def from_settings(cls, settings: Settings) -> Optional["TrackerSyncConfig"]:
+        url = str(settings.tracker_sync_url or "").strip()
+        token = str(settings.tracker_sync_token or "").strip()
         if not url or not token:
             return None
-        return cls(
-            url=url,
-            token=token,
-            timeout=float(getattr(settings, "tracker_sync_timeout", 5.0)),
-        )
+        return cls(url=url, token=token, timeout=float(settings.tracker_sync_timeout))
 
 
 _TRACKER: Optional[TrackerSyncConfig] = None

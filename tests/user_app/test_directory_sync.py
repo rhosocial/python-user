@@ -79,12 +79,12 @@ async def test_sync_is_a_noop_without_configuration(monkeypatch) -> None:
     assert await sync.sync_status_async(1, True) is False
 
 
-async def test_the_outbox_marks_a_successful_delivery(db, monkeypatch) -> None:
+async def test_the_outbox_marks_a_successful_delivery(seeded, monkeypatch) -> None:
     sync.configure_tracker_sync(
         sync.TrackerSyncConfig(url="http://tracker/status", token="sync-secret")
     )
     await enqueue_async(
-        user_id=1,
+        user_id=seeded["user_id"],
         issuer="https://issuer",
         subject="alice",
         disabled=True,
@@ -100,12 +100,12 @@ async def test_the_outbox_marks_a_successful_delivery(db, monkeypatch) -> None:
     assert rows[0].sent_at is not None
 
 
-async def test_a_failed_delivery_stays_pending_with_backoff(db, monkeypatch) -> None:
+async def test_a_failed_delivery_stays_pending_with_backoff(seeded, monkeypatch) -> None:
     sync.configure_tracker_sync(
         sync.TrackerSyncConfig(url="http://tracker/status", token="sync-secret")
     )
     await enqueue_async(
-        user_id=1,
+        user_id=seeded["user_id"],
         issuer="https://issuer",
         subject="alice",
         disabled=True,

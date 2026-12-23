@@ -20,6 +20,8 @@ from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from rhosocial.agentplane.core.locale import LocalePolicy
 
+from .settings import Settings
+
 #: The languages this application ships. English is the source language.
 SUPPORTED_LOCALES: tuple[str, ...] = ("en", "zh_CN", "ar", "fr", "ru", "es")
 
@@ -45,18 +47,17 @@ class Locales:
     """
 
     @classmethod
-    def policy(cls, settings: object | None = None) -> LocalePolicy:
+    def policy(cls, settings: Settings | None = None) -> LocalePolicy:
         """Packaged catalogues first, then any extra directories."""
-        extras = [
-            part.strip()
-            for part in str(getattr(settings, "locales_extra", "")).split(",")
-            if part.strip()
-        ]
+        extra = settings.locales_extra if settings is not None else ""
+        mode = settings.locale_mode if settings is not None else "auto"
+        fixed = settings.locale if settings is not None else DEFAULT_LOCALE
+        extras = [part.strip() for part in str(extra).split(",") if part.strip()]
         return LocalePolicy.discover(
             [LOCALES_DIR, *extras],
-            mode=str(getattr(settings, "locale_mode", "auto")),
+            mode=str(mode),
             default=DEFAULT_LOCALE,
-            fixed=str(getattr(settings, "locale", DEFAULT_LOCALE)),
+            fixed=str(fixed),
             cookie=LOCALE_COOKIE,
         )
 

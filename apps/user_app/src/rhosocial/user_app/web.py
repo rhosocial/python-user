@@ -276,7 +276,7 @@ async def _grant_bootstrap_admin(
             and email == settings.bootstrap_admin_email
         )
     )
-    if not matches or user is None or getattr(user, "id", None) is None:
+    if not matches or user is None or user.id is None:
         return
     role = await AsyncRole.find_one(AsyncRole.c.name == "identity_admin")
     if role is None:

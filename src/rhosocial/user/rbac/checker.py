@@ -145,11 +145,13 @@ class PermissionChecker:
         """Drop cached decisions for a user (call after role/permission change)."""
         self._cache.invalidate(user_id)
 
-    def _audit(self, user, action, resource, instance, allowed, reason) -> None:
+    def _audit(
+        self, user: "User | AsyncUser", action, resource, instance, allowed, reason
+    ) -> None:
         if self._on_decision is None:
             return
         self._on_decision({
-            "user_id": getattr(user, "id", None),
+            "user_id": user.id,
             "action": action,
             "resource": resource,
             "instance_id": instance,
@@ -408,11 +410,13 @@ class AsyncPermissionChecker:
     def invalidate(self, user_id: int) -> None:
         self._cache.invalidate(user_id)
 
-    def _audit(self, user, action, resource, instance, allowed, reason) -> None:
+    def _audit(
+        self, user: "User | AsyncUser", action, resource, instance, allowed, reason
+    ) -> None:
         if self._on_decision is None:
             return
         self._on_decision({
-            "user_id": getattr(user, "id", None),
+            "user_id": user.id,
             "action": action,
             "resource": resource,
             "instance_id": instance,
