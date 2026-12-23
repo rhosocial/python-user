@@ -88,4 +88,4 @@ async def test_the_async_client_parses_the_same_payload() -> None:
 
     assert snapshot.version == 42
     assert snapshot.users[0].subject == "subject-1"
-    await client.aclose()
+    await client.close()

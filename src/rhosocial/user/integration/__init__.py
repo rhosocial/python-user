@@ -16,7 +16,12 @@ Importing the package registers the integration tables with
 deployments use :mod:`rhosocial.user.integration.migrations` instead.
 """
 
-from .client import AsyncSnapshotHttpClient, SnapshotError, SnapshotHttpClient
+from .client import (
+    AsyncSnapshotHttpClient,
+    SnapshotError,
+    SnapshotHttpClient,
+    SnapshotResponse,
+)
 from .directory import (
     ENTITY_GROUP,
     ENTITY_MEMBERSHIP,
@@ -68,5 +73,6 @@ __all__ = [
     "DirectoryDeletionRow",
     "SnapshotError",
     "SnapshotHttpClient",
+    "SnapshotResponse",
     "AsyncSnapshotHttpClient",
 ]

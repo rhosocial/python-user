@@ -24,10 +24,35 @@ class SnapshotError(RuntimeError):
         self.message = message
 
 
+class SnapshotResponse:
+    """Track-neutral reading of one snapshot HTTP response.
+
+    It owns the request path and the response -> :class:`DirectorySnapshot`
+    projection both clients share; it holds no client and performs no I/O, so
+    neither track has to reach into the other for them.
+    """
+
+    PATH = "/internal/directory/v1/snapshot"
+
+    @classmethod
+    def parse(cls, response: Any) -> DirectorySnapshot:
+        """One response as a snapshot, or the error its status deserves."""
+        if response.status_code != 200:
+            raise SnapshotError(response.status_code, str(response.text)[:240])
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise SnapshotError(200, f"not JSON: {exc}") from exc
+        try:
+            return DirectorySnapshot.from_dict(payload)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SnapshotError(200, f"not a snapshot: {exc}") from exc
+
+
 class SnapshotHttpClient:
     """Synchronous snapshot reader (``httpx.Client``)."""
 
-    PATH = "/internal/directory/v1/snapshot"
+    PATH = SnapshotResponse.PATH
 
     def __init__(
         self,
@@ -49,32 +74,16 @@ class SnapshotHttpClient:
         response = self._client.get(
             self._base_url + self.PATH, params={"since": since}, headers=headers
         )
-        return self.parse(response)
+        return SnapshotResponse.parse(response)
 
     def close(self) -> None:
-        close = getattr(self._client, "close", None)
-        if close is not None:
-            close()
-
-    @staticmethod
-    def parse(response: Any) -> DirectorySnapshot:
-        """One response as a snapshot, or the error its status deserves."""
-        if response.status_code != 200:
-            raise SnapshotError(response.status_code, str(response.text)[:240])
-        try:
-            payload = response.json()
-        except ValueError as exc:
-            raise SnapshotError(200, f"not JSON: {exc}") from exc
-        try:
-            return DirectorySnapshot.from_dict(payload)
-        except (KeyError, TypeError, ValueError) as exc:
-            raise SnapshotError(200, f"not a snapshot: {exc}") from exc
+        self._client.close()
 
 
 class AsyncSnapshotHttpClient:
     """Asynchronous counterpart of :class:`SnapshotHttpClient`."""
 
-    PATH = SnapshotHttpClient.PATH
+    PATH = SnapshotResponse.PATH
 
     def __init__(
         self,
@@ -96,9 +105,8 @@ class AsyncSnapshotHttpClient:
         response = await self._client.get(
             self._base_url + self.PATH, params={"since": since}, headers=headers
         )
-        return SnapshotHttpClient.parse(response)
+        return SnapshotResponse.parse(response)
 
-    async def aclose(self) -> None:
-        close = getattr(self._client, "aclose", None)
-        if close is not None:
-            await close()
+    async def close(self) -> None:
+        """Close the underlying ``httpx.AsyncClient`` (async twin of ``close``)."""
+        await self._client.aclose()
