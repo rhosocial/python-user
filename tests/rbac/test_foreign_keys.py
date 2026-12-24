@@ -108,16 +108,16 @@ def test_the_audit_row_outlives_the_account(sync_db):
 
 
 def test_every_declared_foreign_key_is_in_the_database(sync_db):
-    from rhosocial.user._ddl import foreign_key_specs
+    from rhosocial.user._ddl import ForeignKeyCatalog
     from rhosocial.user.schema import all_sources
 
     for model in all_sources():
-        for column, (table, target, action) in foreign_key_specs(model).items():
+        for spec in ForeignKeyCatalog.specs(model).values():
             assert (
-                (column,),
-                table,
-                (target,),
-                action.upper(),
+                (spec.column,),
+                spec.referenced_table,
+                (spec.referenced_column,),
+                spec.action.upper(),
             ) in _shape(sync_db, model.table_name()), (
-                f"{model.__name__}.{column} has no declared foreign key"
+                f"{model.__name__}.{spec.column} has no declared foreign key"
             )

@@ -1,23 +1,31 @@
 # src/rhosocial/user/_ddl.py
-"""Turn model declarations into DDL expression objects.
+"""Translate this library's declarations into the selected backend's DDL.
 
-Models declare field facts with annotations (``UseSqlType``,
-``UseConstraint``, ``UseIndex``, ``UseComment``, ``UseColumnAttributes``).
-This module is this library's own translation from those declarations to the
-backend's expression classes: it assembles ``CreateTableStatement``,
-``DropTableStatement``, ``CreateIndexStatement`` and ``CommentOnStatement``
-nodes, which :mod:`rhosocial.user.schema` then renders and executes.
+This module is the library's own, application-level translation. A model
+declares field facts with annotations (``UseSqlType``, ``UseConstraint``,
+``UseIndex``, ``UseComment``, ``UseColumnAttributes``, ``UseFieldGenerator``)
+and its foreign keys with ``__foreign_keys__``.  Those declarations are read
+through the framework's *declaration* surface (``ModelDDLDeclaration``
+accessors such as ``ddl_field_names()`` and ``column_data_type()``), which is
+dialect-free, and are turned into the typed statement nodes of the backend that
+will render them: ``CreateTableStatement``, ``CreateIndexStatement``,
+``CommentOnStatement``, ``DropTableStatement`` and ``AlterTableStatement``.
 
-Nothing here executes SQL, and nothing here reaches for the framework's
-declaration-driven DDL machinery: the statements are named and built here.
+Every statement here is bound to the dialect passed in and is rendered by that
+backend's own formatter; capability questions ("may indexes be inlined?") are
+asked of the dialect.  There is no cross-backend policy in this module and
+nothing here executes SQL.
+
+The statements are published as the named queries of
+:mod:`rhosocial.user.ddl.queries`, which is the surface a backend CLI or a
+test applies.  :class:`ModelDDL` is the builder those queries call.
 """
 
-import copy
-import types
-import typing
-from typing import Any, Dict, Iterable, List, Optional, Tuple, Type
+from __future__ import annotations
 
-from pydantic.fields import FieldInfo
+import copy
+from dataclasses import dataclass
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Type
 
 from rhosocial.activerecord.backend.dialect.exceptions import (
     UnsupportedDataTypeError,
@@ -27,13 +35,12 @@ from rhosocial.activerecord.backend.expression.objects import Index, Table
 from rhosocial.activerecord.backend.expression.statements import (
     AddTableConstraintAction,
     AlterTableStatement,
+    CharacterSetClause,
+    CollationClause,
     ColumnCommentClause,
     ColumnConstraint,
     ColumnDefinition,
     ColumnForeignKeyConstraint,
-    ColumnNotNullConstraint,
-    ColumnNullableConstraint,
-    ColumnPrimaryKeyConstraint,
     CommentObjectType,
     CommentOnStatement,
     CreateIndexStatement,
@@ -43,7 +50,6 @@ from rhosocial.activerecord.backend.expression.statements import (
     IndexDefinition,
     ReferentialAction,
     TableConstraint,
-    TablePrimaryKeyConstraint,
 )
 from rhosocial.activerecord.backend.expression.types import DataType
 from rhosocial.activerecord.backend.suggestion.definitions import (
@@ -55,11 +61,11 @@ from rhosocial.activerecord.backend.suggestion.protocols import (
     GeneratedKeySuggestionSupport,
 )
 from rhosocial.activerecord.base import (
-    UseColumnAttributes,
-    UseComment,
-    UseConstraint,
+    CharacterSetAttribute,
+    CollationAttribute,
+    ColumnOptions,
+    IdentityAttribute,
     UseFieldGenerator,
-    UseIndex,
     UseSqlType,
 )
 from rhosocial.activerecord.base.annotation_lookup import (
@@ -67,262 +73,13 @@ from rhosocial.activerecord.base.annotation_lookup import (
     strip_annotation,
     table_entry_for,
 )
-from rhosocial.activerecord.base.ddl import (
-    CharacterSetAttribute,
-    CollationAttribute,
-    IdentityAttribute,
-)
 
 __all__ = [
-    "create_table_statement",
-    "drop_table_statement",
-    "create_index_statements",
-    "comment_statements",
+    "DeclaredForeignKey",
+    "ForeignKeyCatalog",
+    "FOREIGN_KEY_ACTIONS",
+    "ModelDDL",
 ]
-
-
-# ---------------------------------------------------------------------------
-# Reading a model's declarations
-# ---------------------------------------------------------------------------
-
-
-def _is_optional(annotation: Any, default: Any) -> bool:
-    """Whether the column accepts NULL (mirrors the declaration layer)."""
-    arguments = _union_arguments(annotation)
-    if arguments and any(argument is type(None) for argument in arguments):
-        return True
-    return default is None
-
-
-def _union_arguments(annotation: Any) -> Optional[tuple]:
-    origin = typing.get_origin(annotation)
-    union_types = tuple(
-        union
-        for union in (typing.Union, getattr(types, "UnionType", None))
-        if union is not None
-    )
-    if origin in union_types:
-        return typing.get_args(annotation)
-    return None
-
-
-def _python_type(annotation: Any) -> Any:
-    """Peel ``Optional`` off *annotation*, keeping the single member."""
-    arguments = _union_arguments(annotation)
-    if arguments:
-        non_none = [argument for argument in arguments if argument is not type(None)]
-        if len(non_none) == 1:
-            return non_none[0]
-    return annotation
-
-
-def _markers(field_info: FieldInfo) -> Tuple[Any, ...]:
-    return tuple(field_info.metadata or ())
-
-
-def _primary_key_columns(model: Type) -> List[str]:
-    primary_key = model.primary_key()
-    if primary_key is None:
-        return []
-    if isinstance(primary_key, (tuple, list)):
-        return [model.get_column_name(field) for field in primary_key]
-    return [model.get_column_name(primary_key)]
-
-
-def _is_integer_key(model: Type, field: str, field_info: Any, markers: Iterable[Any]) -> bool:
-    """Whether a single integer primary key is generated by the database.
-
-    The declaration is the annotation itself: an ``Optional[int]`` key the
-    write path does not require is generated, unless a value-generation
-    annotation says Python supplies it.  A required key is the caller's.
-    """
-    if model.is_composite_pk():
-        return False
-    if _primary_key_columns(model) != [model.get_column_name(field)]:
-        return False
-    if not _is_optional(field_info.annotation, field_info.default):
-        return False
-    if _python_type(field_info.annotation) is not int:
-        return False
-    return not any(isinstance(marker, UseFieldGenerator) for marker in markers)
-
-
-# ---------------------------------------------------------------------------
-# Data types
-# ---------------------------------------------------------------------------
-
-
-def _declared_types(markers: Iterable[Any]) -> Tuple[DataType, ...]:
-    declared: List[DataType] = []
-    for marker in markers:
-        if isinstance(marker, UseSqlType):
-            declared.extend(marker.data_types)
-    return tuple(declared)
-
-
-def _bind_type(data_type: DataType, dialect: Any) -> DataType:
-    """Bind a declared type on a copy, keeping the model's own value intact."""
-    bound = copy.copy(data_type)
-    bound.dialect = dialect
-    return bound
-
-
-def _resolve_data_type(
-    model: Type,
-    field: str,
-    python_type: Any,
-    markers: Iterable[Any],
-    dialect: Any,
-) -> DataType:
-    """The first declared candidate this dialect renders, else its suggestion."""
-    candidates = _declared_types(markers)
-    if not candidates:
-        return _suggested_data_type(model, field, python_type, dialect)
-    refusals: List[str] = []
-    for candidate in candidates:
-        bound = _bind_type(candidate, dialect)
-        try:
-            bound.to_sql()
-        except (UnsupportedDataTypeError, UnsupportedFeatureError) as error:
-            refusals.append(f"{candidate!r}: {error}")
-            continue
-        return bound
-    detail = "\n".join(f"  - {refusal}" for refusal in refusals)
-    raise ValueError(
-        f"{model.table_name()}.{field}: no declared type is supported by "
-        f"{type(dialect).__name__}. Each candidate was refused:\n{detail}\n"
-        f"Declare a type this backend renders (UseSqlType(...))."
-    )
-
-
-def _suggested_data_type(
-    model: Type, field: str, python_type: Any, dialect: Any
-) -> DataType:
-    """The dialect's own storage declaration for a field that declares none."""
-    answer = dialect.suggest_data_types()
-    table = answer.table
-    entry = table_entry_for(python_type, table)
-    suggested = table[entry].value if entry is not None else None
-    reason = table[entry].reason if entry is not None else ""
-    if suggested is None:
-        extras = dialect.suggest_specific_data_types().table
-        extra = extras.get(strip_annotation(python_type))
-        suggested = extra.value if extra is not None else None
-        reason = reason or (extra.reason if extra is not None else "")
-    if suggested is None:
-        raise ValueError(
-            f"{model.table_name()}.{field} declares no SQL type, and "
-            f"{type(dialect).__name__} suggests none for "
-            f"{describe_annotation(python_type)}. Declare the field with "
-            f"UseSqlType(...)."
-            + (f" The dialect's reason: {reason}" if reason else "")
-        )
-    bound = _bind_type(suggested, dialect)
-    try:
-        bound.to_sql()
-    except (UnsupportedDataTypeError, UnsupportedFeatureError) as error:
-        raise ValueError(
-            f"{model.table_name()}.{field}: {type(dialect).__name__} suggests "
-            f"{suggested!r} for {describe_annotation(python_type)}, but cannot "
-            f"render it ({error}). Declare the field with UseSqlType(...)."
-        ) from error
-    return bound
-
-
-# ---------------------------------------------------------------------------
-# Column clauses
-# ---------------------------------------------------------------------------
-
-
-def _declared_attributes(markers: Iterable[Any]) -> List[Any]:
-    attributes: List[Any] = []
-    for marker in markers:
-        if isinstance(marker, UseColumnAttributes):
-            attributes.extend(marker.attributes)
-    return attributes
-
-
-def _translated_attributes(attributes: Iterable[Any], dialect: Any) -> List[Any]:
-    """Expression-layer clauses for declaration-layer column attributes."""
-    from rhosocial.activerecord.backend.expression.statements import (
-        CharacterSetClause,
-        CollationClause,
-    )
-
-    translated: List[Any] = []
-    for attribute in attributes:
-        if isinstance(attribute, IdentityAttribute):
-            # Consumed by the generated-key suggestion, not rendered here.
-            continue
-        if isinstance(attribute, CollationAttribute):
-            translated.append(CollationClause(dialect, attribute.name))
-        elif isinstance(attribute, CharacterSetAttribute):
-            translated.append(CharacterSetClause(dialect, attribute.name))
-        else:
-            translated.append(attribute)
-    return translated
-
-
-def _generated_key(
-    model: Type,
-    field: str,
-    field_info: Any,
-    markers: Iterable[Any],
-    dialect: Any,
-    data_type: DataType,
-) -> Tuple[DataType, Optional[Any]]:
-    """``(storage type, attribute clause)`` for a database-generated key."""
-    markers = tuple(markers)
-    identity = next(
-        (
-            attribute
-            for attribute in _declared_attributes(markers)
-            if isinstance(attribute, IdentityAttribute)
-        ),
-        None,
-    )
-    declared = identity is not None
-    inferred = not declared and _is_integer_key(model, field, field_info, markers)
-    if not (declared or inferred):
-        return data_type, None
-    if not isinstance(dialect, GeneratedKeySuggestionSupport):
-        if declared:
-            raise ValueError(
-                f"{model.table_name()}.{field} is explicitly declared as a "
-                f"database-generated key, but {type(dialect).__name__} implements "
-                f"no generated-key suggestion. Cancel the marker or declare the "
-                f"mechanism explicitly."
-            )
-        return data_type, None
-    options = GeneratedKeyOptions()
-    if identity is not None:
-        options = GeneratedKeyOptions(
-            generation=GeneratedKeyGeneration(identity.generation),
-            start=identity.start,
-            increment=identity.increment,
-            minvalue=identity.minvalue,
-            maxvalue=identity.maxvalue,
-            cycle=identity.cycle,
-        )
-    answer = dialect.suggest_generated_key(
-        GeneratedKeyRequest(
-            default_type=data_type,
-            options=options,
-            declared=declared,
-            owner=f"{model.table_name()}.{model.get_column_name(field)}",
-        )
-    )
-    if answer.actionable:
-        return answer.storage_type or data_type, answer.clause
-    if declared:
-        raise ValueError(
-            f"{model.table_name()}.{field} is explicitly declared as a "
-            f"database-generated key, but {type(dialect).__name__} reports "
-            f"'{answer.action.value}'. Cancel the marker or declare the "
-            f"mechanism explicitly."
-        )
-    return data_type, None
-
 
 #: Referential actions a ``__foreign_keys__`` declaration may name.
 FOREIGN_KEY_ACTIONS = {
@@ -333,326 +90,604 @@ FOREIGN_KEY_ACTIONS = {
 }
 
 
-def foreign_key_specs(model: Type) -> Dict[str, Tuple[str, str, str]]:
-    """The declared ``__foreign_keys__`` of *model*, validated.
+@dataclass(frozen=True)
+class DeclaredForeignKey:
+    """One validated ``__foreign_keys__`` entry."""
 
-    Shape: ``{column: (target_table, target_column, action)}``. A typo would
+    column: str
+    referenced_table: str
+    referenced_column: str
+    action: str
+
+    def shape(self) -> Tuple[Tuple[str, ...], str, Tuple[str, ...]]:
+        """``(columns, referenced_table, referenced_columns)`` -- matching key."""
+        return ((self.column,), self.referenced_table, (self.referenced_column,))
+
+
+class ForeignKeyCatalog:
+    """The ``__foreign_keys__`` declarations of a model set, validated.
+
+    Shape: ``{column: (target_table, target_column, action)}``.  A typo would
     otherwise reach the DDL as a silently wrong constraint, so it fails here
     instead.
     """
-    declared = getattr(model, "__foreign_keys__", None) or {}
-    specs: Dict[str, Tuple[str, str, str]] = {}
-    for column, value in declared.items():
-        try:
-            table, target, action = value
-        except (TypeError, ValueError) as exc:
-            raise TypeError(
-                f"{model.__name__}.__foreign_keys__[{column!r}] must be "
-                f"(table, column, action)"
-            ) from exc
-        if action not in FOREIGN_KEY_ACTIONS:
-            raise ValueError(
-                f"{model.__name__}.__foreign_keys__[{column!r}] has unknown "
-                f"action {action!r}; use one of {sorted(FOREIGN_KEY_ACTIONS)}"
-            )
-        specs[str(column)] = (str(table), str(target), str(action))
-    return specs
 
-
-def foreign_key_alter_statements(backend: Any, models: Iterable[Type], existing: Dict[str, Any]):
-    """``ALTER TABLE ... ADD CONSTRAINT`` for declared FKs not already present.
-
-    ``existing`` maps a table name to the set of
-    ``(columns, referenced_table, referenced_columns)`` it already has.
-    Matching on the referenced shape rather than on a name means a table built
-    with inline constraints is not altered a second time.
-    """
-    dialect = backend.dialect
-    statements = []
-    for model in models:
-        table = model.table_name()
-        present = existing.get(table, set())
-        for column, (target, target_column, action) in foreign_key_specs(model).items():
-            key = ((column,), target, (target_column,))
-            if key in present:
-                continue
-            names = f"fk_{table}_{column}"
-            constraint = ForeignKeyConstraint(
-                dialect,
-                columns=[column],
-                foreign_key_table=Table(dialect, target),
-                foreign_key_columns=[target_column],
-                on_delete=FOREIGN_KEY_ACTIONS[action],
-                name=names,
-            )
-            statements.append(
-                AlterTableStatement(
-                    table=Table(dialect, table),
-                    actions=[AddTableConstraintAction(dialect, constraint)],
+    @classmethod
+    def specs(cls, model: Type[Any]) -> Dict[str, DeclaredForeignKey]:
+        """The declared foreign keys of *model*, with the column as the key."""
+        declared = getattr(model, "__foreign_keys__", None) or {}
+        specs: Dict[str, DeclaredForeignKey] = {}
+        for column, value in declared.items():
+            try:
+                table, target, action = value
+            except (TypeError, ValueError) as exc:
+                raise TypeError(
+                    f"{model.__name__}.__foreign_keys__[{column!r}] must be "
+                    f"(table, column, action)"
+                ) from exc
+            normalized = str(action).lower()
+            if normalized not in FOREIGN_KEY_ACTIONS:
+                raise ValueError(
+                    f"{model.__name__}.__foreign_keys__[{column!r}] has unknown "
+                    f"action {action!r}; use one of {sorted(FOREIGN_KEY_ACTIONS)}"
                 )
+            specs[str(column)] = DeclaredForeignKey(
+                column=str(column),
+                referenced_table=str(table),
+                referenced_column=str(target),
+                action=normalized,
             )
-    return statements
+        return specs
 
+    @classmethod
+    def present(cls, backend: Any, models: Iterable[Type[Any]]) -> Dict[str, Any]:
+        """``{table: {(columns, referenced_table, referenced_columns)}}`` on *backend*."""
+        introspector = getattr(backend, "introspector", None)
+        if introspector is None:
+            return {}
+        present: Dict[str, Any] = {}
+        for model in models:
+            table = model.table_name()
+            rows = introspector.list_foreign_keys(table) or ()
+            present[table] = {
+                (tuple(row.columns), row.referenced_table, tuple(row.referenced_columns))
+                for row in rows
+            }
+        return present
 
-def _column_constraints(
-    model: Type,
-    field: str,
-    field_info: Any,
-    markers: Iterable[Any],
-    primary_key_columns: List[str],
-    dialect: Any,
-) -> List[ColumnConstraint]:
-    """Declared column constraints plus the primary-key and nullability facts."""
-    markers = tuple(markers)
-    constraints: List[ColumnConstraint] = [
-        marker.constraint
-        for marker in markers
-        if isinstance(marker, UseConstraint) and marker.constraint is not None
-    ]
-    branch_types = {type(constraint.branch) for constraint in constraints}
-    explicit_not_null = ColumnNotNullConstraint in branch_types
-    explicit_nullable = ColumnNullableConstraint in branch_types
-    column_name = model.get_column_name(field)
-    primary_key_member = column_name in primary_key_columns
+    @classmethod
+    async def present_async(cls, backend: Any, models: Iterable[Type[Any]]) -> Dict[str, Any]:
+        """Asynchronous counterpart of :meth:`present`."""
+        introspector = getattr(backend, "introspector", None)
+        if introspector is None:
+            return {}
+        present: Dict[str, Any] = {}
+        for model in models:
+            table = model.table_name()
+            rows = await introspector.list_foreign_keys(table) or ()
+            present[table] = {
+                (tuple(row.columns), row.referenced_table, tuple(row.referenced_columns))
+                for row in rows
+            }
+        return present
 
-    if primary_key_member and not model.is_composite_pk():
-        constraints.append(
-            ColumnConstraint(dialect, branch=ColumnPrimaryKeyConstraint(dialect))
-        )
-    if primary_key_member:
-        if explicit_nullable:
-            constraints = [
-                constraint
-                for constraint in constraints
-                if not isinstance(constraint.branch, ColumnNullableConstraint)
-            ]
-        if not explicit_not_null:
-            constraints.append(
-                ColumnConstraint(dialect, branch=ColumnNotNullConstraint(dialect))
-            )
-    elif not explicit_not_null and not explicit_nullable:
-        if not _is_optional(field_info.annotation, field_info.default):
-            constraints.append(
-                ColumnConstraint(dialect, branch=ColumnNotNullConstraint(dialect))
-            )
-    spec = foreign_key_specs(model).get(column_name)
-    if spec is not None:
-        target_table, target_column, action = spec
-        constraints.append(
-            ColumnConstraint(
-                dialect,
-                branch=ColumnForeignKeyConstraint(
+    @classmethod
+    def alter_statements(
+        cls,
+        backend: Any,
+        models: Iterable[Type[Any]],
+        existing: Dict[str, Any],
+    ) -> List[AlterTableStatement]:
+        """``ALTER TABLE ... ADD CONSTRAINT`` for declared FKs not yet present.
+
+        ``existing`` maps a table name to the set of
+        ``(columns, referenced_table, referenced_columns)`` it already has.
+        Matching on the referenced shape rather than on a name means a table
+        built with inline constraints is not altered a second time.
+
+        This repair is deliberately programmatic rather than a named query: it
+        only adds what introspection says is missing, which no static statement
+        can express.
+        """
+        dialect = backend.dialect
+        statements: List[AlterTableStatement] = []
+        for model in models:
+            source = ModelDDL(model)
+            present = existing.get(source.table_name(), set())
+            for spec in cls.specs(model).values():
+                if spec.shape() in present:
+                    continue
+                constraint = ForeignKeyConstraint(
                     dialect,
-                    references=(Table(dialect, target_table), [target_column]),
-                    on_delete=FOREIGN_KEY_ACTIONS[action],
-                ),
+                    columns=[spec.column],
+                    foreign_key_table=source.table_reference(dialect, spec.referenced_table),
+                    foreign_key_columns=[spec.referenced_column],
+                    on_delete=FOREIGN_KEY_ACTIONS[spec.action],
+                    name=f"fk_{source.table_name()}_{spec.column}",
+                )
+                statements.append(
+                    AlterTableStatement(
+                        table=source.table_reference(dialect),
+                        actions=[AddTableConstraintAction(dialect, constraint)],
+                    )
+                )
+        return statements
+
+
+class ModelDDL:
+    """One model's declarations, rendered as a dialect's typed statements.
+
+    The class reads the declaration surface only; it never inspects a live
+    database and never renders SQL itself.  Construct it per statement: the
+    declaration belongs to the model, the dialect belongs to the call.
+    """
+
+    def __init__(self, model: Type[Any]) -> None:
+        self.model = model
+
+    # -- object references -------------------------------------------------
+
+    def table_name(self) -> str:
+        return self.model.table_name()
+
+    def schema_name(self) -> Optional[str]:
+        """The schema that qualifies this model's object references.
+
+        Resolved by the model itself (its own declaration, then the configured
+        backend's default schema), so a connection-level default reaches the
+        DDL exactly as it reaches queries.  ``None`` keeps names unqualified.
+        """
+        resolver = getattr(self.model, "effective_schema_name", None)
+        if callable(resolver):
+            return resolver()
+        declared = getattr(self.model, "schema_name", None)
+        return declared() if callable(declared) else None
+
+    def table_reference(self, dialect: Any, name: Optional[str] = None) -> Table:
+        """A ``Table`` node qualified the way this model's references are."""
+        return Table(
+            dialect,
+            self.table_name() if name is None else name,
+            schema_name=self.schema_name(),
+        )
+
+    # -- field facts -------------------------------------------------------
+
+    def fields(self) -> Tuple[str, ...]:
+        """Fields that take part in DDL, in declaration order."""
+        names = getattr(self.model, "ddl_field_names", None)
+        if callable(names):
+            return tuple(names())
+        return tuple(self.model.model_fields)
+
+    def column_name(self, field: str) -> str:
+        namer = getattr(self.model, "column_name", None)
+        return namer(field) if callable(namer) else field
+
+    def python_type(self, field: str) -> Any:
+        return self.model.field_python_type(field)
+
+    def is_optional(self, field: str) -> bool:
+        return bool(self.model.field_is_optional(field))
+
+    def column_constraints(self, field: str) -> Sequence[ColumnConstraint]:
+        return tuple(self.model.column_constraints(field))
+
+    def column_attributes(self, field: str) -> Sequence[Any]:
+        return tuple(self.model.column_attributes(field))
+
+    def column_annotations(self, field: str) -> Tuple[Any, ...]:
+        reader = getattr(self.model, "column_annotations", None)
+        if callable(reader):
+            return tuple(reader(field))
+        return ()
+
+    def column_comment(self, field: str) -> Optional[str]:
+        return self.model.column_comment(field)
+
+    def generated_column(self, field: str) -> Optional[Any]:
+        return self.model.generated_column(field)
+
+    def column_options(self, field: str) -> Tuple[ColumnOptions, ...]:
+        options = self.model.column_options(field)
+        if options is None:
+            return ()
+        if isinstance(options, ColumnOptions):
+            return (options,)
+        return tuple(options)
+
+    def table_constraints(self) -> Sequence[TableConstraint]:
+        return tuple(self.model.table_constraints())
+
+    def indexes(self) -> Tuple[IndexDefinition, ...]:
+        """Every declared index, deduplicated by name (table-level wins)."""
+        getter = getattr(self.model, "ddl_indexes", None)
+        if callable(getter):
+            return tuple(getter())
+        indexes = tuple(self.model.table_indexes())
+        return indexes
+
+    # -- capabilities asked of the dialect ---------------------------------
+
+    def inlines_indexes(self, dialect: Any) -> bool:
+        return bool(dialect.supports_inline_index())
+
+    def inlines_comments(self, dialect: Any) -> bool:
+        return bool(dialect.supports_column_comment())
+
+    def supports_if_exists(self, dialect: Any) -> bool:
+        return bool(dialect.supports_if_exists_table())
+
+    # -- data types --------------------------------------------------------
+
+    def resolve_data_type(self, field: str, dialect: Any) -> DataType:
+        """The first declared candidate this dialect renders, else its own."""
+        candidates = self._declared_types(field)
+        if not candidates:
+            return self._suggested_data_type(field, dialect)
+        refusals: List[str] = []
+        for candidate in candidates:
+            bound = self._bind_type(candidate, dialect)
+            try:
+                bound.to_sql()
+            except (UnsupportedDataTypeError, UnsupportedFeatureError) as error:
+                refusals.append(f"{candidate!r}: {error}")
+                continue
+            return bound
+        detail = "\n".join(f"  - {refusal}" for refusal in refusals)
+        raise ValueError(
+            f"{self.table_name()}.{field}: no declared type is supported by "
+            f"{type(dialect).__name__}. Each candidate was refused:\n{detail}\n"
+            f"Declare a type this backend renders (UseSqlType(...))."
+        )
+
+    def _declared_types(self, field: str) -> Tuple[DataType, ...]:
+        declared = self.model.column_data_type(field)
+        if declared is None:
+            return ()
+        if isinstance(declared, UseSqlType):
+            return tuple(declared.data_types)
+        if isinstance(declared, DataType):
+            return (declared,)
+        return tuple(declared)
+
+    @staticmethod
+    def _bind_type(data_type: DataType, dialect: Any) -> DataType:
+        """Bind a declared type on a copy, keeping the model's own value intact."""
+        bound = copy.copy(data_type)
+        bound.dialect = dialect
+        return bound
+
+    def _suggested_data_type(self, field: str, dialect: Any) -> DataType:
+        """The dialect's own storage declaration for a field that declares none."""
+        python_type = strip_annotation(self.python_type(field))
+        answer = dialect.suggest_data_types()
+        entry = table_entry_for(python_type, answer.table)
+        suggested = answer.table[entry].value if entry is not None else None
+        reason = answer.table[entry].reason if entry is not None else ""
+        if suggested is None:
+            extras = dialect.suggest_specific_data_types().table
+            extra = extras.get(python_type)
+            suggested = extra.value if extra is not None else None
+            reason = reason or (extra.reason if extra is not None else "")
+        if suggested is None:
+            raise ValueError(
+                f"{self.table_name()}.{field} declares no SQL type, and "
+                f"{type(dialect).__name__} suggests none for "
+                f"{describe_annotation(self.python_type(field))}. Declare the "
+                f"field with UseSqlType(...)."
+                + (f" The dialect's reason: {reason}" if reason else "")
+            )
+        bound = self._bind_type(suggested, dialect)
+        try:
+            bound.to_sql()
+        except (UnsupportedDataTypeError, UnsupportedFeatureError) as error:
+            raise ValueError(
+                f"{self.table_name()}.{field}: {type(dialect).__name__} suggests "
+                f"{suggested!r} for {describe_annotation(self.python_type(field))}, "
+                f"but cannot render it ({error}). Declare the field with "
+                f"UseSqlType(...)."
+            ) from error
+        return bound
+
+    # -- generated keys ----------------------------------------------------
+
+    def has_identity(self, field: str) -> bool:
+        """Whether the database generates this column's value.
+
+        Two routes: an explicit ``IdentityAttribute`` declaration, or the
+        declaration of the write path itself -- a single-column primary key of
+        Python type ``int`` the caller is not required to supply.  A field with
+        a value-generation annotation is Python's to fill, so it is not an
+        identity column.
+        """
+        return self.declares_identity(field) or self._infers_identity(field)
+
+    def declares_identity(self, field: str) -> bool:
+        return any(
+            isinstance(attribute, IdentityAttribute) for attribute in self.column_attributes(field)
+        )
+
+    def _infers_identity(self, field: str) -> bool:
+        if self.declares_identity(field):
+            return False
+        if self.model.is_composite_pk():
+            return False
+        if tuple(self.model.primary_key_columns()) != (self.column_name(field),):
+            return False
+        if not self.is_optional(field) or self.python_type(field) is not int:
+            return False
+        return not any(
+            isinstance(annotation, UseFieldGenerator)
+            for annotation in self.column_annotations(field)
+        )
+
+    def generated_key(self, field: str, dialect: Any, data_type: DataType) -> Tuple[DataType, Any]:
+        """``(storage type, attribute clause)`` for a database-generated key."""
+        declared = self.declares_identity(field)
+        inferred = self._infers_identity(field)
+        if not (declared or inferred):
+            return data_type, None
+        if not isinstance(dialect, GeneratedKeySuggestionSupport):
+            if declared:
+                raise ValueError(
+                    f"{self.table_name()}.{field} is explicitly declared as a "
+                    f"database-generated key, but {type(dialect).__name__} implements "
+                    f"no generated-key suggestion. Cancel the marker or declare the "
+                    f"mechanism explicitly."
+                )
+            return data_type, None
+        answer = dialect.suggest_generated_key(
+            GeneratedKeyRequest(
+                default_type=data_type,
+                options=self._generated_key_options(field),
+                declared=declared,
+                namespace=self.schema_name(),
+                owner=f"{self.table_name()}.{self.column_name(field)}",
             )
         )
-    return constraints
+        if answer.actionable:
+            return answer.storage_type or data_type, answer.clause
+        if declared:
+            raise ValueError(
+                f"{self.table_name()}.{field} is explicitly declared as a "
+                f"database-generated key, but {type(dialect).__name__} reports "
+                f"'{answer.action.value}'. Cancel the marker or declare the "
+                f"mechanism explicitly."
+            )
+        return data_type, None
 
+    def _generated_key_options(self, field: str) -> GeneratedKeyOptions:
+        for attribute in self.column_attributes(field):
+            if isinstance(attribute, IdentityAttribute):
+                return GeneratedKeyOptions(
+                    generation=GeneratedKeyGeneration(attribute.generation),
+                    start=attribute.start,
+                    increment=attribute.increment,
+                    minvalue=attribute.minvalue,
+                    maxvalue=attribute.maxvalue,
+                    cycle=attribute.cycle,
+                )
+        return GeneratedKeyOptions()
 
-def _column_definitions(
-    model: Type, dialect: Any, *, include_comments: bool
-) -> List[ColumnDefinition]:
-    primary_key_columns = _primary_key_columns(model)
-    inline_comment = include_comments and dialect.supports_column_comment()
-    columns: List[ColumnDefinition] = []
-    for field, field_info in model.model_fields.items():
-        markers = _markers(field_info)
-        python_type = _python_type(field_info.annotation)
-        data_type = _resolve_data_type(model, field, python_type, markers, dialect)
-        data_type, generated_clause = _generated_key(
-            model, field, field_info, markers, dialect, data_type
-        )
-        attributes = _translated_attributes(_declared_attributes(markers), dialect)
-        if generated_clause is not None:
-            attributes.append(generated_clause)
-        comment = None
-        if inline_comment:
-            text = _comment_text(markers)
-            if text is not None:
-                comment = ColumnCommentClause(dialect, text)
-        columns.append(
-            ColumnDefinition(
+    # -- columns -----------------------------------------------------------
+
+    def columns(
+        self, dialect: Any, *, include_comments: bool = False
+    ) -> Tuple[ColumnDefinition, ...]:
+        """The typed column definitions of this model on *dialect*."""
+        columns: List[ColumnDefinition] = []
+        for field in self.fields():
+            data_type = self.resolve_data_type(field, dialect)
+            data_type, generated_key = self.generated_key(field, dialect, data_type)
+            attributes = self._translated_attributes(field, dialect)
+            if generated_key is not None:
+                attributes.append(generated_key)
+            comment: Optional[ColumnCommentClause] = None
+            if include_comments:
+                text = self.column_comment(field)
+                if text is not None:
+                    comment = ColumnCommentClause(dialect, text)
+            generated = self.generated_column(field)
+            options = self.column_options(field)
+            column_class = self._column_definition_class(field, options)
+            column = column_class(
                 dialect,
-                model.get_column_name(field),
+                self.column_name(field),
                 data_type,
-                constraints=_column_constraints(
-                    model, field, field_info, markers, primary_key_columns, dialect
-                ),
+                constraints=self._column_constraints(field, dialect),
                 comment=comment,
+                generated_expression=generated(dialect) if generated is not None else None,
                 attributes=attributes,
             )
-        )
-    return columns
+            self._apply_column_options(field, options, column)
+            columns.append(column)
+        return tuple(columns)
 
+    def _translated_attributes(self, field: str, dialect: Any) -> List[Any]:
+        """Expression-layer clauses for this field's declared attributes.
 
-# ---------------------------------------------------------------------------
-# Table constraints and indexes
-# ---------------------------------------------------------------------------
+        ``IdentityAttribute`` is a marker: the generated-key suggestion decides
+        the mechanism, so it is consumed here rather than rendered.
+        """
+        translated: List[Any] = []
+        for attribute in self.column_attributes(field):
+            if isinstance(attribute, IdentityAttribute):
+                continue
+            if isinstance(attribute, CollationAttribute):
+                translated.append(CollationClause(dialect, attribute.name))
+            elif isinstance(attribute, CharacterSetAttribute):
+                translated.append(CharacterSetClause(dialect, attribute.name))
+            else:
+                translated.append(attribute)
+        return translated
 
-
-def _table_constraints(
-    model: Type, primary_key_columns: List[str], dialect: Any
-) -> List[TableConstraint]:
-    constraints: List[TableConstraint] = []
-    for field_info in model.model_fields.values():
-        for marker in _markers(field_info):
-            if isinstance(marker, UseConstraint) and marker.table_constraint is not None:
-                constraints.append(marker.table_constraint)
-    constraints.extend(list(getattr(model, "__table_constraints__", ()) or ()))
-
-    if model.is_composite_pk():
-        explicit = [
-            constraint
-            for constraint in constraints
-            if isinstance(constraint.branch, TablePrimaryKeyConstraint)
-        ]
-        if explicit:
-            if not any(
-                list(constraint.branch.columns or []) == primary_key_columns
-                for constraint in explicit
-            ):
-                raise ValueError(
-                    f"{model.__name__} declares a table-level primary key that "
-                    f"does not match its primary key {primary_key_columns!r}"
-                )
-        else:
+    def _column_constraints(self, field: str, dialect: Any) -> List[ColumnConstraint]:
+        """Declared constraints plus this model's inline foreign key."""
+        constraints = list(self.column_constraints(field))
+        spec = ForeignKeyCatalog.specs(self.model).get(self.column_name(field))
+        if spec is not None:
             constraints.append(
-                TableConstraint(
+                ColumnConstraint(
                     dialect,
-                    branch=TablePrimaryKeyConstraint(dialect, primary_key_columns),
+                    branch=ColumnForeignKeyConstraint(
+                        dialect,
+                        references=(
+                            self.table_reference(dialect, spec.referenced_table),
+                            [spec.referenced_column],
+                        ),
+                        on_delete=FOREIGN_KEY_ACTIONS[spec.action],
+                    ),
                 )
             )
-    return constraints
+        return constraints
 
+    def _column_definition_class(self, field: str, options: Sequence[ColumnOptions]) -> Type[Any]:
+        """The column class every declared option on *field* agrees on."""
+        classes: List[Type[Any]] = []
+        for option in options:
+            column_class = option.column_definition_class()
+            if column_class not in classes:
+                classes.append(column_class)
+        if len(classes) > 1:
+            names = ", ".join(getattr(item, "__name__", repr(item)) for item in classes)
+            raise ValueError(
+                f"{self.table_name()}.{field} declares column options that "
+                f"require conflicting column definition classes: {names}"
+            )
+        return classes[0] if classes else ColumnDefinition
 
-def _index_from_marker(marker: UseIndex, column_name: str, dialect: Any) -> IndexDefinition:
-    columns = list(marker.columns) if marker.columns is not None else [column_name]
-    condition = _resolve_predicate(marker.partial_condition, dialect)
-    return IndexDefinition(
-        dialect,
-        name=marker.name,
-        columns=columns,
-        unique=marker.unique,
-        type=marker.type,
-        partial_condition=condition,
-        include_columns=marker.include_columns,
-        if_not_exists=bool(marker.if_not_exists),
-        tablespace=marker.tablespace,
-        if_exists=bool(marker.if_exists),
-        concurrent=marker.concurrent,
-    )
+    def _apply_column_options(
+        self, field: str, options: Sequence[ColumnOptions], column: ColumnDefinition
+    ) -> None:
+        for option in options:
+            if type(option).apply_to is ColumnOptions.apply_to:
+                state = getattr(option, "__dict__", None) or {}
+                if state or type(column) is not ColumnDefinition:
+                    raise TypeError(
+                        f"{self.table_name()}.{field}: {type(option).__name__} "
+                        f"declares {type(column).__name__} but does not override "
+                        f"apply_to(), so its options would be dropped silently"
+                    )
+            option.apply_to(column)
 
+    # -- indexes and comments ---------------------------------------------
 
-def _resolve_predicate(condition: Any, dialect: Any) -> Any:
-    if callable(condition) and not hasattr(condition, "to_sql"):
-        condition = condition(dialect)
-    return condition
+    def index_definitions(self, dialect: Any) -> Tuple[IndexDefinition, ...]:
+        """Every declared index, bound to *dialect* for rendering."""
+        return tuple(self._bind_index(index, dialect) for index in self.indexes())
 
-
-def _index_definitions(model: Type, dialect: Any) -> List[IndexDefinition]:
-    """Every declared index, deduplicated by name (table-level wins)."""
-    by_name: Dict[str, IndexDefinition] = {}
-    for field, field_info in model.model_fields.items():
-        column_name = model.get_column_name(field)
-        for marker in _markers(field_info):
-            if isinstance(marker, UseIndex):
-                index = _index_from_marker(marker, column_name, dialect)
-                by_name.setdefault(index.name, index)
-    for index in getattr(model, "__table_indexes__", ()) or ():
+    def _bind_index(self, index: IndexDefinition, dialect: Any) -> IndexDefinition:
         bound = copy.copy(index)
         bound.dialect = dialect
-        by_name[bound.name] = bound
-    return list(by_name.values())
+        where = bound.partial_condition
+        if callable(where) and not hasattr(where, "to_sql"):
+            where = where(dialect)
+        if hasattr(where, "to_sql"):
+            bound.partial_condition = where
+            where.dialect = dialect
+        return bound
 
-
-# ---------------------------------------------------------------------------
-# Comments
-# ---------------------------------------------------------------------------
-
-
-def _comment_text(markers: Iterable[Any]) -> Optional[str]:
-    for marker in markers:
-        if isinstance(marker, UseComment):
-            return marker.comment
-    return None
-
-
-def comment_statements(model: Type, dialect: Any) -> List[CommentOnStatement]:
-    """Standalone ``COMMENT ON COLUMN`` statements for declared comments."""
-    table = Table(dialect, model.table_name())
-    statements: List[CommentOnStatement] = []
-    for field, field_info in model.model_fields.items():
-        text = _comment_text(_markers(field_info))
-        if text is None:
-            continue
-        statements.append(
-            CommentOnStatement(
-                dialect,
-                CommentObjectType.COLUMN,
-                table,
-                comment=text,
-                column=model.get_column_name(field),
+    def create_indexes(self, dialect: Any) -> Tuple[CreateIndexStatement, ...]:
+        """Standalone ``CREATE INDEX`` statements for every declared index."""
+        table = self.table_reference(dialect)
+        statements: List[CreateIndexStatement] = []
+        for index in self.index_definitions(dialect):
+            statements.append(
+                CreateIndexStatement(
+                    dialect,
+                    index=Index(dialect, index.name),
+                    table=table,
+                    columns=index.columns,
+                    unique=index.unique,
+                    if_not_exists=index.if_not_exists,
+                    index_type=index.type,
+                    where=index.partial_condition,
+                    include=index.include_columns,
+                    tablespace=index.tablespace,
+                    concurrent=bool(index.concurrent),
+                )
             )
-        )
-    return statements
+        return tuple(statements)
 
-
-# ---------------------------------------------------------------------------
-# Statements
-# ---------------------------------------------------------------------------
-
-
-def create_table_statement(
-    model: Type,
-    dialect: Any,
-    *,
-    include_indexes: bool = False,
-    include_comments: bool = False,
-    if_not_exists: bool = False,
-) -> CreateTableStatement:
-    """The ``CREATE TABLE`` expression for *model* on *dialect*."""
-    primary_key_columns = _primary_key_columns(model)
-    return CreateTableStatement(
-        dialect=dialect,
-        table=Table(dialect, model.table_name()),
-        columns=_column_definitions(model, dialect, include_comments=include_comments),
-        indexes=_index_definitions(model, dialect) if include_indexes else [],
-        table_constraints=_table_constraints(model, primary_key_columns, dialect),
-        if_not_exists=if_not_exists,
-    )
-
-
-def drop_table_statement(
-    model: Type, dialect: Any, *, if_exists: bool = False
-) -> DropTableStatement:
-    """The ``DROP TABLE`` expression for *model* on *dialect*."""
-    return DropTableStatement(
-        dialect,
-        Table(dialect, model.table_name()),
-        if_exists=if_exists,
-    )
-
-
-def create_index_statements(model: Type, dialect: Any) -> List[CreateIndexStatement]:
-    """Standalone ``CREATE INDEX`` statements for every declared index."""
-    table = Table(dialect, model.table_name())
-    statements: List[CreateIndexStatement] = []
-    for index in _index_definitions(model, dialect):
-        statements.append(
-            CreateIndexStatement(
-                dialect,
-                index=Index(dialect, index.name),
-                table=table,
-                columns=index.columns,
-                unique=index.unique,
-                if_not_exists=index.if_not_exists,
-                index_type=index.type,
-                where=_resolve_predicate(index.partial_condition, dialect),
-                include=index.include_columns,
-                tablespace=index.tablespace,
-                concurrent=bool(index.concurrent),
+    def comments(self, dialect: Any) -> Tuple[CommentOnStatement, ...]:
+        """Standalone ``COMMENT ON COLUMN`` statements for declared comments."""
+        table = self.table_reference(dialect)
+        statements: List[CommentOnStatement] = []
+        for field in self.fields():
+            text = self.column_comment(field)
+            if text is None:
+                continue
+            statements.append(
+                CommentOnStatement(
+                    dialect,
+                    CommentObjectType.COLUMN,
+                    table,
+                    comment=text,
+                    column=self.column_name(field),
+                )
             )
+        return tuple(statements)
+
+    # -- statements --------------------------------------------------------
+
+    def create_table(
+        self,
+        dialect: Any,
+        *,
+        if_not_exists: bool = False,
+        include_indexes: Optional[bool] = None,
+        include_comments: Optional[bool] = None,
+    ) -> CreateTableStatement:
+        """The ``CREATE TABLE`` expression for this model on *dialect*.
+
+        ``include_indexes`` / ``include_comments`` default to the dialect's own
+        capability answer; passing a value is an explicit decision by the
+        caller (a caller that will emit those statements separately).
+        """
+        inlines_indexes = (
+            self.inlines_indexes(dialect) if include_indexes is None else include_indexes
         )
-    return statements
+        inlines_comments = (
+            self.inlines_comments(dialect) if include_comments is None else include_comments
+        )
+        return CreateTableStatement(
+            dialect=dialect,
+            table=self.table_reference(dialect),
+            columns=list(self.columns(dialect, include_comments=inlines_comments)),
+            indexes=list(self.index_definitions(dialect)) if inlines_indexes else [],
+            table_constraints=list(self.table_constraints()),
+            table_options=self._table_options(dialect, include_comments=inlines_comments),
+            storage_options=self.model.table_storage_options(),
+            partition=self._table_partition(dialect),
+            tablespace=self.model.table_tablespace(),
+            inherits=self.model.table_inherits(),
+            if_not_exists=if_not_exists,
+        )
+
+    def _table_options(self, dialect: Any, *, include_comments: bool) -> Any:
+        options = self.model.table_options()
+        if options is None:
+            return None
+        options.dialect = dialect
+        if not include_comments and getattr(options, "comment", None) is not None:
+            options = copy.copy(options)
+            options.dialect = dialect
+            options.comment = None
+        return options
+
+    def _table_partition(self, dialect: Any) -> Any:
+        partition = self.model.table_partition()
+        if partition is None:
+            return None
+        partition.dialect = dialect
+        return partition
+
+    def drop_table(self, dialect: Any, *, if_exists: Optional[bool] = None) -> DropTableStatement:
+        """The ``DROP TABLE`` expression for this model on *dialect*."""
+        resolved = self.supports_if_exists(dialect) if if_exists is None else if_exists
+        return DropTableStatement(
+            dialect,
+            self.table_reference(dialect),
+            if_exists=resolved,
+        )

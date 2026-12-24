@@ -42,7 +42,7 @@ from .schema import (
     drop_statements,
     models_for_domain,
 )
-from ._ddl import foreign_key_alter_statements
+from ._ddl import ForeignKeyCatalog
 
 __all__ = [
     "create_identity_tables",
@@ -53,8 +53,6 @@ __all__ = [
     "create_rbac_tables_async",
     "create_audit_tables_async",
     "add_foreign_keys_async",
-    "existing_foreign_keys",
-    "existing_foreign_keys_async",
     "SYNC_MIGRATIONS",
     "ASYNC_MIGRATIONS",
     "SYNC_IDENTITY_MIGRATIONS",
@@ -91,32 +89,12 @@ def _foreign_key_models():
 
 def existing_foreign_keys(backend, models):
     """``{table: {(columns, referenced_table, referenced_columns)}}``."""
-    introspector = getattr(backend, "introspector", None)
-    if introspector is None:
-        return {}
-    existing = {}
-    for model in models:
-        rows = introspector.list_foreign_keys(model.table_name()) or ()
-        existing[model.table_name()] = {
-            (tuple(row.columns), row.referenced_table, tuple(row.referenced_columns))
-            for row in rows
-        }
-    return existing
+    return ForeignKeyCatalog.present(backend, models)
 
 
 async def existing_foreign_keys_async(backend, models):
     """Asynchronous counterpart of :func:`existing_foreign_keys`."""
-    introspector = getattr(backend, "introspector", None)
-    if introspector is None:
-        return {}
-    existing = {}
-    for model in models:
-        rows = await introspector.list_foreign_keys(model.table_name()) or ()
-        existing[model.table_name()] = {
-            (tuple(row.columns), row.referenced_table, tuple(row.referenced_columns))
-            for row in rows
-        }
-    return existing
+    return await ForeignKeyCatalog.present_async(backend, models)
 
 
 @migration(
@@ -182,7 +160,7 @@ def add_foreign_keys(ctx):
     if ctx.direction != MigrationDirection.UP:
         return
     existing = existing_foreign_keys(ctx.backend, models)
-    ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+    ctx.apply(*ForeignKeyCatalog.alter_statements(ctx.backend, models, existing))
 
 
 @migration(V004, dependencies=(V003,))
@@ -192,7 +170,7 @@ async def add_foreign_keys_async(ctx):
     if ctx.direction != MigrationDirection.UP:
         return
     existing = await existing_foreign_keys_async(ctx.backend, models)
-    await ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+    await ctx.apply(*ForeignKeyCatalog.alter_statements(ctx.backend, models, existing))
 
 
 SYNC_IDENTITY_MIGRATIONS = (create_identity_tables, add_foreign_keys)

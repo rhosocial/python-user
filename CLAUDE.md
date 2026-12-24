@@ -49,8 +49,11 @@ src/rhosocial/user/
 ├── events.py          # 叶子事件总线（audit/SIEM/webhook 同源分流）
 ├── links.py           # 可选关系工厂（跨模块关联的官方姿势）
 ├── _sources.py        # 模型注册表（schema 聚合的输入）
-├── _ddl.py            # 声明 → 后端 DDL 表达式（CREATE/DROP/INDEX/COMMENT）
-├── schema.py          # 语句聚合与批量执行（create_all / create_statements）
+├── _ddl.py            # 声明 → 所选后端的类型化 DDL 语句（ModelDDL / ForeignKeyCatalog）
+├── ddl/               # schema 的命名查询与命名迁移（给后端 CLI 执行）
+│   ├── queries.py     #   create_table / create_index / comment_on_column / drop_table
+│   └── migrations.py  #   NamedMigration：按域建表/删表 + 外键补齐
+├── schema.py          # 命名查询的程序内调用者（create_all / create_statements）
 └── migrations.py      # @migration 函数：版本、依赖、组事务
 ```
 
@@ -74,10 +77,11 @@ src/rhosocial/user/
    - 可选模块（profile / password / federation / groups / rebac / audits / audit）
      只在被 import 时注册模型
 10. **模块注册制 schema**：模块被 import 时向 `_sources.SOURCES` 注册同步模型；
-    `schema.create_statements` 只把已注册模型经 `_ddl` 变成语句
+    `schema.create_statements` 只把已注册模型经命名查询变成语句
 11. **模型只给声明，不给 SQL**：字段级事实用注记（`UseSqlType` / `UseConstraint` /
-    `UseIndex` / `UseComment`）写在模型旁；`_ddl.py` 负责语句构造，
-    `migrations.py` 负责版本、依赖与组事务，`schema.py` 负责聚合与执行
+    `UseIndex` / `UseComment`）写在模型旁；`_ddl.py` 把声明翻译成**所选后端方言**的
+    类型化语句，`ddl/queries.py` 是这些语句的命名查询入口，`ddl/migrations.py` 与
+    `migrations.py` 负责版本/依赖/组事务，`schema.py` 只是命名查询的程序内调用者
 12. **示例可替换**：`user_infos` 是可选示例模块，应用可用自己的 1:1 模型替代；
     helper 支持 `model=` 参数，不写死
 
@@ -181,6 +185,54 @@ rhosocial-activerecord migrate \
   --record-store user-migrations.json
 ```
 
+## schema 的唯一来源：命名查询 + 后端 CLI
+
+**建表定义只写一次**，就是 `rhosocial.user.ddl.queries` 里的命名查询。每个函数以
+`dialect` 为首参，返回**该后端自己的**类型化 DDL 语句（`CreateTableStatement` /
+`CreateIndexStatement` / `CommentOnStatement` / `DropTableStatement`），后端独有语法由各
+后端 DDL 负责；`_ddl.ModelDDL` 是它们共用的声明→语句翻译（读 `ModelDDLDeclaration`
+访问器，不碰 `model_fields` 细节、不写 SQL 字符串）。
+
+| 命名查询 | 参数 | 产出 |
+|---|---|---|
+| `rhosocial.user.ddl.queries.create_table` | `table`、`if_not_exists` | `CREATE TABLE`（方言支持时内联索引与列注释） |
+| `rhosocial.user.ddl.queries.create_index` | `table`、`index` | `CREATE INDEX` |
+| `rhosocial.user.ddl.queries.comment_on_column` | `table`、`column` | `COMMENT ON COLUMN` |
+| `rhosocial.user.ddl.queries.drop_table` | `table`、`if_exists` | `DROP TABLE` |
+
+**部署/CI 用后端 CLI 执行**（`named-migration` 是能跑 DDL 的那个子命令，SQLite 示例）：
+
+```powershell
+# 框架表（identity / rbac / audit + 外键补齐），幂等记录在 --record-store
+python -m rhosocial.activerecord.backend.impl.sqlite named-migration `
+  rhosocial.user.ddl.migrations --all `
+  --db-file user.sqlite --record-store user-migrations.json
+
+# 应用表（user_infos / 联系人 / outbox / break-glass / epoch + 外键补齐）
+python -m rhosocial.activerecord.backend.impl.sqlite named-migration `
+  rhosocial.user_app.ddl.migrations --all `
+  --db-file user.sqlite --record-store user-app-migrations.json
+
+# PostgreSQL（唯一受支持的生产后端）：用命名连接，先框架后应用
+python -m rhosocial.activerecord.backend.impl.postgres named-migration `
+  rhosocial.user.ddl.migrations --all `
+  --named-connection connections.production --record-store user-migrations.json
+```
+
+`--dry-run` 逐条打印渲染后的 SQL；`--direction down` 逆序删表；单条迁移用
+`rhosocial.user.ddl.migrations.RbacTables` 这样的**类 FQN**（不是版本号）。
+跨模块依赖（如应用表依赖框架 `users`）`--all` 不支持，靠**命令顺序**保证：框架组先行。
+
+**已知缺口**：共享的 `named-expression` 子命令要求表达式实现 `Executable`
+（`statement_type`），而当前分支的框架 DDL 语句没有该属性，因此它既不能执行也不能
+`--dry-run` 单条 DDL；建表必须走 `named-migration`（上面）或程序内的
+`resolve_named_expression` + `StatementPlan`。这是上游表面的限制，不在本仓库兜一层抽象。
+
+程序内（测试、`rar-user init`、`@migration` 函数）调用**同一批定义**：
+`schema.create_statements(backend)` / `create_all(backend)` 解析上面这些命名查询后执行，
+所以 schema 不会出现第二份定义。`user_app` 的 Web 进程**不在启动时建表**，只绑定模型；
+部署由上面的 CLI 完成。
+
 CLI 输出去向与返回码：
 
 - 正常结果写 stdout，错误写 stderr；
@@ -234,7 +286,7 @@ class UserRole(...):
 ```
 
 动作取值 `cascade` / `restrict` / `set null` / `no action`；声明形状或取值写错时
-`foreign_key_specs()` 在建模阶段就报错，不会让错误约束进 DDL。
+`ForeignKeyCatalog.specs()` 在建模阶段就报错，不会让错误约束进 DDL。
 
 选型口径：
 

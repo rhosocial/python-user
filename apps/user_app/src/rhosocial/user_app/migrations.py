@@ -29,7 +29,7 @@ from rhosocial.activerecord.backend.migration import (
     run_migration_group,
     run_migration_group_async,
 )
-from rhosocial.user._ddl import foreign_key_alter_statements
+from rhosocial.user._ddl import ForeignKeyCatalog
 from rhosocial.user.migrations import (
     SYNC_MIGRATIONS as CORE_SYNC_MIGRATIONS,
     add_foreign_keys,
@@ -188,7 +188,7 @@ def add_user_app_foreign_keys(ctx):
         return
     models = APP_FK_MODELS
     existing = existing_foreign_keys(ctx.backend, models)
-    ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+    ctx.apply(*ForeignKeyCatalog.alter_statements(ctx.backend, models, existing))
 
 
 @migration(V009, dependencies=(V008, add_foreign_keys.__migration__.version))
@@ -198,7 +198,7 @@ async def add_user_app_foreign_keys_async(ctx):
         return
     models = APP_FK_MODELS
     existing = await existing_foreign_keys_async(ctx.backend, models)
-    await ctx.apply(*foreign_key_alter_statements(ctx.backend, models, existing))
+    await ctx.apply(*ForeignKeyCatalog.alter_statements(ctx.backend, models, existing))
 
 
 SYNC_MIGRATIONS = tuple(CORE_SYNC_MIGRATIONS) + (
