@@ -67,8 +67,15 @@ class Settings:
     #: (a separate resource server) verifies it locally; it cannot verify the
     #: local HMAC session above.
     access_cookie: str = "RHOSOCIAL_ACCESS"
+    #: The double-submit CSRF cookie. It travels with the session cookie, so
+    #: another surface of the same site (console, cms, tracker) reads the same
+    #: name: each of them configures it, and the default is the framework's
+    #: ``CsrfConfig.cookie_name``.
+    csrf_cookie: str = "csrf_token"
     #: The cookie Domain= value; empty keeps cookies host-only. A console on
-    #: another host of the same site needs the shared parent domain.
+    #: another host of the same site needs the shared parent domain. It applies
+    #: to the CSRF cookie as well, not just to the two session cookies -- a
+    #: host-only token would not be read by the sibling surfaces.
     cookie_domain: str = ""
 
     #: Language policy: ``auto`` negotiates (cookie, Accept-Language), ``fixed``

@@ -32,7 +32,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from rhosocial.agentplane.security.csrf.base import CsrfConfig, check, cookie_header
+from rhosocial.agentplane.security.csrf.base import CsrfConfig, check
 
 from rhosocial.user.identity import federation
 from .profile import (
@@ -496,7 +496,7 @@ def create_web_app(
             status_code=status or spec.status,
         )
 
-    csrf = CsrfConfig(secure=settings.session_secure)
+    csrf = CsrfConfig(cookie_name=settings.csrf_cookie, secure=settings.session_secure)
     # Revocation must be visible on the next request: do not let an
     # in-process decision cache outlive a role/status change.
     checker = AsyncPermissionChecker(ttl_seconds=0)
@@ -543,16 +543,29 @@ def create_web_app(
             account=payload,
             locale=locale,
         )
-        headers = None
+        csrf_token = ""
         if actor is not None and payload is not None:
-            token = str(payload.get("csrf") or "")
-            if token:
-                context["token"] = token
+            csrf_token = str(payload.get("csrf") or "")
+            if csrf_token:
+                context["token"] = csrf_token
                 context["csrf_field"] = csrf.form_field
-                headers = {"set-cookie": cookie_header(csrf, token)}
-        return _templates_for(locale).TemplateResponse(
-            request=request, name=template, context=context, headers=headers
+        response = _templates_for(locale).TemplateResponse(
+            request=request, name=template, context=context
         )
+        if csrf_token:
+            # The token must be readable by the sibling surfaces of the same
+            # site, so it travels exactly like the session cookie: the same
+            # Domain= when one is configured, host-only otherwise.
+            # ``cookie_header`` cannot express Domain=, so it is set here.
+            response.set_cookie(
+                csrf.cookie_name,
+                csrf_token,
+                path="/",
+                secure=csrf.secure,
+                samesite=csrf.same_site,
+                domain=settings.cookie_domain or None,
+            )
+        return response
 
     async def _can_manage_group(actor: Any, group_id: int) -> bool:
         if await checker.can(actor, "write", "user.groups"):

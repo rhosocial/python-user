@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
@@ -53,6 +54,26 @@ def _stub_local_user(monkeypatch) -> None:
         web_module.federation, "find_user_by_external_identity_async", find_user
     )
     monkeypatch.setattr(web_module, "user_info_async", active_info)
+
+
+def _stub_dashboard(monkeypatch) -> None:
+    """Render the dashboard from fixed values instead of a database."""
+    from types import SimpleNamespace
+
+    async def preferences(user):
+        return SimpleNamespace(locale="en", timezone="UTC", currency="USD")
+
+    async def entries(user):
+        return []
+
+    async def nothing(user):
+        return None
+
+    monkeypatch.setattr(web_module, "ensure_preferences_async", preferences)
+    monkeypatch.setattr(web_module, "list_user_identities_async", entries)
+    monkeypatch.setattr(web_module, "get_contact_async", nothing)
+    monkeypatch.setattr(web_module, "get_sensitive_async", nothing)
+    monkeypatch.setattr(web_module, "list_social_accounts_async", entries)
 
 
 class _FakeOidc:
@@ -272,3 +293,44 @@ class TestWebRoutes:
             cleared = response.headers.get("set-cookie", "").lower()
             assert COOKIE in cleared
             assert "max-age=0" in cleared
+
+
+class TestCsrfCookie:
+    """The double-submit token: configured name, same scope as the session.
+
+    The stack runs every surface on its own host of one parent domain, so a
+    host-only CSRF cookie would never reach the sibling surfaces that validate
+    the echoed token.
+    """
+
+    def _page_cookie(self, monkeypatch, **overrides) -> str:
+        _stub_local_user(monkeypatch)
+        _stub_dashboard(monkeypatch)
+        settings = replace(_settings(), **overrides)
+        app = create_web_app(settings, oidc_client=_FakeOidc(), configure_models=False)
+        with TestClient(app) as client:
+            client.cookies.set(
+                COOKIE,
+                encode_session(subject="alice-sub", secret=SECRET, ttl_seconds=300),
+            )
+            page = client.get("/")
+            assert page.status_code == 200
+            assert page.headers.get("set-cookie")
+            return page.headers["set-cookie"].lower()
+
+    def test_the_default_name_is_still_csrf_token(self, monkeypatch) -> None:
+        cookie = self._page_cookie(monkeypatch)
+
+        assert cookie.startswith("csrf_token=")
+        # No configured domain keeps the cookie host-only, as before.
+        assert "domain=" not in cookie
+
+    def test_the_configured_name_and_domain_are_used(self, monkeypatch) -> None:
+        cookie = self._page_cookie(
+            monkeypatch, csrf_cookie="rho_csrf", cookie_domain=".rho.im"
+        )
+
+        assert cookie.startswith("rho_csrf=")
+        assert "domain=.rho.im" in cookie
+        assert "path=/" in cookie
+        assert "samesite=lax" in cookie

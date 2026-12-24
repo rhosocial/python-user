@@ -124,6 +124,7 @@ def settings_from_environment() -> Settings:
         session_secret=os.environ.get("USER_SESSION_SECRET", ""),
         session_cookie=os.environ.get("USER_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
         access_cookie=os.environ.get("USER_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
+        csrf_cookie=os.environ.get("USER_CSRF_COOKIE", "csrf_token"),
         cookie_domain=os.environ.get("USER_COOKIE_DOMAIN", ""),
         locale_mode=os.environ.get("USER_LOCALE_MODE", "auto"),
         locale=os.environ.get("USER_LOCALE", "en"),
