@@ -283,7 +283,7 @@ async def _bump_epoch_async() -> None:
 def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     """Set a user's profile status (``active`` / ``disabled``)."""
     from rhosocial.user.identity.models import User
-    from .profile import update_identity
+    from .profile import set_profile_status
 
     if status not in (ACTIVE_STATUS, DISABLED_STATUS):
         raise ValueError(f"unknown status {status!r}")
@@ -293,13 +293,10 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
     if status == DISABLED_STATUS:
         _ensure_not_last_super_admin(user_id)
     _sync_keycloak_status(user_id, status)
-    update_identity(user, status=status)
-    if status == DISABLED_STATUS:
-        # Deactivation revokes every outstanding standalone cookie: the
-        # account's session epoch moves past the one each cookie carries.
-        from rhosocial.user.identity.session import SessionEpoch
-
-        SessionEpoch.bump(user)
+    # The status write and the session-epoch bump share one transaction, on
+    # every transition: disabling revokes outstanding cookies, and enabling
+    # again must not revalidate them.
+    set_profile_status(user, status)
     _sync_tracker_status(user_id, status)
     _bump_epoch()
     return get_user(user_id)  # type: ignore[return-value]
@@ -308,7 +305,7 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
 async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
     """Asynchronous counterpart of :func:`set_user_status`."""
     from rhosocial.user.identity.models import AsyncUser
-    from .profile import update_identity_async
+    from .profile import set_profile_status_async
 
     if status not in (ACTIVE_STATUS, DISABLED_STATUS):
         raise ValueError(f"unknown status {status!r}")
@@ -318,11 +315,7 @@ async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
     if status == DISABLED_STATUS:
         await _ensure_not_last_super_admin_async(user_id)
     await _sync_keycloak_status_async(user_id, status)
-    await update_identity_async(user, status=status)
-    if status == DISABLED_STATUS:
-        from rhosocial.user.identity.session import AsyncSessionEpoch
-
-        await AsyncSessionEpoch.bump(user)
+    await set_profile_status_async(user, status)
     await _sync_tracker_status_async(user_id, status)
     await _bump_epoch_async()
     return await get_user_async(user_id)  # type: ignore[return-value]
@@ -764,7 +757,11 @@ def update_user_profile(
     display_name: Optional[str] = None,
     status: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Update profile attributes; ``None`` leaves a field unchanged."""
+    """Update profile attributes; ``None`` leaves a field unchanged.
+
+    ``status`` is a transition, not an attribute: it bumps the account's
+    session epoch when the value changes (either direction).
+    """
     from rhosocial.user.identity.models import User
     from .profile import update_identity
 
@@ -784,10 +781,8 @@ def update_user_profile(
         display_name=display_name,
         status=status,
     )
-    if status == DISABLED_STATUS:
-        from rhosocial.user.identity.session import SessionEpoch
-
-        SessionEpoch.bump(user)
+    # ``status`` is a transition: update_identity bumps the session epoch in
+    # the same transaction, whatever the direction.  Nothing to bump here.
     if status is not None:
         _sync_tracker_status(user_id, status)
     _bump_epoch()
@@ -822,10 +817,6 @@ async def update_user_profile_async(
         display_name=display_name,
         status=status,
     )
-    if status == DISABLED_STATUS:
-        from rhosocial.user.identity.session import AsyncSessionEpoch
-
-        await AsyncSessionEpoch.bump(user)
     if status is not None:
         await _sync_tracker_status_async(user_id, status)
     await _bump_epoch_async()

@@ -18,6 +18,10 @@ attributes every such deployment needs live in this optional module:
     so disabling an account stops its sessions and tokens immediately.  The
     declared default reaches the DDL (``DEFAULT 'active'``), so a raw insert
     or a backfill that omits the column lands in the state an ORM write does.
+    **Status is a transition, not an attribute write**: every value change
+    bumps ``users.session_epoch`` in the same transaction
+    (:meth:`ProfileRecord.set_status`), so a disable followed by an enable
+    cannot revalidate a cookie issued before the disable.
 
 The table is registered as an ``identity`` DDL source when this module is
 imported, exactly like the other optional modules (``password``,
@@ -57,7 +61,12 @@ from rhosocial.activerecord.field import DefaultTimestampMixin
 
 from .._sources import register_source
 from .models import AsyncUser, User
-from .session import ACTIVE_STATUS, DISABLED_STATUS
+from .session import (
+    ACTIVE_STATUS,
+    AsyncSessionEpoch,
+    DISABLED_STATUS,
+    SessionEpoch,
+)
 
 #: The table this module registers.
 TABLE_NAME = "user_infos"
@@ -237,6 +246,38 @@ class ProfileRecord:
         return user
 
     @staticmethod
+    def set_status(user: Any, status: str, model: Any = UserInfo) -> Any:
+        """Move the profile to *status*, revoking sessions issued before it.
+
+        A status is not an attribute: it decides whether the account's
+        cookies and tokens are accepted at all.  Every *transition* therefore
+        moves ``users.session_epoch`` in the same transaction as the profile
+        write, so no cookie issued under the previous status survives it.
+
+        That covers every direction, not just ``active -> disabled``: a
+        disable followed by an enable must not revalidate the cookies that
+        were handed out before the disable, and a status an application adds
+        later gets the same treatment without touching this module.  The rule
+        is "the value changed", not a list of known values.
+
+        A write that does not change the value bumps nothing, so a redundant
+        update does not sign the account's users out.
+        """
+        backend = User.backend()
+        if backend is None:
+            raise RuntimeError("User has no backend configured")
+        with backend.transaction():
+            profile = ProfileRecord.of(user, model)
+            if profile is None:
+                raise ValueError(f"user {user.id} has no profile row")
+            if str(profile.status) == status:
+                return profile
+            profile.status = status
+            profile.save()
+            SessionEpoch.bump(user)
+        return profile
+
+    @staticmethod
     def update(
         user: Any,
         *,
@@ -246,19 +287,34 @@ class ProfileRecord:
         status: Optional[str] = None,
         model: Any = UserInfo,
     ) -> Any:
-        """Update profile attributes; a ``None`` argument leaves one unchanged."""
-        profile = ProfileRecord.of(user, model)
-        if profile is None:
-            raise ValueError(f"user {user.id} has no profile row")
-        if username is not None:
-            profile.username = username
-        if email is not None:
-            profile.email = email
-        if display_name is not None:
-            profile.display_name = display_name
-        if status is not None:
-            profile.status = status
-        profile.save()
+        """Update profile attributes; a ``None`` argument leaves one unchanged.
+
+        ``status`` is not written here: it is a transition and goes through
+        :meth:`set_status` in this same transaction, so the epoch rule holds
+        for every status write.  The other attributes never move the epoch:
+        a display-name change must not sign anyone out.
+        """
+        backend = User.backend()
+        if backend is None:
+            raise RuntimeError("User has no backend configured")
+        with backend.transaction():
+            profile = ProfileRecord.of(user, model)
+            if profile is None:
+                raise ValueError(f"user {user.id} has no profile row")
+            if status is not None:
+                profile = ProfileRecord.set_status(user, status, model=model)
+            changed = False
+            if username is not None:
+                profile.username = username
+                changed = True
+            if email is not None:
+                profile.email = email
+                changed = True
+            if display_name is not None:
+                profile.display_name = display_name
+                changed = True
+            if changed:
+                profile.save()
         return profile
 
     @staticmethod
@@ -321,6 +377,23 @@ class AsyncProfileRecord:
         return user
 
     @staticmethod
+    async def set_status(user: Any, status: str, model: Any = AsyncUserInfo) -> Any:
+        """Async twin of :meth:`ProfileRecord.set_status`."""
+        backend = AsyncUser.backend()
+        if backend is None:
+            raise RuntimeError("AsyncUser has no backend configured")
+        async with backend.transaction():
+            profile = await AsyncProfileRecord.of(user, model)
+            if profile is None:
+                raise ValueError(f"user {user.id} has no profile row")
+            if str(profile.status) == status:
+                return profile
+            profile.status = status
+            await profile.save()
+            await AsyncSessionEpoch.bump(user)
+        return profile
+
+    @staticmethod
     async def update(
         user: Any,
         *,
@@ -330,18 +403,28 @@ class AsyncProfileRecord:
         status: Optional[str] = None,
         model: Any = AsyncUserInfo,
     ) -> Any:
-        profile = await AsyncProfileRecord.of(user, model)
-        if profile is None:
-            raise ValueError(f"user {user.id} has no profile row")
-        if username is not None:
-            profile.username = username
-        if email is not None:
-            profile.email = email
-        if display_name is not None:
-            profile.display_name = display_name
-        if status is not None:
-            profile.status = status
-        await profile.save()
+        """Async twin of :meth:`ProfileRecord.update`."""
+        backend = AsyncUser.backend()
+        if backend is None:
+            raise RuntimeError("AsyncUser has no backend configured")
+        async with backend.transaction():
+            profile = await AsyncProfileRecord.of(user, model)
+            if profile is None:
+                raise ValueError(f"user {user.id} has no profile row")
+            if status is not None:
+                profile = await AsyncProfileRecord.set_status(user, status, model=model)
+            changed = False
+            if username is not None:
+                profile.username = username
+                changed = True
+            if email is not None:
+                profile.email = email
+                changed = True
+            if display_name is not None:
+                profile.display_name = display_name
+                changed = True
+            if changed:
+                await profile.save()
         return profile
 
     @staticmethod
@@ -394,7 +477,10 @@ def update_identity(
     status: Optional[str] = None,
     model: Any = UserInfo,
 ) -> Any:
-    """Update profile attributes (uniqueness violations surface from the DB)."""
+    """Update profile attributes (uniqueness violations surface from the DB).
+
+    A ``status`` argument is a transition and bumps the session epoch.
+    """
     return ProfileRecord.update(
         user,
         username=username,
@@ -403,6 +489,16 @@ def update_identity(
         status=status,
         model=model,
     )
+
+
+def set_profile_status(user: Any, status: str, model: Any = UserInfo) -> Any:
+    """Move the profile to *status* and revoke every session issued before it.
+
+    The single path for ``active <-> disabled`` and any status an
+    application adds: the profile write and the ``users.session_epoch`` bump
+    share one transaction, and an unchanged value bumps nothing.
+    """
+    return ProfileRecord.set_status(user, status, model)
 
 
 def delete_user(user: Any, model: Any = UserInfo) -> int:
@@ -456,6 +552,13 @@ async def update_identity_async(
     )
 
 
+async def set_profile_status_async(
+    user: Any, status: str, model: Any = AsyncUserInfo
+) -> Any:
+    """Asynchronous counterpart of :func:`set_profile_status`."""
+    return await AsyncProfileRecord.set_status(user, status, model)
+
+
 async def delete_user_async(user: Any, model: Any = AsyncUserInfo) -> int:
     """Asynchronous counterpart of :func:`delete_user`."""
     return await AsyncProfileRecord.delete(user, model)
@@ -480,6 +583,8 @@ __all__ = [
     "find_by_email_async",
     "find_by_username",
     "find_by_username_async",
+    "set_profile_status",
+    "set_profile_status_async",
     "update_identity",
     "update_identity_async",
     "user_info",

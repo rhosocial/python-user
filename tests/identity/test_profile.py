@@ -31,6 +31,8 @@ from rhosocial.user.identity.profile import (
     find_by_username,
     find_by_username_async,
     find_by_email_async,
+    set_profile_status,
+    set_profile_status_async,
     update_identity,
     update_identity_async,
     user_info,
@@ -304,6 +306,62 @@ class TestDefaultUsernameLookup:
         assert info.status == DISABLED_STATUS
         state = await AsyncUserAccountSource(status_model=AsyncUserInfo).load(str(user.id))
         assert state is not None and state.status == DISABLED_STATUS
+
+
+class TestStatusIsATransition:
+    """A status change is the revocation trigger, not just an attribute write."""
+
+    def test_every_direction_moves_the_epoch(self, profile_db):
+        user = create_user("alice", "alice@example.io")
+        assert User.find_one(user.id).session_epoch == 0
+
+        assert set_profile_status(user, DISABLED_STATUS).status == DISABLED_STATUS
+        assert User.find_one(user.id).session_epoch == 1
+
+        assert set_profile_status(user, ACTIVE_STATUS).status == ACTIVE_STATUS
+        assert User.find_one(user.id).session_epoch == 2
+
+    def test_a_redundant_write_moves_nothing(self, profile_db):
+        user = create_user("alice", "alice@example.io")
+        set_profile_status(user, ACTIVE_STATUS)
+        assert User.find_one(user.id).session_epoch == 0
+
+    def test_a_non_status_update_moves_nothing(self, profile_db):
+        user = create_user("alice", "alice@example.io")
+        update_identity(user, username="alice2", display_name="Alice")
+        assert User.find_one(user.id).session_epoch == 0
+
+    def test_update_with_a_status_is_the_same_transition(self, profile_db):
+        user = create_user("alice", "alice@example.io")
+        update_identity(user, status=DISABLED_STATUS, display_name="Alice")
+        assert User.find_one(user.id).session_epoch == 1
+        assert user_info(user).status == DISABLED_STATUS
+
+    def test_a_profile_less_user_is_refused(self, profile_db):
+        user = User()
+        user.save()
+        with pytest.raises(ValueError, match="no profile row"):
+            set_profile_status(user, DISABLED_STATUS)
+        assert User.find_one(user.id).session_epoch == 0
+
+
+class TestAsyncStatusIsATransition:
+    async def test_every_direction_moves_the_epoch(self, profile_async_db):
+        user = await create_user_async("alice", "alice@example.io")
+        assert (await AsyncUser.find_one(user.id)).session_epoch == 0
+
+        info = await set_profile_status_async(user, DISABLED_STATUS)
+        assert info.status == DISABLED_STATUS
+        assert (await AsyncUser.find_one(user.id)).session_epoch == 1
+
+        info = await set_profile_status_async(user, ACTIVE_STATUS)
+        assert info.status == ACTIVE_STATUS
+        assert (await AsyncUser.find_one(user.id)).session_epoch == 2
+
+    async def test_a_non_status_update_moves_nothing(self, profile_async_db):
+        user = await create_user_async("alice", "alice@example.io")
+        await update_identity_async(user, display_name="Alice")
+        assert (await AsyncUser.find_one(user.id)).session_epoch == 0
 
 
 def _cookie():

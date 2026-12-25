@@ -481,8 +481,15 @@ scrypt + 常量时间比较），`POST /auth/logout` 照旧是 CSRF 保护的 PO
   `session_epoch`（另加格式版本 `v`）；属性为 host-only、`HttpOnly`、`SameSite=Lax`、
   `Path=/`，`Secure` 按 `RHOSOCIAL_USER_SESSION_SECURE`。
 - **节点无状态**：没有进程内会话表，也没有每进程密钥；每次校验都重读
-  `users.session_epoch` 与 `user_infos.status`。`set_password` / `set-password`、
-  停用（CLI `user deactivate`、REST disable）都会 bump `session_epoch`，旧 cookie 随即失效。
+  `users.session_epoch` 与 `user_infos.status`。`set_password` / `set-password`、以及
+  **任何** profile status 变更（CLI `user activate|deactivate`、REST / Web 编辑）都会
+  bump `session_epoch`，旧 cookie 随即失效。
+- **status 是状态转移，不是属性写入**：唯一路径是 `ProfileRecord.set_status` /
+  `AsyncProfileRecord.set_status`（`set_profile_status` / `set_profile_status_async`），
+  它在**同一个事务**里写 status 并 bump epoch。因此 `active -> disabled` 之后即使再
+  `disabled -> active`，停用前签发的 cookie 仍然失效（不能被"重新启用"复活）；
+  值未变化的写入不 bump，避免一次冗余写把所有人登出。`update` /
+  `update_identity` 的 `status` 参数走这条路径，其余字段写入永不动 epoch。
 - **默认要求信息行**：`UserAccountSource` / `AsyncUserAccountSource` 默认
   `require_profile=True`；没有 `user_infos` 行即 `NO_PROFILE_STATUS`，登录、会话与令牌
   一律拒绝。不维护信息行的部署必须显式 `require_profile=False`（未给 `status_model` 时
