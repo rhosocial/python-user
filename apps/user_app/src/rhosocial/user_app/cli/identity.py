@@ -5,7 +5,7 @@ import sys
 
 from rhosocial.user.identity.models import User
 from rhosocial.user_app.profile import (
-    UserInfo, user_info, create_user,
+    UserInfo, user_info, create_account,
 )
 
 from ._common import resolve_backend
@@ -24,15 +24,12 @@ def cmd_create(args):
     resolve_backend(args)
     email = args.email or f"{args.username}@users.local"
     try:
-        u = create_user(args.username, email,
-                        display_name=args.display_name,
-                        status=args.status)
+        u = create_account(args.username, email, args.password,
+                           display_name=args.display_name,
+                           status=args.status)
     except Exception as exc:
         print(f"Error creating user: {exc}", file=sys.stderr)
         sys.exit(1)
-    if args.password:
-        from rhosocial.user.identity.password import set_password
-        set_password(u, args.password)
     print(f"Created user id={u.id} username={args.username}")
 
 

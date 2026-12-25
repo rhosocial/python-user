@@ -13,6 +13,7 @@ their model to the helpers' ``model=`` parameter; they do not need this module.
 """
 
 from rhosocial.user.identity.profile import (  # noqa: F401  (registers user_infos)
+    AccountRecord,
     AsyncProfileRecord,
     AsyncUserInfo,
     DEFAULT_STATUS,
@@ -23,6 +24,8 @@ from rhosocial.user.identity.profile import (  # noqa: F401  (registers user_inf
     TABLE_NAME,
     USERNAME_LENGTH,
     UserInfo,
+    create_account,
+    create_account_async,
     create_user,
     create_user_async,
     delete_user,
@@ -80,6 +83,7 @@ register_user_import(_resolve_profile_label, _create_profile_label)
 
 
 __all__ = [
+    "AccountRecord",
     "AsyncProfileRecord",
     "AsyncUserInfo",
     "DEFAULT_STATUS",
@@ -90,6 +94,8 @@ __all__ = [
     "TABLE_NAME",
     "USERNAME_LENGTH",
     "UserInfo",
+    "create_account",
+    "create_account_async",
     "create_user",
     "create_user_async",
     "delete_user",

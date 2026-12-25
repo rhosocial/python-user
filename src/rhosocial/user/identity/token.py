@@ -37,6 +37,16 @@ row, exactly as the signed-session verifier does.  The returned principal
 carries the attribute set of the framework's ``Principal`` (and its
 ``has_scope`` / ``central_user_id``), so a surface can wire this verifier where
 it expected a ``CredentialSource`` without this library importing the framework.
+
+The row class is injectable (``token_model=`` on both issuers and both
+verifiers), so a deployment whose token table is its own model is verified by
+the same logic rather than by a copy.  The shipped :class:`LocalToken` /
+:class:`AsyncLocalToken` are the defaults, and passing neither changes nothing.
+A substitute must provide the surface the token module relies on —
+``id``, ``user_id``, ``token_hash``, ``scopes``, ``expires_at``,
+``revoked_at``, and a ``c`` field proxy whose ``token_hash`` selects the row —
+plus the ORM's ``save`` / ``find_one`` / ``query().where(…).all()`` on its
+own rail.
 """
 
 from __future__ import annotations
@@ -290,7 +300,12 @@ class LocalTokenDigest:
 
 
 class LocalTokenIssuer:
-    """Mint and revoke opaque tokens (synchronous track)."""
+    """Mint and revoke opaque tokens (synchronous track).
+
+    ``token_model`` selects the row class: the shipped :class:`LocalToken` by
+    default, or an application's own model with the same table surface.  Pass
+    the identical value to the verifier that reads those rows.
+    """
 
     @classmethod
     def issue(
@@ -299,11 +314,12 @@ class LocalTokenIssuer:
         scopes: Iterable[str],
         *,
         expires_at: Optional[datetime] = None,
+        token_model: Any = LocalToken,
     ) -> IssuedLocalToken:
         """Store a new token and return the raw value exactly once."""
         raw = LocalTokenDigest.mint()
         stamp = _aware(expires_at)
-        row = LocalToken(
+        row = token_model(
             user_id=user_id,
             token_hash=LocalTokenDigest.of(raw),
             scopes=LocalScopes.join(scopes),
@@ -325,6 +341,7 @@ class LocalTokenIssuer:
         *,
         token: Optional[str] = None,
         now: Optional[datetime] = None,
+        token_model: Any = LocalToken,
     ) -> int:
         """Mark one token revoked; returns how many rows changed.
 
@@ -333,7 +350,7 @@ class LocalTokenIssuer:
         existed and when it stopped being accepted.
         """
         stamp = _aware(now) or _now()
-        rows = cls._resolve(LocalToken, token_id, token)
+        rows = cls._resolve(token_model, token_id, token)
         for row in rows:
             row.revoked_at = stamp
             row.save()
@@ -352,7 +369,11 @@ class LocalTokenIssuer:
 
 
 class AsyncLocalTokenIssuer:
-    """Async twin of :class:`LocalTokenIssuer`."""
+    """Async twin of :class:`LocalTokenIssuer`.
+
+    ``token_model`` selects the row class (:class:`AsyncLocalToken` by default);
+    it must offer the same surface on the asynchronous rail.
+    """
 
     @classmethod
     async def issue(
@@ -361,10 +382,11 @@ class AsyncLocalTokenIssuer:
         scopes: Iterable[str],
         *,
         expires_at: Optional[datetime] = None,
+        token_model: Any = AsyncLocalToken,
     ) -> IssuedLocalToken:
         raw = LocalTokenDigest.mint()
         stamp = _aware(expires_at)
-        row = AsyncLocalToken(
+        row = token_model(
             user_id=user_id,
             token_hash=LocalTokenDigest.of(raw),
             scopes=LocalScopes.join(scopes),
@@ -386,9 +408,10 @@ class AsyncLocalTokenIssuer:
         *,
         token: Optional[str] = None,
         now: Optional[datetime] = None,
+        token_model: Any = AsyncLocalToken,
     ) -> int:
         stamp = _aware(now) or _now()
-        rows = await cls._resolve(AsyncLocalToken, token_id, token)
+        rows = await cls._resolve(token_model, token_id, token)
         for row in rows:
             row.revoked_at = stamp
             await row.save()
@@ -425,16 +448,33 @@ class LocalTokenVerifier:
         compares an access token's ``resource`` with the server's own and
         rejects a mismatch, so a resource server names itself here instead of
         wrapping the verifier.  Empty means "not declared".
+    :param token_model: the row class to read.  Defaults to :class:`LocalToken`;
+        a deployment that keeps its tokens in its own model passes that model
+        instead and gets the identical answer shape (``id``, ``user_id``,
+        ``token_hash``, ``scopes``, ``expires_at``, ``revoked_at`` and a ``c``
+        proxy selecting by ``token_hash``).
     """
 
-    def __init__(self, accounts: SessionAccountSource, *, resource: str = "") -> None:
+    def __init__(
+        self,
+        accounts: SessionAccountSource,
+        *,
+        resource: str = "",
+        token_model: Any = LocalToken,
+    ) -> None:
         self._accounts = accounts
         self._resource = resource or ""
+        self._tokens = token_model
 
     @property
     def resource(self) -> str:
         """The resource identifier this verifier stamps on its answers."""
         return self._resource
+
+    @property
+    def token_model(self) -> Any:
+        """The row class this verifier reads."""
+        return self._tokens
 
     def verify(
         self, token: str, *, now: Optional[datetime] = None
@@ -443,8 +483,8 @@ class LocalTokenVerifier:
         if not token:
             return None
         rows = (
-            LocalToken.query()
-            .where(LocalToken.c.token_hash == LocalTokenDigest.of(token))
+            self._tokens.query()
+            .where(self._tokens.c.token_hash == LocalTokenDigest.of(token))
             .all()
         )
         if not rows:
@@ -501,17 +541,31 @@ class AsyncLocalTokenVerifier:
     ``verify_token`` answers the SDK's shape and ``metadata()`` says there is no
     issuer to discover.  ``resource`` is the deployment's resource identifier,
     carried on both answers; the MCP SDK refuses an access token whose
-    ``resource`` disagrees with its own.
+    ``resource`` disagrees with its own.  ``token_model`` injects the row class
+    (:class:`AsyncLocalToken` by default) with the surface named in
+    :class:`LocalTokenVerifier`.
     """
 
-    def __init__(self, accounts: AsyncSessionAccountSource, *, resource: str = "") -> None:
+    def __init__(
+        self,
+        accounts: AsyncSessionAccountSource,
+        *,
+        resource: str = "",
+        token_model: Any = AsyncLocalToken,
+    ) -> None:
         self._accounts = accounts
         self._resource = resource or ""
+        self._tokens = token_model
 
     @property
     def resource(self) -> str:
         """The resource identifier this verifier stamps on its answers."""
         return self._resource
+
+    @property
+    def token_model(self) -> Any:
+        """The row class this verifier reads."""
+        return self._tokens
 
     async def verify(
         self, token: str, *, now: Optional[datetime] = None
@@ -519,8 +573,8 @@ class AsyncLocalTokenVerifier:
         if not token:
             return None
         rows = (
-            await AsyncLocalToken.query()
-            .where(AsyncLocalToken.c.token_hash == LocalTokenDigest.of(token))
+            await self._tokens.query()
+            .where(self._tokens.c.token_hash == LocalTokenDigest.of(token))
             .all()
         )
         if not rows:

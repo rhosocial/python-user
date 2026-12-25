@@ -78,12 +78,24 @@ class SchemaMigration(NamedMigration):
         return tuple(model.table_name() for model in sources)
 
     def up(self, ctx: MigrationContext) -> None:
+        self.create_schema(ctx)
         for table in self.tables():
             self.create_tables(ctx, table)
 
     def down(self, ctx: MigrationContext) -> None:
         for table in reversed(self.tables()):
             self.drop_tables(ctx, table)
+
+    def create_schema(self, ctx: MigrationContext) -> None:
+        """Create the namespace every step is qualified with, when one is named.
+
+        Idempotent (``IF NOT EXISTS``), so the group's later domain migrations
+        re-apply it harmlessly.  No schema is dropped on the way down: removing
+        a namespace is a deployment decision, not a table migration.
+        """
+        if self.schema is None:
+            return
+        ctx.execute(NamedStatements.CREATE_SCHEMA, params={"schema": self.schema})
 
     def create_tables(self, ctx: MigrationContext, table: str) -> None:
         """Execute the steps that create *table*, then its indexes."""

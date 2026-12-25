@@ -25,6 +25,11 @@ the table **and every table its foreign keys reference**, so a deployment does
 not depend on the connection's ``search_path`` and cannot bind a reference to
 a table in another schema.  ``None`` keeps the previous, unqualified output.
 
+``create_schema`` is the one query without a source table: it creates the
+namespace the qualified statements above live in, which is the step a fresh
+database needs before the first ``CREATE TABLE "app"."…"``.  A dialect with no
+schema namespace (SQLite, Firebird) refuses it here, before anything renders.
+
 The model modules are imported inside the functions so that importing this
 module registers nothing: which tables exist stays decided by whoever imports
 the capability modules, exactly as for :data:`rhosocial.user._sources.SOURCES`.
@@ -34,9 +39,12 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from rhosocial.activerecord.backend.dialect.exceptions import UnsupportedFeatureError
+from rhosocial.activerecord.backend.expression.objects import Schema
 from rhosocial.activerecord.backend.expression.statements import (
     CommentOnStatement,
     CreateIndexStatement,
+    CreateSchemaStatement,
     CreateTableStatement,
     DropTableStatement,
 )
@@ -46,6 +54,7 @@ from .._sources import SOURCES
 
 __all__ = [
     "create_index",
+    "create_schema",
     "create_table",
     "comment_on_column",
     "drop_table",
@@ -71,6 +80,7 @@ class NamedStatements:
     """
 
     MODULE = __name__
+    CREATE_SCHEMA = f"{MODULE}.create_schema"
     CREATE_TABLE = f"{MODULE}.create_table"
     CREATE_INDEX = f"{MODULE}.create_index"
     COMMENT_ON_COLUMN = f"{MODULE}.comment_on_column"
@@ -130,6 +140,45 @@ class NamedStatements:
         if schema is None:
             return params
         return {**params, "schema": schema}
+
+
+def create_schema(
+    dialect: Any,
+    schema: str,
+    if_not_exists: bool = True,
+) -> CreateSchemaStatement:
+    """``CREATE SCHEMA IF NOT EXISTS <schema>`` for the deployment's namespace.
+
+    Provisioning qualified tables into a schema has to create that namespace
+    first: the first ``CREATE TABLE "app"."…"`` fails on a fresh database
+    otherwise.  The definition lives here, once, so an application names a
+    schema instead of writing the statement itself.
+
+    The refusal is *eager*: a dialect without a schema namespace (SQLite,
+    Firebird) raises here rather than when the statement is finally rendered,
+    because the caller's mistake is the schema argument, not the rendering.
+
+    Args:
+        dialect: The backend dialect that renders the statement.
+        schema: The namespace to create.
+        if_not_exists: Emit ``IF NOT EXISTS`` (the default; provisioning is
+            re-applied over live schemas).  A dialect that cannot spell the
+            clause refuses when the statement is rendered.
+    """
+    name = getattr(dialect, "name", type(dialect).__name__)
+    provides = getattr(dialect, "supports_create_schema", None)
+    if not callable(provides) or not provides():
+        raise UnsupportedFeatureError(
+            name,
+            "CREATE SCHEMA",
+            suggestion=(
+                f"{schema!r} cannot be created here: {name} has no schema "
+                f"namespace. Leave the schema unqualified on this backend."
+            ),
+        )
+    return CreateSchemaStatement(
+        dialect, Schema(dialect, schema), if_not_exists=if_not_exists
+    )
 
 
 def create_table(

@@ -16,6 +16,7 @@ import pytest
 
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
 from rhosocial.user.identity.models import User
+from rhosocial.user.identity.password import PasswordAuth, check_password
 from rhosocial.user.identity.session import (
     LocalSessionCodec,
     LocalSessionVerifier,
@@ -88,7 +89,7 @@ class TestStatusCommands:
         self, cli_db, capsys
     ) -> None:
         _deploy(capsys)
-        issued_under = _epoch(1)  # create --password rotated it
+        issued_under = _epoch(1)  # creation provisions no credential rotation
         cookie = _cookie(1, issued_under)
         verifier = _verifier()
         assert verifier.verify(cookie) is not None
@@ -126,3 +127,37 @@ class TestStatusCommands:
             main(["user", "deactivate", "--id", "999"])
         assert exitinfo.value.code == 1
         assert "not found" in capsys.readouterr().err
+
+
+class TestCreateCommand:
+    """``user create --password`` is the library's one-transaction helper."""
+
+    def test_the_provisioned_credential_signs_in(self, cli_db, capsys) -> None:
+        _deploy(capsys)
+        assert check_password(User.find_one(1), "pw-one") is True
+        assert PasswordAuth.query().count() == 1
+
+    def test_a_failed_credential_write_leaves_no_account(
+        self, cli_db, capsys, monkeypatch
+    ) -> None:
+        """The old two-step flow committed the account before hashing failed."""
+        _run(capsys, "init", "--skip-existing")
+
+        from rhosocial.user.identity import password as password_module
+
+        def refuse(_secret):
+            raise RuntimeError("hash refused")
+
+        monkeypatch.setattr(password_module, "hash_secret", refuse)
+
+        with pytest.raises(SystemExit) as exitinfo:
+            main([
+                "user", "create", "--username", "ghost",
+                "--email", "ghost@example.io", "--password", "pw",
+            ])
+
+        assert exitinfo.value.code == 1
+        assert "Error creating user" in capsys.readouterr().err
+        assert User.query().count() == 0
+        assert UserInfo.query().count() == 0
+        assert PasswordAuth.query().count() == 0

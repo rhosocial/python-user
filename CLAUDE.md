@@ -165,7 +165,8 @@ Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
 `RHOSOCIAL_USER_BACKEND/` `RHOSOCIAL_USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
 
 ```
-rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表）
+rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表；
+                                # --schema <name> 先建 CREATE SCHEMA IF NOT EXISTS 再限定全部表）
 rar-user schema show             # 已注册表清单（部署预检）
 rar-user user create|list|show|activate|deactivate|set-password
                                 # create: --username + --password 一步建立可登录账号；
@@ -212,6 +213,7 @@ rhosocial-activerecord migrate \
 
 | 命名查询 | 参数 | 产出 |
 |---|---|---|
+| `rhosocial.user.ddl.queries.create_schema` | `schema`、`if_not_exists` | `CREATE SCHEMA IF NOT EXISTS`（无 schema 命名空间的方言拒绝） |
 | `rhosocial.user.ddl.queries.create_table` | `table`、`if_not_exists`、`schema` | `CREATE TABLE`（方言支持时内联索引与列注释） |
 | `rhosocial.user.ddl.queries.create_index` | `table`、`index`、`schema` | `CREATE INDEX` |
 | `rhosocial.user.ddl.queries.comment_on_column` | `table`、`column`、`schema` | `COMMENT ON COLUMN` |
@@ -220,6 +222,17 @@ rhosocial-activerecord migrate \
 `schema` 默认 `None`（保持原有输出，由模型/连接默认决定限定）；给定值时同时限定表名与
 **每一个被引用的表名**（外键的 `REFERENCES` 跟着走），避免 `search_path` 把表建到别处、
 或把外键绑到别的 schema。`SchemaMigration` 也有同名类属性，命名迁移可按 schema 执行。
+
+**schema 命名空间也只有一个入口**：`schema.create_schema(backend, name)` /
+`create_schema_async`（程序内）与 `create_all(..., schema=…)` / `create_all_async(..., schema=…)`
+（连同表一起）都会先应用 `create_schema` 命名查询；`create_statements(..., schema=…)`
+返回的语句列表也以它开头。SQLite / Firebird 这类没有 schema 命名空间的方言在**构造语句时**
+就抛 `UnsupportedFeatureError`，不会渲染出引擎跑不了的 SQL。应用不再手写
+`CREATE SCHEMA IF NOT EXISTS`。
+
+**两条轨道不可互换**：`create_all` / `drop_all` / `create_schema` / `StatementPlan.apply`
+只接受同步后端，异步后端改用带 `_async` 的对应入口；反之亦然。同步入口拿到异步后端会在
+执行前抛 `BackendTrackError`（否则协程无人 await，只留下 `RuntimeWarning`，一行也不写）。
 
 **部署/CI 用后端 CLI 执行**（`named-migration` 是能跑 DDL 的那个子命令，SQLite 示例）：
 
@@ -497,6 +510,11 @@ scrypt + 常量时间比较），`POST /auth/logout` 照旧是 CSRF 保护的 PO
 - 其他服务（cms / llm-center）从库导入
   `rhosocial.user.identity.session.AsyncLocalSessionVerifier`，自备账号状态源
   （`AsyncUserAccountSource(status_model=...)` 或自己的实现），不要只信 cookie 的声明。
+- **账号开通是一个事务**：`rhosocial.user.identity.profile.create_account` /
+  `create_account_async` 在**同一个事务**里写 `users` + `user_infos` +（可选）
+  `password_auths`，中途任何失败都不留半条账号（旧的两步写法会留下只有锚点与信息、
+  没有凭证的账号）。`rar-user user create --password` 走这一个入口；新账号 epoch 保持 0
+  （尚未签发任何 cookie），轮换仍走 `set_password`。
 - 建表仍走命名查询；`users.session_epoch` 在模型声明里（默认 0），新库随
   `CREATE TABLE` 带出。已有库需要一次 `ALTER TABLE users ADD COLUMN session_epoch
   integer NOT NULL DEFAULT 0`（本仓库未提供该迁移函数）。
@@ -566,6 +584,11 @@ verifier = AsyncLocalTokenVerifier(
   （SHA-256，UNIQUE）、`scopes`（空格分隔）、`expires_at`、`revoked_at`。**每张表只有
   一份定义**：模型在 `rhosocial.user.identity.token`，`rhosocial.user.ddl.migrations.IdentityTables`
   随既有迁移组建出，`rar-user init` 也包含它。
+- **行模型可注入**：四个入口（`LocalTokenIssuer` / `AsyncLocalTokenIssuer` /
+  `LocalTokenVerifier` / `AsyncLocalTokenVerifier`）都有 `token_model=`，默认就是随库交付的
+  `LocalToken` / `AsyncLocalToken`，不传时输出逐字段不变。替代模型需提供
+  `id`、`user_id`、`token_hash`、`scopes`、`expires_at`、`revoked_at` 与按 `token_hash`
+  选择的 `c` 代理，并具备本轨道上的 `save` / `find_one` / `query().where(…).all()`。
 - 原始令牌只在签发时出现一次（`rar-user token issue` 写 stdout，摘要写 stderr），库里
   只有摘要；撤销是写 `revoked_at`，不是删行。
 - 校验每次都读行 + 账号：过期、已撤销、账号被禁用/删除，一律拒绝。

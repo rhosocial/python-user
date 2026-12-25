@@ -38,6 +38,7 @@ parameter, or to ``AsyncUserAccountSource(status_model=...)``.  The key shape
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, ClassVar, Optional
 
 try:
@@ -60,6 +61,7 @@ from rhosocial.activerecord.backend.expression.types import (
 from rhosocial.activerecord.field import DefaultTimestampMixin
 
 from .._sources import register_source
+from ..events import emit, emit_async
 from .models import AsyncUser, User
 from .session import (
     ACTIVE_STATUS,
@@ -438,6 +440,135 @@ class AsyncProfileRecord:
         return 1
 
 
+class AccountRecord:
+    """Create a whole account — identity, profile and credentials — atomically.
+
+    A login needs three rows to agree: the ``users`` anchor, the ``user_infos``
+    profile a standalone sign-in reads, and the ``password_auths`` credential.
+    Creating them through separate helpers leaves a window in which a failure
+    (a duplicate username, a hashing error, a dropped connection) persists the
+    anchor and the profile with nothing to sign in with — an account that
+    exists but cannot be used, and whose name is now taken.
+
+    So they share one transaction: either all three rows commit or none does.
+    That is what this class is for, on both rails; :class:`ProfileRecord` /
+    :class:`AsyncProfileRecord` stay the helpers for an account *without*
+    credentials, and :func:`rhosocial.user.identity.password.set_password`
+    stays the helper for rotating a credential afterwards.
+
+    ``password=None`` (the default) creates no credential.  A fresh account has
+    issued nothing, so its ``session_epoch`` stays where ``users`` puts it
+    (``0``); a rotation — not a creation — is what moves the epoch.
+
+    ``model`` / ``credential_model`` name the rows, so an application that
+    keeps its own profile or credential model passes it instead of the shipped
+    one.  The credential class is imported on first use, which is also the
+    adopt-by-import step for the ``password_auths`` table: an account created
+    without a password never registers it.
+    """
+
+    @staticmethod
+    def credential_model(credential_model: Any, *, is_async: bool) -> Any:
+        """The credential row class for this rail (imported when not named)."""
+        if credential_model is not None:
+            return credential_model
+        from .password import AsyncPasswordAuth, PasswordAuth
+
+        return AsyncPasswordAuth if is_async else PasswordAuth
+
+    @classmethod
+    def create(
+        cls,
+        username: str,
+        email: str,
+        password: Optional[str] = None,
+        display_name: Optional[str] = None,
+        status: str = DEFAULT_STATUS,
+        model: Any = UserInfo,
+        credential_model: Any = None,
+    ) -> Any:
+        """Insert the account's rows in one transaction; return the anchor."""
+        backend = User.backend()
+        if backend is None:
+            raise RuntimeError("User has no backend configured")
+        credential = None
+        secret_hash = None
+        if password is not None:
+            from .password import hash_secret
+
+            credential = cls.credential_model(credential_model, is_async=False)
+            secret_hash = hash_secret(password)
+        with backend.transaction():
+            user = User()
+            user.save()
+            profile = model(
+                user_id=user.id,
+                username=username,
+                email=email,
+                display_name=display_name,
+                status=status,
+            )
+            profile.save()
+            if credential is not None:
+                row = credential(user_id=user.id, secret_hash=secret_hash)
+                row.save()
+        if credential is not None:
+            emit(
+                "credential.created",
+                entity_type="credential",
+                entity_id=row.id,
+                actor_user_id=user.id,
+                after={"user_id": user.id, "is_active": True},
+            )
+        return user
+
+    @classmethod
+    async def create_async(
+        cls,
+        username: str,
+        email: str,
+        password: Optional[str] = None,
+        display_name: Optional[str] = None,
+        status: str = DEFAULT_STATUS,
+        model: Any = AsyncUserInfo,
+        credential_model: Any = None,
+    ) -> Any:
+        """Async twin of :meth:`create`."""
+        backend = AsyncUser.backend()
+        if backend is None:
+            raise RuntimeError("AsyncUser has no backend configured")
+        credential = None
+        secret_hash = None
+        if password is not None:
+            from .password import hash_secret
+
+            credential = cls.credential_model(credential_model, is_async=True)
+            secret_hash = await asyncio.to_thread(hash_secret, password)
+        async with backend.transaction():
+            user = AsyncUser()
+            await user.save()
+            profile = model(
+                user_id=user.id,
+                username=username,
+                email=email,
+                display_name=display_name,
+                status=status,
+            )
+            await profile.save()
+            if credential is not None:
+                row = credential(user_id=user.id, secret_hash=secret_hash)
+                await row.save()
+        if credential is not None:
+            await emit_async(
+                "credential.created",
+                entity_type="credential",
+                entity_id=row.id,
+                actor_user_id=user.id,
+                after={"user_id": user.id, "is_active": True},
+            )
+        return user
+
+
 # The application-facing helper names; each forwards to the value object so
 # there is one implementation of each operation rather than two conventions.
 
@@ -466,6 +597,32 @@ def create_user(
 ) -> Any:
     """Create the identity row and its profile row in one transaction."""
     return ProfileRecord.create(username, email, display_name, status, model)
+
+
+def create_account(
+    username: str,
+    email: str,
+    password: Optional[str] = None,
+    display_name: Optional[str] = None,
+    status: str = DEFAULT_STATUS,
+    model: Any = UserInfo,
+    credential_model: Any = None,
+) -> Any:
+    """Create identity, profile and (optionally) credentials in one transaction.
+
+    The single entry point for provisioning a signable-in account: a failure
+    anywhere in the sequence leaves no row behind.  ``password=None`` creates
+    no ``password_auths`` row, so the account exists but has no credential.
+    """
+    return AccountRecord.create(
+        username,
+        email,
+        password,
+        display_name,
+        status,
+        model,
+        credential_model,
+    )
 
 
 def update_identity(
@@ -532,6 +689,27 @@ async def create_user_async(
     return await AsyncProfileRecord.create(username, email, display_name, status, model)
 
 
+async def create_account_async(
+    username: str,
+    email: str,
+    password: Optional[str] = None,
+    display_name: Optional[str] = None,
+    status: str = DEFAULT_STATUS,
+    model: Any = AsyncUserInfo,
+    credential_model: Any = None,
+) -> Any:
+    """Asynchronous counterpart of :func:`create_account`."""
+    return await AccountRecord.create_async(
+        username,
+        email,
+        password,
+        display_name,
+        status,
+        model,
+        credential_model,
+    )
+
+
 async def update_identity_async(
     user: Any,
     *,
@@ -565,6 +743,7 @@ async def delete_user_async(user: Any, model: Any = AsyncUserInfo) -> int:
 
 
 __all__ = [
+    "AccountRecord",
     "AsyncProfileRecord",
     "AsyncUserInfo",
     "DEFAULT_STATUS",
@@ -575,6 +754,8 @@ __all__ = [
     "TABLE_NAME",
     "USERNAME_LENGTH",
     "UserInfo",
+    "create_account",
+    "create_account_async",
     "create_user",
     "create_user_async",
     "delete_user",

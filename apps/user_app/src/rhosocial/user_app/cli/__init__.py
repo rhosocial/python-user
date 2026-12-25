@@ -84,7 +84,17 @@ def cmd_init(args):
               "Re-run with --skip-existing for an idempotent deployment.",
               file=sys.stderr)
         sys.exit(1)
-    report = create_all(backend, skip_existing=args.skip_existing)
+    try:
+        report = create_all(
+            backend,
+            skip_existing=args.skip_existing,
+            schema=getattr(args, "schema", None),
+        )
+    except Exception as exc:
+        print(f"Error creating schema: {exc}", file=sys.stderr)
+        sys.exit(1)
+    if report.get("schema"):
+        print(f"schema  : {', '.join(report['schema'])} (created if missing)")
     print(f"created : {', '.join(report['created']) or '(none)'}")
     if report["skipped"]:
         print(f"skipped : {', '.join(report['skipped'])} (already exist)")
@@ -143,6 +153,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Seed the default roles/permissions (default)")
     p.add_argument("--no-seed", dest="seed", action="store_false",
                    help="Create tables only; leave RBAC definitions empty")
+    p.add_argument("--schema", default=None,
+                   help="Provision into this schema (created with "
+                        "CREATE SCHEMA IF NOT EXISTS when missing)")
     leaf(p, cmd_init, "init")
 
     schema_p = sub.add_parser("schema", help="Schema introspection")
