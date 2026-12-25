@@ -16,7 +16,6 @@ account. It is optional so local-only deployments and tests keep working.
 from __future__ import annotations
 
 import logging
-import os
 from dataclasses import dataclass
 from typing import Any, Optional
 from urllib.parse import urlsplit
@@ -29,7 +28,7 @@ from rhosocial.user.identity.federation import (
     ExternalIdentity,
 )
 
-from .settings import Settings
+from .settings import EnvironmentNames, Settings
 
 logger = logging.getLogger(__name__)
 
@@ -108,21 +107,22 @@ class KeycloakAdminConfig:
 
     @classmethod
     def from_environment(cls) -> Optional["KeycloakAdminConfig"]:
-        """Build a config from ``USER_KEYCLOAK_ADMIN_*`` or the OIDC issuer."""
-        issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
-        base = os.environ.get("USER_KEYCLOAK_ADMIN_URL", "").strip()
-        realm = os.environ.get("USER_KEYCLOAK_ADMIN_REALM", "").strip()
-        auth_realm = os.environ.get("USER_KEYCLOAK_ADMIN_AUTH_REALM", "").strip()
+        """Build a config from the ``KEYCLOAK_ADMIN_*`` block or the OIDC issuer."""
+        names = EnvironmentNames.from_environment()
+        issuer = names.read("OIDC_ISSUER").strip()
+        base = names.read("KEYCLOAK_ADMIN_URL").strip()
+        realm = names.read("KEYCLOAK_ADMIN_REALM").strip()
+        auth_realm = names.read("KEYCLOAK_ADMIN_AUTH_REALM").strip()
         if issuer and (not base or not realm):
             parsed = urlsplit(issuer)
             prefix, _, suffix = parsed.path.partition("/realms/")
             if suffix:
                 base = base or f"{parsed.scheme}://{parsed.netloc}{prefix}"
                 realm = realm or suffix.split("/", 1)[0]
-        client_id = os.environ.get("USER_KEYCLOAK_ADMIN_CLIENT_ID", "").strip()
-        username = os.environ.get("USER_KEYCLOAK_ADMIN_USERNAME", "").strip()
-        password = os.environ.get("USER_KEYCLOAK_ADMIN_PASSWORD", "")
-        client_secret = os.environ.get("USER_KEYCLOAK_ADMIN_CLIENT_SECRET", "")
+        client_id = names.read("KEYCLOAK_ADMIN_CLIENT_ID").strip()
+        username = names.read("KEYCLOAK_ADMIN_USERNAME").strip()
+        password = names.read("KEYCLOAK_ADMIN_PASSWORD")
+        client_secret = names.read("KEYCLOAK_ADMIN_CLIENT_SECRET")
         if not base or not realm or not client_id:
             return None
         if not client_secret and not (username and password):
@@ -135,7 +135,7 @@ class KeycloakAdminConfig:
             client_secret=client_secret,
             username=username,
             password=password,
-            timeout=float(os.environ.get("USER_KEYCLOAK_ADMIN_TIMEOUT", "5")),
+            timeout=float(names.read("KEYCLOAK_ADMIN_TIMEOUT", "5")),
         )
 
 

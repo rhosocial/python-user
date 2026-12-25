@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import sys
 import time
 import uuid
@@ -1214,7 +1213,7 @@ def create_web_app(
 
 
 def from_environment() -> FastAPI:
-    """Zero-argument factory for uvicorn: settings come from ``USER_*``."""
+    """Zero-argument factory for uvicorn: settings come from ``<BRAND>_USER_*``."""
     return create_web_app(settings_from_environment())
 
 
@@ -1222,8 +1221,11 @@ def run(host: str | None = None, port: int | None = None) -> None:
     """Run the app on a loop psycopg accepts (Windows needs SelectorEventLoop)."""
     import uvicorn
 
-    host = host or os.environ.get("USER_APP_HOST", "0.0.0.0")
-    port = port or int(os.environ.get("USER_APP_PORT", "8000"))
+    from .settings import EnvironmentNames
+
+    names = EnvironmentNames.from_environment()
+    host = host or names.read("APP_HOST", "0.0.0.0")
+    port = port or int(names.read("APP_PORT", "8000"))
     if sys.platform == "win32":
         # uvicorn's default Windows loop is Proactor; psycopg's async driver
         # refuses it. Own the loop instead of relying on a policy override.

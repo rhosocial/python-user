@@ -15,7 +15,6 @@ be rotated after use; they are never stored in the database.
 from __future__ import annotations
 
 import hmac
-import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, ClassVar, Optional
 
@@ -35,6 +34,8 @@ from rhosocial.user._sources import register_source
 from rhosocial.user.audit import AuditLog
 from rhosocial.user.identity.models import User
 from rhosocial.user.rbac.models import Role, UserRole
+
+from .settings import EnvironmentNames
 
 REQUEST_PENDING = "pending"
 REQUEST_APPROVED = "approved"
@@ -99,12 +100,13 @@ class BreakGlassError(RuntimeError):
     """A token, request or target makes break-glass unusable."""
 
 
-def _check(token: Optional[str], env_name: str) -> None:
-    expected = os.environ.get(env_name, "")
+def _check(token: Optional[str], field: str) -> None:
+    names = EnvironmentNames.from_environment()
+    expected = names.read(field)
     if not expected:
-        raise BreakGlassError(f"{env_name} is not configured")
+        raise BreakGlassError(f"{names.key(field)} is not configured")
     if not hmac.compare_digest(token or "", expected):
-        raise BreakGlassError(f"invalid {env_name} token")
+        raise BreakGlassError(f"invalid {names.key(field)} token")
 
 
 def request_super_admin(
@@ -115,7 +117,7 @@ def request_super_admin(
     ttl_minutes: int = 15,
 ) -> dict:
     """Create a pending request; approval needs a different token."""
-    _check(token, "USER_BREAK_GLASS_REQUEST_TOKEN")
+    _check(token, "BREAK_GLASS_REQUEST_TOKEN")
     if not reason.strip():
         raise BreakGlassError("a break-glass reason is required")
     if User.find_one(user_id) is None:
@@ -143,7 +145,7 @@ def request_super_admin(
 
 def approve_request(request_id: int, *, token: Optional[str]) -> dict:
     """Approve one pending request with the second operator's token."""
-    _check(token, "USER_BREAK_GLASS_APPROVE_TOKEN")
+    _check(token, "BREAK_GLASS_APPROVE_TOKEN")
     request = BreakGlassRequest.find_one(request_id)
     if request is None:
         raise BreakGlassError(f"request {request_id} not found")

@@ -3,7 +3,8 @@
 
 Resolution precedence:
 1. explicit flags   --backend / --connection
-2. environment      USER_BACKEND / USER_CONNECTION
+2. environment      <BRAND>_USER_BACKEND / <BRAND>_USER_CONNECTION (the
+                    pre-brand USER_* names stay aliases for one release)
 3. derivation       backend module derived from the connection config's
                     module path (config classes ship inside backend packages)
 """
@@ -105,20 +106,20 @@ def resolve_backend(args):
 
     Exit codes: 2 missing FQN entirely, 1 resolution failure.
     """
-    import os
     from rhosocial.activerecord.backend.named_connection import (
         NamedConnectionResolver,
     )
+    from rhosocial.user_app.settings import EnvironmentNames
 
-    conn_fqn = getattr(args, "connection", None) or os.environ.get(
-        "USER_CONNECTION")
-    backend_fqn = getattr(args, "backend", None) or os.environ.get(
-        "USER_BACKEND")
-    db_host = os.environ.get("USER_DB_HOST", "").strip()
+    names = EnvironmentNames.from_environment()
+    conn_fqn = getattr(args, "connection", None) or names.read("CONNECTION")
+    backend_fqn = getattr(args, "backend", None) or names.read("BACKEND")
+    db_host = names.read("DB_HOST").strip()
 
     if not conn_fqn and not backend_fqn and not db_host:
-        print("Error: --connection/--backend FQN, USER_CONNECTION/"
-              "USER_BACKEND, or the USER_DB_* block required",
+        print("Error: --connection/--backend FQN, "
+              f"{names.key('CONNECTION')}/{names.key('BACKEND')}, "
+              "or the DB_* block required",
               file=sys.stderr)
         sys.exit(2)
 
@@ -127,24 +128,24 @@ def resolve_backend(args):
             config = NamedConnectionResolver(conn_fqn).load().resolve({})
         elif db_host:
             # Container deployment: the app and this CLI read the same
-            # USER_DB_* block, so `rar-user init` works in the image too.
+            # DB_* block, so `rar-user init` works in the image too.
             from rhosocial.activerecord.backend.impl.postgres.config import (
                 PostgresConnectionConfig,
             )
             config = PostgresConnectionConfig(
                 host=db_host,
-                port=int(os.environ.get("USER_DB_PORT", "5432")),
-                database=os.environ.get("USER_DB_NAME", "user"),
-                username=os.environ.get("USER_DB_USER", "user"),
-                password=os.environ.get("USER_DB_PASSWORD", ""),
-                sslmode=os.environ.get("USER_DB_SSLMODE", "disable"),
+                port=int(names.read("DB_PORT", "5432")),
+                database=names.read("DB_NAME", "user"),
+                username=names.read("DB_USER", "user"),
+                password=names.read("DB_PASSWORD", ""),
+                sslmode=names.read("DB_SSLMODE", "disable"),
             )
         else:
             # Backend-only invocation: SQLite gets an in-memory database;
             # other backends need a real connection config.
             if backend_fqn.rsplit(".", 1)[-1] != "sqlite":
                 print("Error: non-sqlite backends require --connection "
-                      "or USER_DB_*", file=sys.stderr)
+                      "or the DB_* block", file=sys.stderr)
                 sys.exit(2)
             cfg_mod = importlib.import_module(backend_fqn + ".config")
             config = cfg_mod.SQLiteConnectionConfig(database=":memory:")

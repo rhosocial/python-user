@@ -1,8 +1,9 @@
 # apps/user_app/src/rhosocial/user_app/cli/directory.py
 """`rar-user directory sync` -- project the control plane's directory."""
 
-import os
 import sys
+
+from rhosocial.user_app.settings import EnvironmentNames
 
 from ._common import add_connection_args, resolve_backend
 
@@ -22,14 +23,18 @@ def sync(args):
     for model in (AppUser, AppGroup, AppGroupMember, DirectoryState):
         model.__backend__ = backend
 
-    base_url = args.url or os.environ.get("USER_DIRECTORY_URL", "")
+    names = EnvironmentNames.from_environment()
+    base_url = args.url or names.read("DIRECTORY_URL")
     token = (
         args.token
         if args.token is not None
-        else os.environ.get("USER_DIRECTORY_TOKEN", "")
+        else names.read("DIRECTORY_TOKEN")
     )
     if not base_url:
-        print("Error: --url or USER_DIRECTORY_URL is required", file=sys.stderr)
+        print(
+            f"Error: --url or {names.key('DIRECTORY_URL')} is required",
+            file=sys.stderr,
+        )
         sys.exit(2)
 
     client = SnapshotHttpClient(base_url=base_url, token=token)

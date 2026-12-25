@@ -11,10 +11,9 @@ synced again and the access token still expires.
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Optional
 
 import httpx
 
@@ -24,7 +23,7 @@ from rhosocial.user.identity.federation import (
     PROVIDER_KEYCLOAK,
 )
 
-from .settings import Settings
+from .settings import EnvironmentNames, Settings
 
 logger = logging.getLogger(__name__)
 
@@ -41,14 +40,15 @@ class TrackerSyncConfig:
 
     @classmethod
     def from_environment(cls) -> Optional["TrackerSyncConfig"]:
-        url = os.environ.get("USER_TRACKER_SYNC_URL", "").strip()
-        token = os.environ.get("USER_TRACKER_SYNC_TOKEN", "").strip()
+        names = EnvironmentNames.from_environment()
+        url = names.read("TRACKER_SYNC_URL").strip()
+        token = names.read("TRACKER_SYNC_TOKEN").strip()
         if not url or not token:
             return None
         return cls(
             url=url,
             token=token,
-            timeout=float(os.environ.get("USER_TRACKER_SYNC_TIMEOUT", "5")),
+            timeout=float(names.read("TRACKER_SYNC_TIMEOUT", "5")),
         )
 
     @classmethod
@@ -162,7 +162,7 @@ async def _enqueue_async(
 async def sync_status_async(user_id: int, disabled: bool, reason: str = "") -> bool:
     """Tell the tracker about a status change; ``False`` when not configured."""
     config = _effective_config()
-    issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
+    issuer = EnvironmentNames.from_environment().read("OIDC_ISSUER").strip()
     if config is None or not issuer:
         return False
     subject = await _subject_async(user_id)
@@ -189,7 +189,7 @@ async def sync_status_async(user_id: int, disabled: bool, reason: str = "") -> b
 def sync_status_sync(user_id: int, disabled: bool, reason: str = "") -> bool:
     """Synchronous counterpart used by the CLI."""
     config = _effective_config()
-    issuer = os.environ.get("USER_OIDC_ISSUER", "").strip()
+    issuer = EnvironmentNames.from_environment().read("OIDC_ISSUER").strip()
     if config is None or not issuer:
         return False
     subject = _subject_sync(user_id)

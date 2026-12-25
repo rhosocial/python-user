@@ -1,8 +1,78 @@
 # apps/user_app/src/rhosocial/user_app/settings.py
 """Deployment settings for the default user application."""
 
+import logging
+import os
 from dataclasses import dataclass
 from typing import Any, Tuple
+
+logger = logging.getLogger(__name__)
+
+
+class EnvironmentNames:
+    """The ``<BRAND>_<APP>_<FIELD>`` names this deployment reads (rule 5).
+
+    ``<BRAND>`` is a deployment-wide bootstrap value, not a compile-time
+    constant: one read of ``APP_BRAND`` (default ``RHOSOCIAL``) composes every
+    other name, so a deployment running under another brand (say ``ACME``)
+    supplies ``ACME_USER_SESSION_COOKIE`` without patching code.  ``<APP>`` is
+    fixed (``USER``) and ``<FIELD>`` is the settings field name, upper-cased.
+
+    The brand segment keeps the variables out of the POSIX ``USER`` namespace
+    and the application segment says which service owns them.  A rename ships
+    an alias for one release: :meth:`read` prefers the branded name, falls back
+    to the previous ``<APP>_<FIELD>`` spelling, and logs once per name so an
+    operator can see which deployment still uses it.
+    """
+
+    APP = "USER"
+    DEFAULT_BRAND = "RHOSOCIAL"
+    #: The one variable that is not itself branded; it composes the others.
+    BRAND_VARIABLE = "APP_BRAND"
+
+    def __init__(self, brand: str = "") -> None:
+        self._brand = brand.strip() or self.DEFAULT_BRAND
+        self._aliases: set = set()
+
+    @classmethod
+    def from_environment(cls) -> "EnvironmentNames":
+        """Read ``APP_BRAND`` once and compose every other name from it."""
+        return cls(os.environ.get("APP_BRAND", "") or cls.DEFAULT_BRAND)
+
+    @property
+    def brand(self) -> str:
+        """The brand this deployment runs under."""
+        return self._brand
+
+    def key(self, field: str) -> str:
+        """The branded name of one settings field."""
+        return f"{self._brand}_{self.APP}_{field}"
+
+    def legacy(self, field: str) -> str:
+        """The pre-brand name, accepted as an alias for one release."""
+        return f"{self.APP}_{field}"
+
+    def read(self, field: str, default: str = "") -> str:
+        """The branded value, or its one-release legacy alias, or ``default``.
+
+        The branded name wins whenever it is set; the alias is read once per
+        name and logged so it can be dropped from the deployment.
+        """
+        branded = os.environ.get(self.key(field))
+        if branded is not None:
+            return branded
+        value = os.environ.get(self.legacy(field))
+        if value is not None:
+            alias = self.legacy(field)
+            if alias not in self._aliases:
+                self._aliases.add(alias)
+                logger.warning(
+                    "environment variable %s is the pre-brand name; set %s instead",
+                    alias,
+                    self.key(field),
+                )
+            return value
+        return default
 
 
 @dataclass(frozen=True)
@@ -23,6 +93,15 @@ class Settings:
     refuses to log anyone in rather than inventing a local password form.
     ``session_secret`` signs the session cookie -- it must be a deployment
     secret, never a default.
+
+    Every field also has an environment form, composed by
+    :class:`EnvironmentNames` as ``<BRAND>_USER_<FIELD>`` (``<FIELD>`` being
+    the field name upper-cased), so a deployment supplies
+    ``RHOSOCIAL_USER_SESSION_COOKIE`` by default and ``ACME_USER_SESSION_COOKIE``
+    under ``APP_BRAND=ACME``.  The pre-brand ``USER_<FIELD>`` spelling stays a
+    one-release alias.  Browser cookie *names* keep their shared defaults
+    (``RHOSOCIAL_SESSION``, ``RHOSOCIAL_ACCESS``, ``csrf_token``) because every
+    surface of one site must agree on them.
     """
 
     connection: Any = None
