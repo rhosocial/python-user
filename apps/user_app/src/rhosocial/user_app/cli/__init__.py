@@ -23,6 +23,7 @@ from . import epoch as _epoch_cli
 from . import integrity as _integrity_cli
 from . import sync as _sync_cli
 from . import directory as _directory_cli
+from . import token as _token_cli
 
 
 
@@ -68,6 +69,7 @@ def cmd_init(args):
     from rhosocial.user.identity import deletion as _deletion  # noqa: F401
     from rhosocial.user.identity import federation as _federation  # noqa: F401
     from rhosocial.user.identity import password as _password  # noqa: F401
+    from rhosocial.user.identity import token as _token  # noqa: F401
     from rhosocial.user_app import contacts as _contacts  # noqa: F401
     from rhosocial.user_app import sync_outbox as _sync_outbox  # noqa: F401
     from rhosocial.user_app import preferences as _preferences  # noqa: F401
@@ -163,6 +165,9 @@ def build_parser() -> argparse.ArgumentParser:
         group("directory", "Directory snapshot projection")
     )
     _epoch_cli.register(group("epoch", "Shared RBAC version"))
+    _token_cli.register(
+        group("token", "Opaque tokens for MCP/REST surfaces")
+    )
 
     # flat high-frequency verbs ----------------------------------------------
     bg = sub.add_parser(

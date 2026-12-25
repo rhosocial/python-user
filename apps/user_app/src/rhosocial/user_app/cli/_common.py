@@ -21,7 +21,9 @@ from rhosocial.user_app.profile import UserInfo
 from rhosocial.user_app.preferences import UserPreferences
 from rhosocial.user.identity import password as _password  # noqa: F401
 from rhosocial.user.identity import federation as _federation  # noqa: F401
+from rhosocial.user.identity import token as _token  # noqa: F401
 from rhosocial.user.identity.password import PasswordAuth
+from rhosocial.user.identity.token import LocalToken
 from rhosocial.user.identity.federation import ExternalIdentity
 from rhosocial.user.rbac.models import (
     Role, Permission, UserRole, RolePermission,
@@ -36,6 +38,7 @@ SYNC_MODELS = [
     UserPreferences,
     SyncEvent, BreakGlassRequest, RbacEpoch,
     PasswordAuth, ExternalIdentity,
+    LocalToken,
     Role, Permission, UserRole, RolePermission,
     Group, GroupRole, UserGroup, RelationTuple,
     AuditLog,

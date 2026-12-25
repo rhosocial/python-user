@@ -32,16 +32,19 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from rhosocial.agentplane.security.csrf.base import CsrfConfig, check
-from rhosocial.webui import WebUIAssets
-
 from rhosocial.user.identity import federation
 from rhosocial.user.identity.models import AsyncUser
-from rhosocial.user.identity.password import check_password_async, verify_secret
 from rhosocial.user.identity.session import (
     AsyncLocalSessionVerifier,
     AsyncUserAccountSource,
-    DISABLED_STATUS,
     LocalSessionCodec,
+)
+from rhosocial.user.identity.web import (
+    LocalLoginCookie,
+    LocalLoginCsrf,
+    LocalLoginLocale,
+    LocalLoginSurface,
+    LocalPasswordCheck,
 )
 from .profile import (
     AsyncUserInfo,
@@ -118,14 +121,6 @@ from .presentation import format_datetime_value
 FLOW_COOKIE_SUFFIX = "_flow"
 FLOW_TTL_SECONDS = 600
 
-#: A scrypt hash of a value that is nobody's password. An unknown username is
-#: verified against it so a failed lookup costs the same wall time as a wrong
-#: password; the stored username space is therefore not enumerable by timing.
-UNKNOWN_USER_HASH = (
-    "scrypt$16384$8$1$vTey5T2EeB4UYT8SKPbvrA=="
-    "$L7oVHUDzPvtK+ISrDSXVp/KLQ//n2cby76i75+GERqc="
-)
-
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -155,6 +150,17 @@ def _templates_for(locale: str) -> Jinja2Templates:
 
 #: Injected in tests: ``claims -> local user``.
 UserSync = Callable[[Mapping[str, Any]], Awaitable[Any]]
+
+
+class ProfileUsernameLookup:
+    """The login surface's username seam: profile rows in ``user_infos``.
+
+    The library's surface never queries the profile table itself; the
+    application names where usernames live.  This is the shipped answer.
+    """
+
+    async def find_user(self, username: str) -> Any:
+        return await find_by_username_async(username)
 
 
 class LoginRefused(Exception):
@@ -450,13 +456,57 @@ def create_web_app(
                 await oidc.aclose()
 
     app = FastAPI(title="rhosocial-user", lifespan=lifespan)
+
+    csrf = CsrfConfig(cookie_name=settings.csrf_cookie, secure=settings.session_secure)
+    #: The standalone (local) sign-in is the configured mode when OIDC is not.
+    local_login = settings.local_login
+    local_verifier: Optional[AsyncLocalSessionVerifier] = None
+    local_surface: Optional[LocalLoginSurface] = None
+    if local_login:
+        # The same router every other application mounts: this process owns the
+        # cookie names, the secret and the base shell, not the form.
+        local_surface = LocalLoginSurface(
+            usernames=ProfileUsernameLookup(),
+            passwords=LocalPasswordCheck(),
+            accounts=AsyncUserAccountSource(status_model=AsyncUserInfo),
+            secret=settings.session_secret,
+            cookie=LocalLoginCookie(
+                name=settings.session_cookie,
+                secure=settings.session_secure,
+                samesite="lax",
+                path="/",
+                max_age=settings.session_ttl_seconds,
+                domain=settings.cookie_domain,
+            ),
+            csrf=LocalLoginCsrf(
+                cookie_name=settings.csrf_cookie,
+                form_field=csrf.form_field,
+                same_site=csrf.same_site,
+                secure=settings.session_secure,
+                domain=settings.cookie_domain,
+            ),
+            templates=_templates_for,
+            base_template="base.html",
+            locale=LocalLoginLocale(cookie_name=LOCALE_COOKIE),
+            logout_redirect="/auth/signed-out",
+            extra_to_clear=(settings.access_cookie,),
+        )
+        # One verifier for the login routes and for this app's own pages.
+        local_verifier = local_surface.verifier
+        app.state.local_login = local_surface
+
     # The shared design system first: "/static" would otherwise swallow
     # "/static/webui" (Starlette matches mounts in registration order).
-    app.mount(
-        "/static/webui",
-        StaticFiles(directory=str(WebUIAssets.static_directory())),
-        name="webui",
-    )
+    if local_surface is not None:
+        local_surface.mount_assets(app)
+    else:
+        from rhosocial.webui import WebUIAssets
+
+        app.mount(
+            "/static/webui",
+            StaticFiles(directory=str(WebUIAssets.static_directory())),
+            name="webui",
+        )
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
     # Report-only until the reports stay quiet; see security_headers.py.
@@ -481,15 +531,6 @@ def create_web_app(
 
     # Probes are useful for a deployment and do not depend on a session.
     application.mount_rest(app)
-
-    #: The standalone (local) sign-in is the configured mode when OIDC is not.
-    local_login = settings.local_login
-    local_verifier: Optional[AsyncLocalSessionVerifier] = None
-    if local_login:
-        local_verifier = AsyncLocalSessionVerifier(
-            secret=settings.session_secret,
-            accounts=AsyncUserAccountSource(status_model=AsyncUserInfo),
-        )
 
     def _session(request: Request) -> Optional[dict[str, Any]]:
         if local_login:
@@ -545,7 +586,6 @@ def create_web_app(
             status_code=status or spec.status,
         )
 
-    csrf = CsrfConfig(cookie_name=settings.csrf_cookie, secure=settings.session_secure)
     # Revocation must be visible on the next request: do not let an
     # in-process decision cache outlive a role/status change.
     checker = AsyncPermissionChecker(ttl_seconds=0)
@@ -1016,150 +1056,28 @@ def create_web_app(
             audits=audits,
         )
 
-    def _login_page(
-        request: Request,
-        *,
-        token: str,
-        next_path: str,
-        error_code: str = "",
-    ) -> Response:
-        """Render the standalone sign-in form (and its last refusal, if any)."""
-        locale = getattr(request.state, "locale", DEFAULT_LOCALE)
-        gettext = translations(locale).gettext
-        context: dict[str, Any] = {
-            "title": gettext("Sign in"),
-            "actor": None,
-            "section": "",
-            "account": None,
-            "locale": locale,
-            "token": token,
-            "csrf_field": csrf.form_field,
-            "next_path": next_path,
-        }
-        status = 200
-        if error_code:
-            spec = ERROR_SPECS.get(error_code, ERROR_SPECS[DEFAULT_ERROR])
-            context["message"] = gettext(spec.message)
-            context["error_code"] = error_code
-            status = spec.status
-        response = _templates_for(locale).TemplateResponse(
-            request=request,
-            name="login.html",
-            context=context,
-            status_code=status,
-        )
-        response.set_cookie(
-            csrf.cookie_name,
-            token,
-            path="/",
-            secure=csrf.secure,
-            samesite=csrf.same_site,
-            domain=settings.cookie_domain or None,
-        )
-        return response
+    if local_surface is not None:
+        # Standalone sign-in: the library's router owns GET/POST /auth/login and
+        # POST /auth/logout.  This process configures it (cookie, secret, shell)
+        # instead of defining the same routes a second time.
+        app.include_router(local_surface.router)
+    else:
 
-    @app.get("/auth/login")
-    async def login(request: Request, next: str = "/") -> Response:
-        target = _safe_next(settings, next)
-        if local_login:
-            if not settings.session_secret:
-                return _error(request, "auth.local_login_not_configured")
-            # A valid cookie needs no second sign-in; the verifier re-reads
-            # the account row, so a revoked session still lands on the form.
-            if local_verifier is not None:
-                session = await local_verifier.verify(
-                    request.cookies.get(settings.session_cookie, "")
-                )
-                if session is not None:
-                    return RedirectResponse(target, status_code=303)
-            return _login_page(
-                request, token=csrf.issue(), next_path=target
+        @app.get("/auth/login")
+        async def login(request: Request, next: str = "/") -> Response:
+            if oidc is None:
+                return _error(request, "auth.oidc_not_configured")
+            return await _begin_flow(
+                settings,
+                oidc,
+                _safe_next(settings, next),
+                ui_locales=policy.canonical(request.state.locale),
             )
-        if oidc is None:
-            return _error(request, "auth.oidc_not_configured")
-        return await _begin_flow(
-            settings,
-            oidc,
-            target,
-            ui_locales=policy.canonical(request.state.locale),
-        )
 
-    @app.post("/auth/login")
-    async def login_submit(request: Request) -> Response:
-        """Verify a username and password and issue the signed cookie.
-
-        A successful sign-in rotates the CSRF token and reissues it, so a
-        token minted for the anonymous visit cannot be replayed against the
-        signed-in session.
-        """
-        if not local_login:
+        @app.post("/auth/login")
+        async def login_submit(request: Request) -> Response:
+            """Refuse a form post when the form is not the configured sign-in."""
             return _error(request, "auth.local_login_disabled")
-        form = {key: str(value) for key, value in (await request.form()).items()}
-        token = request.cookies.get(csrf.cookie_name, "")
-        if not check(
-            csrf,
-            method=request.method,
-            cookie=request.cookies.get(csrf.cookie_name),
-            form=form,
-        ):
-            return _error(request, "auth.csrf_invalid")
-        if not settings.session_secret:
-            return _error(request, "auth.local_login_not_configured")
-        target = _safe_next(settings, form.get("next", "/"))
-        username = form.get("username", "").strip()
-        password = form.get("password", "")
-        user = await find_by_username_async(username) if username else None
-        if user is None:
-            # Same cost as a wrong password: the username space is not
-            # enumerable by how long a refusal takes.
-            verify_secret(password, UNKNOWN_USER_HASH)
-            return _login_page(
-                request,
-                token=token,
-                next_path=target,
-                error_code="auth.invalid_credentials",
-            )
-        if not await check_password_async(user, password):
-            return _login_page(
-                request,
-                token=token,
-                next_path=target,
-                error_code="auth.invalid_credentials",
-            )
-        info = await user_info_async(user)
-        if info is not None and info.status == DISABLED_STATUS:
-            return _login_page(
-                request,
-                token=token,
-                next_path=target,
-                error_code="auth.user_disabled",
-            )
-        epoch = int(getattr(user, "session_epoch", 0) or 0)
-        response = RedirectResponse(target, status_code=303)
-        # Host-only, HttpOnly, SameSite=Lax, Path=/ and Secure per configuration.
-        response.set_cookie(
-            settings.session_cookie,
-            LocalSessionCodec.encode(
-                subject=str(user.id),
-                session_epoch=epoch,
-                secret=settings.session_secret,
-                ttl_seconds=settings.session_ttl_seconds,
-            ),
-            max_age=settings.session_ttl_seconds,
-            httponly=True,
-            secure=settings.session_secure,
-            samesite="lax",
-            path="/",
-        )
-        response.set_cookie(
-            csrf.cookie_name,
-            csrf.issue(),
-            path="/",
-            secure=csrf.secure,
-            samesite=csrf.same_site,
-            domain=settings.cookie_domain or None,
-        )
-        return response
 
     @app.get("/auth/step-up")
     async def step_up(request: Request, next: str = "/") -> Response:
@@ -1367,40 +1285,42 @@ def create_web_app(
             },
         )
 
-    @app.get("/auth/logout")
-    async def logout_without_post(request: Request) -> Response:
-        return _error(request, "http.post_required")
+    if local_surface is None:
 
-    @app.post("/auth/logout")
-    async def logout(request: Request) -> Response:
-        form = {key: str(value) for key, value in (await request.form()).items()}
-        if not check(
-            csrf,
-            method=request.method,
-            cookie=request.cookies.get(csrf.cookie_name),
-            form=form,
-        ):
-            return _error(request, "auth.csrf_invalid")
-        target = "/auth/signed-out"
-        if oidc is not None:
-            try:
-                endpoint = await oidc.end_session_url()
-            except OidcError:
-                endpoint = ""
-            base = _app_base(settings)
-            if endpoint and base:
-                params = {"post_logout_redirect_uri": f"{base}/auth/signed-out"}
-                if settings.oidc_client_id:
-                    params["client_id"] = settings.oidc_client_id
-                target = f"{endpoint}?" + urlencode(params)
-        response = RedirectResponse(target, status_code=303)
-        response.delete_cookie(
-            settings.session_cookie, path="/", domain=settings.cookie_domain or None
-        )
-        response.delete_cookie(
-            settings.access_cookie, path="/", domain=settings.cookie_domain or None
-        )
-        return response
+        @app.get("/auth/logout")
+        async def logout_without_post(request: Request) -> Response:
+            return _error(request, "http.post_required")
+
+        @app.post("/auth/logout")
+        async def logout(request: Request) -> Response:
+            form = {key: str(value) for key, value in (await request.form()).items()}
+            if not check(
+                csrf,
+                method=request.method,
+                cookie=request.cookies.get(csrf.cookie_name),
+                form=form,
+            ):
+                return _error(request, "auth.csrf_invalid")
+            target = "/auth/signed-out"
+            if oidc is not None:
+                try:
+                    endpoint = await oidc.end_session_url()
+                except OidcError:
+                    endpoint = ""
+                base = _app_base(settings)
+                if endpoint and base:
+                    params = {"post_logout_redirect_uri": f"{base}/auth/signed-out"}
+                    if settings.oidc_client_id:
+                        params["client_id"] = settings.oidc_client_id
+                    target = f"{endpoint}?" + urlencode(params)
+            response = RedirectResponse(target, status_code=303)
+            response.delete_cookie(
+                settings.session_cookie, path="/", domain=settings.cookie_domain or None
+            )
+            response.delete_cookie(
+                settings.access_cookie, path="/", domain=settings.cookie_domain or None
+            )
+            return response
 
     return app
 

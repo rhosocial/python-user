@@ -1,0 +1,40 @@
+{# src/rhosocial/user/identity/web/templates/login.html #}
+{#
+  The standalone sign-in form, shipped with the library so every application
+  that mounts the surface serves the *same* page.  It extends the host
+  application's base shell (``base_template``), which supplies the top bar,
+  language switcher, stylesheet links and footer; this file only owns the form.
+
+  The strings come from the library's own catalogues (``texts``), not from the
+  host's gettext: the six languages of this surface travel with the library.
+
+  The CSRF field is written directly instead of through a host macro, because a
+  host need not ship the application's macros.  No inline script: the host's
+  content-security policy can keep script-src at 'self'.
+#}
+{% extends base_template %}
+
+{% block content %}
+<section class="card card--narrow">
+  <p class="muted">{{ texts.intro }}</p>
+  {% if error_code %}
+  <p class="error-text">{{ message }}</p>
+  <p class="muted mono">{{ error_code }}</p>
+  {% endif %}
+  <form method="post" action="{{ login_action }}" class="form-grid">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ token }}">
+    <input type="hidden" name="next" value="{{ next_path }}">
+    <label class="field">
+      <span>{{ texts.username }}</span>
+      <input name="username" autocomplete="username" required autofocus>
+    </label>
+    <label class="field">
+      <span>{{ texts.password }}</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <div class="form-actions">
+      <button class="button" type="submit">{{ texts.sign_in }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

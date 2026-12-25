@@ -189,6 +189,7 @@ from rhosocial.user.audit import AsyncAuditLog, AuditLog  # noqa: E402
 from rhosocial.user.identity import deletion as _deletion  # noqa: E402,F401
 from rhosocial.user.identity import federation as _fed  # noqa: E402,F401
 from rhosocial.user.identity import password as _pw  # noqa: E402,F401
+from rhosocial.user.identity import token as _tok  # noqa: E402,F401
 from rhosocial.user.identity.deletion import (  # noqa: E402
     AsyncDeletionRequest,
     AsyncIdentityTombstone,
@@ -203,6 +204,10 @@ from rhosocial.user.identity.models import AsyncUser, User  # noqa: E402
 from rhosocial.user.identity.password import (  # noqa: E402
     AsyncPasswordAuth,
     PasswordAuth,
+)
+from rhosocial.user.identity.token import (  # noqa: E402
+    AsyncLocalToken,
+    LocalToken,
 )
 from rhosocial.user_app.contacts import (  # noqa: E402
     AsyncUserContact,
@@ -283,6 +288,7 @@ SYNC_MODELS: List[Type] = [
     RbacEpoch,
     PasswordAuth,
     ExternalIdentity,
+    LocalToken,
     DeletionRequest,
     IdentityTombstone,
     Role,
@@ -308,6 +314,7 @@ ASYNC_MODELS: List[Type] = [
     AsyncRbacEpoch,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
+    AsyncLocalToken,
     AsyncDeletionRequest,
     AsyncIdentityTombstone,
     AsyncRole,

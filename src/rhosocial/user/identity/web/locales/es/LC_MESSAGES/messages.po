@@ -1,0 +1,42 @@
+# Login surface strings of rhosocial-user (es).
+# Distributed under the Apache-2.0 license, like the project.
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-user 1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-25 11:26+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: es <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+msgid "Sign in with your username and password."
+msgstr "Inicie sesión con su nombre de usuario y contraseña."
+
+msgid "Username"
+msgstr "Nombre de usuario"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Invalid username or password."
+msgstr "Nombre de usuario o contraseña incorrectos."
+
+msgid "This account is disabled."
+msgstr "Esta cuenta está deshabilitada."
+
+msgid "The CSRF token is missing or mismatched."
+msgstr "Falta el token CSRF o no coincide."
+
+msgid "This action requires a POST request."
+msgstr "Esta acción requiere una solicitud POST."
+

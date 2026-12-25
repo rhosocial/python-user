@@ -58,6 +58,19 @@ postgres = [
     "rhosocial-activerecord-postgres @ git+https://github.com/rhosocial/python-activerecord-postgres.git@feature/backend-suggestions",
 ]
 
+# The reusable standalone login surface (rhosocial.user.identity.web). Core
+# stays dependency-free: without this extra the module still imports, it just
+# cannot build a router or render a page. rhosocial-webui is the shared design
+# system the page's styles come from (sibling source, installed by path in
+# development); babel compiles the .po catalogues at load time so development
+# needs no build step.
+web = [
+    "fastapi",
+    "jinja2",
+    "babel>=2.12",
+    "rhosocial-webui",
+]
+
 [project.urls]
 Homepage = "https://github.com/rhosocial/python-user"
 Repository = "https://github.com/rhosocial/python-user.git"
@@ -65,6 +78,13 @@ Repository = "https://github.com/rhosocial/python-user.git"
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = true
+
+[tool.setuptools.package-data]
+"rhosocial.user.identity.web" = [
+    "templates/*.html",
+    "locales/*.pot",
+    "locales/*/LC_MESSAGES/*.po",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -27,6 +27,7 @@ from rhosocial.user.identity import federation as _federation  # noqa: F401
 from rhosocial.user.identity import password as _password  # noqa: F401
 from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentityTombstone
 from rhosocial.user.identity.federation import AsyncExternalIdentity
+from rhosocial.user.identity.token import AsyncLocalToken
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
 from rhosocial.user_app.contacts import (
@@ -69,6 +70,7 @@ ASYNC_MODELS = [
     AsyncRbacEpoch,
     AsyncPasswordAuth,
     AsyncExternalIdentity,
+    AsyncLocalToken,
     AsyncDeletionRequest,
     AsyncIdentityTombstone,
     AsyncRole,

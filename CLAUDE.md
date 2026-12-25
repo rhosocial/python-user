@@ -20,6 +20,9 @@
 from rhosocial.user.identity import User, UserInfo          # 最小身份 + 示例信息表
 from rhosocial.user.identity import password                # 【可选】密码凭证
 from rhosocial.user.identity import federation              # 【可选】外部身份
+from rhosocial.user.identity import session                 # 【可选】本地签名会话
+from rhosocial.user.identity import token                   # 【可选】本地不透明令牌
+from rhosocial.user.identity import web                     # 【可选】可挂载登录面（[web] extra）
 from rhosocial.user.rbac import PermissionChecker, Role      # 授权核心
 from rhosocial.user.rbac import groups, rebac, audits        # 【可选】扩展
 from rhosocial.user.schema import create_all                 # 注册制 DDL 引擎
@@ -34,7 +37,14 @@ src/rhosocial/user/
 │   ├── models.py      #   User / AsyncUser + 字段声明
 │   ├── profile.py     #   【可选】user_infos + helper
 │   ├── password.py    #   【可选】密码凭证
-│   └── federation.py  #   【可选】外部身份链接
+│   ├── federation.py  #   【可选】外部身份链接
+│   ├── session.py     #   【可选】HMAC 会话编解码 + 本地会话校验器
+│   ├── token.py       #   【可选】local_tokens + 不透明令牌签发/校验
+│   └── web/           #   【可选】可挂载登录面（FastAPI router + login.html + 6 语言目录）
+│       ├── surface.py #     LocalLoginSurface（注入式构造，无部署值默认值）
+│       ├── templates.py #   宿主 Jinja 环境的三种来源
+│       ├── catalogue.py #   库自带的登录文案（en/zh_CN/ar/fr/ru/es）
+│       └── locale.py  #     语言标签 → 六种目录的显式映射
 ├── rbac/              # 授权核心
 │   ├── models.py      #   Role/Permission/UserRole/RolePermission + 字段声明
 │   ├── checker.py     #   PermissionChecker / AsyncPermissionChecker
@@ -163,6 +173,10 @@ rar-user permission grant|revoke|list
 rar-user group delete --id <id>
 rar-user break-glass request --user <id> --reason <text>  # request token
 rar-user break-glass approve --request <id>               # approve token
+rar-user token issue --user <id> --scope a,b [--expires 7d|2027-01-01T00:00:00]
+                                                 # opaque token: printed once
+rar-user token revoke --id <row> | --token <raw> # mark one token revoked
+rar-user token list [--user <id>]                 # rows only, never token values
 rar-user sync flush                              # retry tracker directory outbox
 rar-user epoch show                              # shared RBAC version
 rar-user integrity                               # rows pointing at a missing row
@@ -363,6 +377,8 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
 - `templates/` + `static/`：一份共享基础模板、设计 token 样式表（含暗色模式）与
   本地 vendored HTMX 2.0.4。页面在没有 JS 时仍可用；HTMX 只做用户列表搜索的
   渐进增强（`/admin/users?q=` 在 `HX-Request` 下返回表格片段）。
+  登录页不在这里：它是库的 `rhosocial.user.identity.web` 自带的那一份，本应用只提供
+  它继承的基础壳（`base.html`）。
 - 共享交互语义草案见根目录 `UI_CONTRACT.md`：python-user 是首个实现，tracker 是
   第二个；两边稳定后再抽取为中立的 `rhosocial-webui` 包，不提前冻结模板 API。
 - 界面文案走 gettext：`en` 是源语言；随包交付联合国六种工作语言（见下条）。语言优先级为
@@ -373,6 +389,10 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
   pybabel extract -F babel.cfg `
     -o src/rhosocial/user_app/locales/messages.pot src/rhosocial/user_app
   ```
+
+  登录面自己的文案（表单标签与拒绝文案）属于库，目录在
+  `src/rhosocial/user/identity/web/locales`，msgids 由
+  `rhosocial.user.identity.web.catalogue` 的 `MESSAGE_IDS` 固定列出。
 - **国际化与本地化（联合国六种工作语言）**：`en` / `zh_CN` / `ar` / `fr` / `ru` / `es`，
   目录在 `locales/<code>/LC_MESSAGES/messages.po`。
   - 中文一律按**现代汉语（简体中文）**交付：`zh`、`zh-CN`、`zh-TW`、`zh-HK`、
@@ -461,6 +481,69 @@ scrypt + 常量时间比较），`POST /auth/logout` 照旧是 CSRF 保护的 PO
 - 建表仍走命名查询；`users.session_epoch` 在模型声明里（默认 0），新库随
   `CREATE TABLE` 带出。已有库需要一次 `ALTER TABLE users ADD COLUMN session_epoch
   integer NOT NULL DEFAULT 0`（本仓库未提供该迁移函数）。
+
+#### 可挂载的登录面（`rhosocial.user.identity.web`）
+
+直属部署的登录页是**库组件**，不是 `user_app` 的私货：cms / llm-center / tracker /
+email / schedule / contact 在自己的进程里挂同一份 router，各自一个 origin、各自的
+host-only cookie，不额外起容器，也不用父域 cookie。
+
+```python
+from rhosocial.user.identity.web import (
+    LocalLoginCookie, LocalLoginCsrf, LocalLoginLocale, LocalLoginSurface,
+)
+
+surface = LocalLoginSurface(
+    usernames=<UsernameLookup>,            # 用户名 → 账号行（应用自己的目录表）
+    passwords=<PasswordCheck>,             # check(user, password) / refuse(password)
+    accounts=AsyncUserAccountSource(status_model=<应用的状态模型>),
+    secret=<会话 HMAC 密钥>,
+    cookie=LocalLoginCookie(name=..., secure=..., samesite="lax", path="/",
+                            max_age=..., domain=""),
+    csrf=LocalLoginCsrf(cookie_name=..., form_field=..., same_site="lax",
+                        secure=..., domain=""),
+    templates=<Jinja2Templates | 目录 | locale -> Jinja2Templates>,
+    base_template="base.html",             # 页面 extends 宿主的基础壳
+    locale=LocalLoginLocale(cookie_name="RHOSOCIAL_LOCALE"),
+)
+surface.mount_assets(app)                  # /static/webui（已挂则跳过）
+app.include_router(surface.router)         # GET/POST /auth/login、POST /auth/logout
+```
+
+- 形参**没有默认值**：cookie 名、secret、域名等部署值只能由宿主的 settings 模块给出。
+- `templates` 三种形态：单个 `Jinja2Templates`（单语宿主）、宿主模板目录、或
+  `locale -> Jinja2Templates` 工厂（`user_app` 用它，按语言一份环境，避免 gettext 竞争）。
+  库自己的 `login.html` 与六种语言的登录文案随库分发，loader 中库目录排在宿主之前。
+- 页面用 `rhosocial.webui` 的共享类（`card` / `field` / `button`）；`mount_assets`
+  把 `/static/webui` 挂到本进程，隔离网络也能渲染。
+- FastAPI / Jinja2 / Babel 都是**可选依赖**（库的 `[web]` extra）：`import
+  rhosocial.user.identity.web` 在没装它们的进程里照样成功，构造 surface 才需要。
+- `user_app` 只在 `local` 模式挂这份 router；`oidc` 模式仍由应用自己的
+  `/auth/login`（跳转）与 `/auth/logout`（end-session）回答，两条分支互斥。
+
+#### 本地不透明令牌（MCP / REST 的凭据）
+
+直属部署没有授权服务器，但 MCP / REST 面仍要认人：
+
+```python
+from rhosocial.user.identity.token import AsyncLocalTokenVerifier
+verifier = AsyncLocalTokenVerifier(AsyncUserAccountSource(status_model=...))
+```
+
+`verify(token) -> LocalTokenPrincipal | None`、`verify_token(token) -> LocalAccessToken | None`
+（MCP SDK 的 `AccessToken` 属性形状）与 `metadata() -> None`（没有可发现发行者），
+即另一个服务把它接到 `CredentialSource` 位置即可。返回的 principal 字段与框架
+`Principal` 同名（`subject` / `scopes` / `has_scope` / `central_user_id`），但库不 import
+框架。
+
+- 表 `local_tokens`（域 `identity`）：`user_id`（FK users，cascade）、`token_hash`
+  （SHA-256，UNIQUE）、`scopes`（空格分隔）、`expires_at`、`revoked_at`。**每张表只有
+  一份定义**：模型在 `rhosocial.user.identity.token`，`rhosocial.user.ddl.migrations.IdentityTables`
+  随既有迁移组建出，`rar-user init` 也包含它。
+- 原始令牌只在签发时出现一次（`rar-user token issue` 写 stdout，摘要写 stderr），库里
+  只有摘要；撤销是写 `revoked_at`，不是删行。
+- 校验每次都读行 + 账号：过期、已撤销、账号被禁用/删除，一律拒绝。
+- 会话 cookie 与令牌互不相认（不同格式、不同校验路径），测试守住这一点。
 
 ### 本地开发数据库（固定）
 

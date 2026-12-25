@@ -39,6 +39,7 @@ from .._sources import models_for_domain
 from ..identity import deletion as _deletion  # noqa: F401
 from ..identity import federation as _federation  # noqa: F401
 from ..identity import password as _password  # noqa: F401
+from ..identity import token as _token  # noqa: F401  (registers local_tokens)
 from ..rbac import audits as _rbac_audits  # noqa: F401
 from ..rbac import groups as _groups  # noqa: F401
 from ..rbac import rebac as _rebac  # noqa: F401
@@ -121,7 +122,7 @@ class ForeignKeyRepair(NamedMigration):
 
 
 class IdentityTables(SchemaMigration):
-    """``users``, password credentials, external identities, deletions."""
+    """``users``, password credentials, external identities, deletions, tokens."""
 
     version = "v001_identity_tables"
     domain = "identity"

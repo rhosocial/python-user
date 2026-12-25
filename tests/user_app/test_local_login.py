@@ -1,16 +1,17 @@
 # tests/user_app/test_local_login.py
-"""The standalone identity surface: username/password login, signed cookie.
+"""The shipped application mounts the library's standalone sign-in surface.
 
-No PostgreSQL here: the account lookup, the credential check and the profile
-status are the three seams the web layer calls, and each test replaces them.
-What is exercised for real is the login form, the CSRF handshake, the cookie
-shape and the verifier that other services import.
+No PostgreSQL here: the username lookup, the credential check and the account
+state are the three seams the surface calls, and each test replaces them.  What
+is exercised for real is the mounted router (the library's), the CSRF handshake,
+the signed cookie and the verifier other services import.
 """
 
 from __future__ import annotations
 
 import time
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -22,6 +23,9 @@ from rhosocial.user.identity.session import (
     LocalSessionVerifier,
     SessionCodec,
 )
+from rhosocial.user.identity.web import LocalLoginSurface
+from rhosocial.user.identity import password as password_module
+from rhosocial.user.identity import session as session_module
 from rhosocial.user_app import web as web_module
 from rhosocial.user_app.settings import Settings
 from rhosocial.user_app.web import create_web_app
@@ -40,6 +44,9 @@ USERNAME_LABELS = {
     "ru": "Имя пользователя",
     "es": "Nombre de usuario",
 }
+
+#: The template the surface ships; the application must not carry a second one.
+APP_PACKAGE = Path(web_module.__file__).resolve().parent
 
 
 def _settings(**overrides) -> Settings:
@@ -75,13 +82,25 @@ class AccountStub:
         self.checks.append(password)
         return self.password_ok
 
-    async def user_info(self, user):
-        return SimpleNamespace(status=self.status)
+    def load(self, source, subject: str):
+        """The account-state seam: what the row says right now."""
+        if not subject.isdigit() or int(subject) != self.user_id:
+            return None
+        return AccountState(
+            user_id=self.user_id, status=self.status, session_epoch=self.epoch
+        )
+
+    async def load_async(self, source, subject: str):
+        return self.load(source, subject)
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(web_module, "find_by_username_async", self.find_user)
-        monkeypatch.setattr(web_module, "check_password_async", self.check_password)
-        monkeypatch.setattr(web_module, "user_info_async", self.user_info)
+        monkeypatch.setattr(password_module, "check_password_async", self.check_password)
+        monkeypatch.setattr(
+            session_module.AsyncUserAccountSource,
+            "load",
+            lambda source, subject: self.load_async(source, subject),
+        )
 
 
 def _client(monkeypatch, account: AccountStub, *, base_url: str = "http://testserver",
@@ -117,6 +136,47 @@ class FakeAccountSource:
             return None
         return AccountState(user_id=USER_ID, status=self.status,
                             session_epoch=self.epoch)
+
+
+class TestSharedSurface:
+    """The application mounts the library router, it does not define one."""
+
+    def test_the_app_holds_the_library_surface(self, monkeypatch) -> None:
+        account = AccountStub()
+        account.install(monkeypatch)
+        app = create_web_app(_settings(), configure_models=False)
+
+        surface = app.state.local_login
+        assert isinstance(surface, LocalLoginSurface)
+
+    def test_the_login_routes_belong_to_the_library_module(self, monkeypatch) -> None:
+        account = AccountStub()
+        account.install(monkeypatch)
+        app = create_web_app(_settings(), configure_models=False)
+        surface = app.state.local_login
+
+        # ``include_router`` keeps the included router under ``original_router``;
+        # the surface's own three routes are the ones that answer.
+        included = [getattr(route, "original_router", None) for route in app.routes]
+        assert surface.router in included
+        mounted = {
+            (route.path, method)
+            for route in surface.router.routes
+            for method in getattr(route, "methods", ()) or ()
+        }
+        assert ("/auth/login", "GET") in mounted
+        assert ("/auth/login", "POST") in mounted
+        assert ("/auth/logout", "POST") in mounted
+
+    def test_the_application_ships_no_second_login_template(self) -> None:
+        assert not (APP_PACKAGE / "templates" / "login.html").exists()
+
+    def test_the_application_carries_no_credential_logic(self) -> None:
+        """The form, the password check and the cookie belong to the surface."""
+        source = (APP_PACKAGE / "web.py").read_text(encoding="utf-8")
+        assert "include_router(local_surface.router)" in source
+        assert "verify_secret(" not in source
+        assert "check_password_async(" not in source
 
 
 class TestLoginPage:
@@ -297,6 +357,35 @@ class TestRefusals:
 
         assert response.status_code == 400
         assert "auth.local_login_disabled" in response.text
+
+
+class TestLogout:
+    def test_logout_clears_the_session_cookie(self, monkeypatch) -> None:
+        with _client(monkeypatch, AccountStub()) as client:
+            _sign_in(client)
+            token = client.cookies.get("csrf_token")
+            response = client.post(
+                "/auth/logout",
+                data={"csrf_token": token},
+                follow_redirects=False,
+            )
+
+        assert response.status_code == 303
+        assert response.headers["location"] == "/auth/signed-out"
+        cleared = response.headers.get("set-cookie", "").lower()
+        assert COOKIE in cleared and "max-age=0" in cleared
+
+    def test_logout_requires_the_csrf_token(self, monkeypatch) -> None:
+        with _client(monkeypatch, AccountStub()) as client:
+            _sign_in(client)
+            response = client.post("/auth/logout", follow_redirects=False)
+
+        assert response.status_code == 403
+        assert "auth.csrf_invalid" in response.text
+
+    def test_get_logout_is_not_a_route(self, monkeypatch) -> None:
+        with _client(monkeypatch, AccountStub()) as client:
+            assert client.get("/auth/logout").status_code == 405
 
 
 class TestCookieVerifier:

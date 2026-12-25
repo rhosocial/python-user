@@ -1,0 +1,42 @@
+# Login surface strings of rhosocial-user (zh_CN).
+# Distributed under the Apache-2.0 license, like the project.
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-user 1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-25 11:26+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Sign in with your username and password."
+msgstr "请使用用户名和密码登录。"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Invalid username or password."
+msgstr "用户名或密码无效。"
+
+msgid "This account is disabled."
+msgstr "该账户已被禁用。"
+
+msgid "The CSRF token is missing or mismatched."
+msgstr "CSRF 令牌缺失或不匹配。"
+
+msgid "This action requires a POST request."
+msgstr "此操作需要 POST 请求。"
+
