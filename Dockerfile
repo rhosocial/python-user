@@ -31,9 +31,9 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # The siblings are local sources, not index packages: core, its Postgres
-# backend and the agentplane shell ride in as named build contexts (see
-# docker-bake.hcl and images.yml). Core and Postgres use the feature pair
-# (both backend-suggestions): the core renamed its DDL
+# backend, the agentplane shell and the shared web design system ride in as
+# named build contexts (see docker-bake.hcl and images.yml). Core and Postgres
+# use the feature pair (both backend-suggestions): the core renamed its DDL
 # mixins and split the ALTER answer per operation, and the backend branch is
 # kept in step with that API.
 COPY --from=activerecord . /build/activerecord
@@ -42,6 +42,11 @@ RUN pip install /build/activerecord /build/activerecord-postgres
 
 COPY --from=agentplane . /build/agentplane
 RUN pip install /build/agentplane
+
+# Tokens.css / base.css are mounted at /static/webui by the web shell; the
+# package is a sibling source, so it is installed from its context.
+COPY --from=webui . /build/webui
+RUN pip install /build/webui
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src

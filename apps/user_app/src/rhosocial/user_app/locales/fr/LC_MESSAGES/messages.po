@@ -169,7 +169,7 @@ msgstr "ID"
 #: src/rhosocial/user_app/templates/user_detail.html:20
 #: src/rhosocial/user_app/templates/user_detail.html:47
 msgid "Username"
-msgstr "Nom d'utilisateur"
+msgstr "Nom d’utilisateur"
 
 #: src/rhosocial/user_app/templates/_users_table.html:12
 #: src/rhosocial/user_app/templates/_users_table.html:21
@@ -598,3 +598,28 @@ msgstr "Rechercher"
 msgid "Username or e-mail"
 msgstr "Nom d'utilisateur ou e-mail"
 
+
+#: src/rhosocial/user_app/templates/login.html:15
+#: src/rhosocial/user_app/web.py:1031
+msgid "Sign in"
+msgstr "Se connecter"
+
+#: src/rhosocial/user_app/templates/login.html:13
+msgid "Password"
+msgstr "Mot de passe"
+
+#: src/rhosocial/user_app/templates/login.html:5
+msgid "Sign in with your username and password."
+msgstr "Connectez-vous avec votre nom d’utilisateur et votre mot de passe."
+
+#: src/rhosocial/user_app/errors.py:62
+msgid "Invalid username or password."
+msgstr "Nom d’utilisateur ou mot de passe incorrect."
+
+#: src/rhosocial/user_app/errors.py:66
+msgid "Username and password sign-in is not enabled on this deployment."
+msgstr "La connexion par nom d’utilisateur et mot de passe n’est pas activée sur ce déploiement."
+
+#: src/rhosocial/user_app/errors.py:71
+msgid "Username and password sign-in is not configured."
+msgstr "La connexion par nom d’utilisateur et mot de passe n’est pas configurée."

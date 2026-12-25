@@ -82,7 +82,9 @@ class _FakeOidc:
         self.exchanges: list[tuple[str, str]] = []
         self.closed = False
 
-    async def authorization_url(self, *, state: str, nonce: str, code_verifier: str) -> str:
+    async def authorization_url(
+        self, *, state: str, nonce: str, code_verifier: str, **kwargs
+    ) -> str:
         self.nonce = nonce
         return f"https://auth.example/login?state={state}&nonce={nonce}"
 

@@ -32,6 +32,9 @@ classifiers = [
 dependencies = [
     "rhosocial-user",
     "rhosocial-agentplane[web]",
+    # The shared design system (tokens.css / base.css) mounted at
+    # /static/webui; sibling source, installed by path in development.
+    "rhosocial-webui",
     "babel>=2.12",
     "fastapi",
     "httpx",

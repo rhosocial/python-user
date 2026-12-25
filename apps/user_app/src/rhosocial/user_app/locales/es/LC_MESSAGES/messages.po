@@ -594,3 +594,28 @@ msgstr "Buscar"
 msgid "Username or e-mail"
 msgstr "Nombre de usuario o correo electrónico"
 
+
+#: src/rhosocial/user_app/templates/login.html:15
+#: src/rhosocial/user_app/web.py:1031
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+#: src/rhosocial/user_app/templates/login.html:13
+msgid "Password"
+msgstr "Contraseña"
+
+#: src/rhosocial/user_app/templates/login.html:5
+msgid "Sign in with your username and password."
+msgstr "Inicie sesión con su nombre de usuario y contraseña."
+
+#: src/rhosocial/user_app/errors.py:62
+msgid "Invalid username or password."
+msgstr "Nombre de usuario o contraseña incorrectos."
+
+#: src/rhosocial/user_app/errors.py:66
+msgid "Username and password sign-in is not enabled on this deployment."
+msgstr "El inicio de sesión con nombre de usuario y contraseña no está habilitado en esta implementación."
+
+#: src/rhosocial/user_app/errors.py:71
+msgid "Username and password sign-in is not configured."
+msgstr "El inicio de sesión con nombre de usuario y contraseña no está configurado."

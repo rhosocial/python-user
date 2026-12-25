@@ -294,6 +294,12 @@ def set_user_status(user_id: int, status: str) -> Dict[str, Any]:
         _ensure_not_last_super_admin(user_id)
     _sync_keycloak_status(user_id, status)
     update_identity(user, status=status)
+    if status == DISABLED_STATUS:
+        # Deactivation revokes every outstanding standalone cookie: the
+        # account's session epoch moves past the one each cookie carries.
+        from rhosocial.user.identity.session import SessionEpoch
+
+        SessionEpoch.bump(user)
     _sync_tracker_status(user_id, status)
     _bump_epoch()
     return get_user(user_id)  # type: ignore[return-value]
@@ -313,6 +319,10 @@ async def set_user_status_async(user_id: int, status: str) -> Dict[str, Any]:
         await _ensure_not_last_super_admin_async(user_id)
     await _sync_keycloak_status_async(user_id, status)
     await update_identity_async(user, status=status)
+    if status == DISABLED_STATUS:
+        from rhosocial.user.identity.session import AsyncSessionEpoch
+
+        await AsyncSessionEpoch.bump(user)
     await _sync_tracker_status_async(user_id, status)
     await _bump_epoch_async()
     return await get_user_async(user_id)  # type: ignore[return-value]
@@ -774,6 +784,10 @@ def update_user_profile(
         display_name=display_name,
         status=status,
     )
+    if status == DISABLED_STATUS:
+        from rhosocial.user.identity.session import SessionEpoch
+
+        SessionEpoch.bump(user)
     if status is not None:
         _sync_tracker_status(user_id, status)
     _bump_epoch()
@@ -808,6 +822,10 @@ async def update_user_profile_async(
         display_name=display_name,
         status=status,
     )
+    if status == DISABLED_STATUS:
+        from rhosocial.user.identity.session import AsyncSessionEpoch
+
+        await AsyncSessionEpoch.bump(user)
     if status is not None:
         await _sync_tracker_status_async(user_id, status)
     await _bump_epoch_async()

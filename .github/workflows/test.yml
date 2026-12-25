@@ -32,6 +32,8 @@ env:
   # The application's framework (apps/user_app declares it by name). It is not
   # on an index, so the job takes it from its repository.
   AGENTPLANE_REF: main
+  # The shared design system the web shell mounts at /static/webui.
+  WEBUI_REF: main
 
 jobs:
   # ------------------------------------------------------------------
@@ -78,6 +80,7 @@ jobs:
           python -m pip install -e apps/user_app --no-deps
           python -m pip install \
             "git+https://github.com/rhosocial/python-agentplane@${AGENTPLANE_REF}" \
+            "git+https://github.com/rhosocial/agentplane-webui@${WEBUI_REF}" \
             "babel>=2.12" fastapi httpx jinja2 "pyjwt[crypto]>=2.10.1" \
             python-multipart starlette uvicorn \
             pytest pytest-asyncio aiosqlite pyyaml

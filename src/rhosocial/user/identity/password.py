@@ -43,6 +43,7 @@ from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
 from .._sources import register_source
 from ..events import emit, emit_async
+from .session import AsyncSessionEpoch, SessionEpoch
 
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P, _DKLEN = 16384, 8, 1, 32
 
@@ -137,7 +138,9 @@ def set_password(user, password: str) -> PasswordAuth:
 
     The previous active row is deactivated; a new row carries the new hash.
     Both writes run in one transaction so a failure never leaves two active
-    credentials behind.
+    credentials behind. The account's ``session_epoch`` moves forward in the
+    same transaction: every cookie signed under the old password stops
+    matching the row and is refused on its next use.
     """
     backend = PasswordAuth.backend()
     with backend.transaction():
@@ -147,6 +150,7 @@ def set_password(user, password: str) -> PasswordAuth:
         cred = PasswordAuth(user_id=user.id,
                             secret_hash=hash_secret(password))
         cred.save()
+        SessionEpoch.bump(user)
     emit("credential.rotated", entity_type="credential",
          entity_id=cred.id, actor_user_id=user.id,
          after={"user_id": user.id, "is_active": True})
@@ -181,6 +185,7 @@ async def set_password_async(user, password: str) -> AsyncPasswordAuth:
             user_id=user.id,
             secret_hash=await asyncio.to_thread(hash_secret, password))
         await cred.save()
+        await AsyncSessionEpoch.bump(user)
     await emit_async("credential.rotated", entity_type="credential",
                      entity_id=cred.id, actor_user_id=user.id,
                      after={"user_id": user.id, "is_active": True})

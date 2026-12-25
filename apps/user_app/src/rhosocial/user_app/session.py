@@ -10,18 +10,22 @@ to expire.
 
 Signed with the deployment's ``session_secret`` (HMAC-SHA256, constant-time
 comparison). A tampered, truncated or expired cookie is simply "no session".
+
+The HMAC codec itself lives in :class:`rhosocial.user.identity.session.SessionCodec`
+so the standalone (username/password) session and this OIDC session share one
+implementation. The standalone payload is a different shape (``sub`` /
+``issued_at`` / ``expires_at`` / ``session_epoch``) and a different version, so
+the two cookies can never be mistaken for one another.
 """
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
-import json
 import secrets
 import time
 from collections.abc import Mapping
 from typing import Any
+
+from rhosocial.user.identity.session import SessionCodec
 
 #: Bumped when the payload shape changes; an older cookie is then ignored.
 SESSION_VERSION = 2
@@ -31,39 +35,23 @@ FLOW_VERSION = 1
 
 
 def _b64encode(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+    return SessionCodec.b64encode(raw)
 
 
 def _b64decode(text: str) -> bytes:
-    padding = "=" * (-len(text) % 4)
-    return base64.urlsafe_b64decode(text + padding)
+    return SessionCodec.b64decode(text)
 
 
 def _sign(body: str, secret: str) -> str:
-    digest = hmac.new(
-        secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256
-    ).digest()
-    return _b64encode(digest)
+    return SessionCodec.sign(body, secret)
 
 
 def _pack(payload: Mapping[str, Any], secret: str) -> str:
-    body = _b64encode(
-        json.dumps(dict(payload), separators=(",", ":"), sort_keys=True).encode("utf-8")
-    )
-    return f"{body}.{_sign(body, secret)}"
+    return SessionCodec.pack(payload, secret)
 
 
 def _unpack(token: str, secret: str) -> dict[str, Any] | None:
-    if not token or "." not in token:
-        return None
-    body, signature = token.rsplit(".", 1)
-    if not hmac.compare_digest(_sign(body, secret), signature):
-        return None
-    try:
-        payload = json.loads(_b64decode(body))
-    except (ValueError, json.JSONDecodeError):
-        return None
-    return payload if isinstance(payload, dict) else None
+    return SessionCodec.unpack(token, secret)
 
 
 def encode_session(

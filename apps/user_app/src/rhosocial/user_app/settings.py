@@ -89,8 +89,9 @@ class Settings:
     allow-list a shell uses when it has to build absolute links.
 
     The OIDC fields configure the browser login.  With an issuer and a client
-    id the web shell runs the authorization-code + PKCE flow; without them it
-    refuses to log anyone in rather than inventing a local password form.
+    id the web shell runs the authorization-code + PKCE flow; with neither,
+    a standalone deployment falls back to the username/password form
+    (``login_mode="auto"``). ``login_mode`` may pin either one.
     ``session_secret`` signs the session cookie -- it must be a deployment
     secret, never a default.
 
@@ -141,6 +142,11 @@ class Settings:
 
     # --- session cookie -----------------------------------------------------
     session_secret: str = ""
+    #: How people sign in: ``oidc`` (the default) runs the Keycloak flow;
+    #: ``local`` serves the username/password form of a standalone
+    #: (single-user or temporary) deployment; ``auto`` picks ``local`` when no
+    #: issuer and client id are configured and ``oidc`` otherwise.
+    login_mode: str = "oidc"
     session_cookie: str = "RHOSOCIAL_SESSION"
     #: A second HttpOnly cookie carrying the Keycloak access token. The tracker
     #: (a separate resource server) verifies it locally; it cannot verify the
@@ -166,3 +172,18 @@ class Settings:
 
     session_secure: bool = True
     session_ttl_seconds: int = 3600
+
+    @property
+    def local_login(self) -> bool:
+        """Whether the username/password form is the configured sign-in.
+
+        ``local`` and ``oidc`` pin the mode. ``auto`` means: OIDC when this
+        deployment names an issuer and a client id, the local form otherwise,
+        so a standalone install needs no extra switch.
+        """
+        mode = (self.login_mode or "oidc").strip().lower()
+        if mode == "local":
+            return True
+        if mode == "auto":
+            return not (self.oidc_issuer and self.oidc_client_id)
+        return False

@@ -415,6 +415,8 @@ uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 
 关键环境变量：`RHOSOCIAL_USER_CONNECTION`、
 `RHOSOCIAL_USER_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI`、
 `RHOSOCIAL_USER_SESSION_SECRET/COOKIE/SECURE`、`RHOSOCIAL_USER_STATIC_BEARER`（REST/CLI 开发用）、
+`RHOSOCIAL_USER_LOGIN_MODE=local`（独立/单人部署：用户名 + 密码登录；默认 `oidc` 走
+Keycloak，`auto` 在未配置 issuer/client id 时选 local）、
 `RHOSOCIAL_USER_BOOTSTRAP_ADMIN_SUB` / `RHOSOCIAL_USER_BOOTSTRAP_ADMIN_EMAIL`（首次登录授予
 `identity_admin`，留空则不自动授权）。
 `RHOSOCIAL_USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
@@ -437,6 +439,28 @@ realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通�
 
 以上变量名统一为 `<BRAND>_USER_<FIELD>`（`<BRAND>` 取自 `APP_BRAND`，默认 `RHOSOCIAL`）；
 无品牌前缀的旧名（`USER_<FIELD>`）在本次发布仍作为别名接受，下个版本移除。
+
+### 独立（本地）身份面
+
+单人/临时部署可以不接 Keycloak：`RHOSOCIAL_USER_LOGIN_MODE=local` 时
+`GET/POST /auth/login` 是用户名 + 密码表单（凭证来自 `password_auths`，校验为
+scrypt + 常量时间比较），`POST /auth/logout` 照旧是 CSRF 保护的 POST。
+
+- 两种模式共用**同一个** HMAC 编解码器：`rhosocial.user.identity.session.SessionCodec`；
+  OIDC 会话 cookie 仍由 `user_app.session` 编码，独立会话 cookie 是另一版本
+  （`v=3`），二者不会互相误认。
+- 独立会话 cookie 只带 `sub`（本地 user id）、`issued_at`、`expires_at`、
+  `session_epoch`（另加格式版本 `v`）；属性为 host-only、`HttpOnly`、`SameSite=Lax`、
+  `Path=/`，`Secure` 按 `RHOSOCIAL_USER_SESSION_SECURE`。
+- **节点无状态**：没有进程内会话表，也没有每进程密钥；每次校验都重读
+  `users.session_epoch` 与 `user_infos.status`。`set_password` / `set-password`、
+  停用（CLI `user deactivate`、REST disable）都会 bump `session_epoch`，旧 cookie 随即失效。
+- 其他服务（cms / llm-center）从库导入
+  `rhosocial.user.identity.session.AsyncLocalSessionVerifier`，自备账号状态源
+  （`AsyncUserAccountSource(status_model=...)` 或自己的实现），不要只信 cookie 的声明。
+- 建表仍走命名查询；`users.session_epoch` 在模型声明里（默认 0），新库随
+  `CREATE TABLE` 带出。已有库需要一次 `ALTER TABLE users ADD COLUMN session_epoch
+  integer NOT NULL DEFAULT 0`（本仓库未提供该迁移函数）。
 
 ### 本地开发数据库（固定）
 
@@ -477,24 +501,27 @@ tracker rest/webhook/web/mcp 8083–8086 只是一组不冲突的建议端口；
 
 ## 容器镜像
 
-`Dockerfile` 需要三个兄弟仓库作为命名构建上下文，因为它们都不在包索引上，且 core 的
+`Dockerfile` 需要四个兄弟仓库作为命名构建上下文，因为它们都不在包索引上，且 core 的
 最新线 `feature/backend-suggestions` 尚未合入 release；它需要配套的
 `feature/activerecord-migration` 后端（release/dev17 仍在导入旧的 `TableNameMixin`）。
+`agentplane-webui` 提供 `/static/webui` 的 tokens.css / base.css。
 
 ```powershell
 $env:AGENTPLANE_CONTEXT = "..\python-agentplane"
+$env:WEBUI_CONTEXT = "..\agentplane-webui"
 $env:ACTIVERECORD_CONTEXT = "..\python-activerecord"
 $env:ACTIVERECORD_POSTGRES_CONTEXT = "..\python-activerecord-postgres"
 docker buildx bake --load
 
 # 不用 bake 时
 docker build --build-context agentplane=..\python-agentplane `
+  --build-context webui=..\agentplane-webui `
   --build-context activerecord=..\python-activerecord `
   --build-context activerecord-postgres=..\python-activerecord-postgres `
   -t user-app:local .
 ```
 
-`images.yml` 手动发布 `vistart/user-app:latest` 与阿里云镜像；三个 `*_ref` 输入决定
+`images.yml` 手动发布 `vistart/user-app:latest` 与阿里云镜像；四个 `*_ref` 输入决定
 把兄弟仓库的哪个分支打进镜像。`.dockerignore` 把 `agentplane/` 与 `siblings/` 排除出
 主上下文，命名上下文仍然可用。
 

@@ -129,6 +129,7 @@ def settings_from_environment() -> Settings:
         locales_extra=names.read("LOCALES_EXTRA"),
         session_secure=_bool_env(names, "SESSION_SECURE", True),
         session_ttl_seconds=int(names.read("SESSION_TTL_SECONDS", "3600")),
+        login_mode=names.read("LOGIN_MODE", "oidc").strip().lower(),
     )
 
 

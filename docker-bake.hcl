@@ -16,6 +16,10 @@ variable "AGENTPLANE_CONTEXT" {
   default = "../python-agentplane"
 }
 
+variable "WEBUI_CONTEXT" {
+  default = "../agentplane-webui"
+}
+
 variable "ACTIVERECORD_CONTEXT" {
   default = "../python-activerecord"
 }
@@ -37,6 +41,7 @@ target "user-app" {
   dockerfile = "Dockerfile"
   contexts = {
     agentplane            = AGENTPLANE_CONTEXT
+    webui                 = WEBUI_CONTEXT
     activerecord          = ACTIVERECORD_CONTEXT
     activerecord-postgres = ACTIVERECORD_POSTGRES_CONTEXT
   }

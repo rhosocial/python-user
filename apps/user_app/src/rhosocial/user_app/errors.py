@@ -60,6 +60,19 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "auth.user_disabled": ErrorSpec(
         N_("This account is disabled."), status=403, title=N_("Sign-in failed")
     ),
+    "auth.invalid_credentials": ErrorSpec(
+        N_("Invalid username or password."), status=401, title=N_("Sign-in failed")
+    ),
+    "auth.local_login_disabled": ErrorSpec(
+        N_("Username and password sign-in is not enabled on this deployment."),
+        status=400,
+        title=N_("Sign-in failed"),
+    ),
+    "auth.local_login_not_configured": ErrorSpec(
+        N_("Username and password sign-in is not configured."),
+        status=503,
+        title=N_("Sign-in failed"),
+    ),
     "auth.csrf_invalid": ErrorSpec(
         N_("The CSRF token is missing or mismatched."),
         status=403,

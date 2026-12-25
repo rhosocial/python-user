@@ -23,6 +23,10 @@ on:
         description: "python-agentplane ref to bake into the image"
         required: false
         default: "main"
+      webui_ref:
+        description: "agentplane-webui ref (shared design system) to bake into the image"
+        required: false
+        default: "main"
       activerecord_ref:
         description: "python-activerecord ref (newest line, not on release yet)"
         required: false
@@ -61,6 +65,13 @@ jobs:
           repository: rhosocial/python-agentplane
           ref: ${{ inputs.agentplane_ref }}
           path: siblings/agentplane
+
+      - name: Check out the web design system sibling
+        uses: actions/checkout@v4
+        with:
+          repository: rhosocial/agentplane-webui
+          ref: ${{ inputs.webui_ref }}
+          path: siblings/webui
 
       - name: Check out the activerecord sibling
         uses: actions/checkout@v4
@@ -187,6 +198,7 @@ jobs:
           file: ./Dockerfile
           build-contexts: |
             agentplane=siblings/agentplane
+            webui=siblings/webui
             activerecord=siblings/activerecord
             activerecord-postgres=siblings/activerecord-postgres
           platforms: linux/amd64,linux/arm64
