@@ -59,7 +59,7 @@ assert user_info(alice).status == "active"
 ## 用 CLI 走同一流程
 
 ```bash
-export USER_CONNECTION=myapp.connections.prod_db
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 rar-user init --skip-existing
 rar-user user create --username alice --email alice@acme.io
 rar-user role create --name admin

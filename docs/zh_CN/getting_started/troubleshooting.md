@@ -52,8 +52,8 @@ import 模块并设置 `RelationTuple.__backend__`。
 CLI 需要后端或命名连接：
 
 ```bash
-export USER_CONNECTION=myapp.connections.prod_db
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 ```
 
 PostgreSQL 还需要 `--connection`（CLI 不会凭空生成主机与凭据）；
-只给 `USER_BACKEND` 时只有内置 SQLite 的内存回退路径可用。
+只给 `RHOSOCIAL_USER_BACKEND` 时只有内置 SQLite 的内存回退路径可用。

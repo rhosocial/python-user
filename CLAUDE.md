@@ -151,7 +151,7 @@ Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
 
 `rar-user` 是**应用层**命令（源码在 `rhosocial.user_app.cli`，入口名保留）；框架
 `rhosocial.user` 不提供 CLI。两级命令 + FQN 契约（`--backend/--connection` >
-`USER_BACKEND/` `USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
+`RHOSOCIAL_USER_BACKEND/` `RHOSOCIAL_USER_CONNECTION` 环境变量 > 由连接配置推导后端）：
 
 ```
 rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表）
@@ -263,7 +263,7 @@ CLI 输出去向与返回码：
 - `client.py`：`SnapshotHttpClient` / `AsyncSnapshotHttpClient`，从控制面读取快照。
 - `migrations.py`：`v010_directory_deletions`、`v011_app_directory_projection`。
 
-部署命令（读同一套 `USER_*` 连接变量）：
+部署命令（读同一套 `RHOSOCIAL_USER_*` 连接变量）：
 
 ```
 rar-user directory init --record-store directory-migrations.json
@@ -391,7 +391,7 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
 - Web 错误以稳定 `code` + `params` 传递（`errors.py`），模板按当前语言翻译；异常原文
   只进日志，不渲染到页面。时间等规范值由表现层格式化。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
-- `serve.py`：`USER_*` 环境变量 → `Settings`。
+- `serve.py`：`RHOSOCIAL_USER_*` 环境变量 → `Settings`。
 - `profile.py`：应用表 `user_infos`（username/email/display_name/status）与
   create/lookup/update helpers；以 `user_id` 指向 `identity.users`。
 - `preferences.py`：应用表 `app_user_preferences`，保存规范代码
@@ -412,26 +412,31 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
 uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 8000
 ```
 
-关键环境变量：`USER_CONNECTION`、`USER_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI`、
-`USER_SESSION_SECRET/COOKIE/SECURE`、`USER_STATIC_BEARER`（REST/CLI 开发用）、
-`USER_BOOTSTRAP_ADMIN_SUB` / `USER_BOOTSTRAP_ADMIN_EMAIL`（首次登录授予
+关键环境变量：`RHOSOCIAL_USER_CONNECTION`、
+`RHOSOCIAL_USER_OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI`、
+`RHOSOCIAL_USER_SESSION_SECRET/COOKIE/SECURE`、`RHOSOCIAL_USER_STATIC_BEARER`（REST/CLI 开发用）、
+`RHOSOCIAL_USER_BOOTSTRAP_ADMIN_SUB` / `RHOSOCIAL_USER_BOOTSTRAP_ADMIN_EMAIL`（首次登录授予
 `identity_admin`，留空则不自动授权）。
-`USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
+`RHOSOCIAL_USER_KEYCLOAK_ADMIN_URL/REALM/CLIENT_ID/CLIENT_SECRET` 配置一个具备
 `manage-users` 的服务账号；配置后禁用/启用本地账户会先同步 Keycloak
 （`enabled=false` + 撤销会话），失败则拒绝本地状态变更。
-`USER_KEYCLOAK_ADMIN_AUTH_REALM` 是**签发服务账号令牌的 realm**（默认与目标
+`RHOSOCIAL_USER_KEYCLOAK_ADMIN_AUTH_REALM` 是**签发服务账号令牌的 realm**（默认与目标
 realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通常挂在 `master`，
-两者分开配置。`USER_KEYCLOAK_ADMIN_USERNAME/PASSWORD` 是只在本机联调时可用的
+两者分开配置。`RHOSOCIAL_USER_KEYCLOAK_ADMIN_USERNAME/PASSWORD` 是只在本机联调时可用的
 替代方式：不配客户端密钥时用该管理员账号的密码授权取得令牌。生产仍应有专用的
 `manage-users` 服务账号，且只授予管理**目标 realm** 所需的最小角色。
-`USER_TRACKER_SYNC_URL` / `USER_TRACKER_SYNC_TOKEN` 可选地同步 tracker 的
+`RHOSOCIAL_USER_TRACKER_SYNC_URL` / `RHOSOCIAL_USER_TRACKER_SYNC_TOKEN` 可选地同步 tracker 的
 `ghat_users.disabled_at`；同步失败进入 `app_sync_events` outbox，由 Web lifespan
 或 `rar-user sync flush` 重试。
-`USER_BREAK_GLASS_REQUEST_TOKEN` / `USER_BREAK_GLASS_APPROVE_TOKEN` 是双人恢复的
-两个独立密钥；请求默认 15 分钟过期，批准后写审计。
-本地纯 HTTP 调试时设 `USER_SESSION_SECURE=false` 并显式给出
-`USER_STEP_UP_ACR` 指定 `/auth/step-up` 向 Keycloak 请求的认证上下文（留空则不指定）；该端点用 `prompt=login` 与 `max_age=0` 强制重新认证，然后回到受信的 `next`。资源服务器根据令牌里的 `auth_time` / `acr` 判断证据是否足够，本地会话 cookie 不回答这个问题。
-`USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
+`RHOSOCIAL_USER_BREAK_GLASS_REQUEST_TOKEN` /
+`RHOSOCIAL_USER_BREAK_GLASS_APPROVE_TOKEN` 是双人恢复的两个独立密钥；请求默认 15 分钟过期，
+批准后写审计。
+本地纯 HTTP 调试时设 `RHOSOCIAL_USER_SESSION_SECURE=false` 并显式给出
+`RHOSOCIAL_USER_STEP_UP_ACR` 指定 `/auth/step-up` 向 Keycloak 请求的认证上下文（留空则不指定）；该端点用 `prompt=login` 与 `max_age=0` 强制重新认证，然后回到受信的 `next`。资源服务器根据令牌里的 `auth_time` / `acr` 判断证据是否足够，本地会话 cookie 不回答这个问题。
+`RHOSOCIAL_USER_OIDC_REDIRECT_URI=http://.../auth/callback`；生产走 TLS 时保持默认 `true`。
+
+以上变量名统一为 `<BRAND>_USER_<FIELD>`（`<BRAND>` 取自 `APP_BRAND`，默认 `RHOSOCIAL`）；
+无品牌前缀的旧名（`USER_<FIELD>`）在本次发布仍作为别名接受，下个版本移除。
 
 ### 本地开发数据库（固定）
 
@@ -451,13 +456,13 @@ realm 相同）；Keycloak 的管理端点在目标 realm，而服务账号通�
 
 ```powershell
 $env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='connections.local_exts_19_dev'
-$env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
+$env:RHOSOCIAL_USER_CONNECTION='connections.local_exts_19_dev'
+$env:RHOSOCIAL_USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
 rar-user init --skip-existing
 rar-user sample seed
 ```
 
-Web 进程用同一个 `USER_CONNECTION`，不要另配一套数据库。
+Web 进程用同一个 `RHOSOCIAL_USER_CONNECTION`，不要另配一套数据库。
 
 同组的 tracker 用另一组库：开发数据 `ghat`，测试 `ghat_test`（由测试 fixture 自建）。
 新建用途时先 `create database`，再在 `tests/config/local_scenarios.yaml` 里登记一个

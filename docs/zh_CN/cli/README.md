@@ -4,17 +4,20 @@
 
 ```text
 --backend / --connection  参数
-USER_BACKEND / USER_CONNECTION  环境变量
+RHOSOCIAL_USER_BACKEND / RHOSOCIAL_USER_CONNECTION  环境变量
 ```
 
 示例：
 
 ```bash
-export USER_CONNECTION=myapp.connections.prod_db
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 ```
 
-对 PostgreSQL 来说 `USER_CONNECTION` 是实际用法：后端由连接配置的模块推导，
+对 PostgreSQL 来说 `RHOSOCIAL_USER_CONNECTION` 是实际用法：后端由连接配置的模块推导，
 CLI 不会凭空生成主机与凭据。
+
+变量名统一为 `<BRAND>_USER_<FIELD>`（`<BRAND>` 取自 `APP_BRAND`，默认 `RHOSOCIAL`）。
+无品牌前缀的 `USER_BACKEND` / `USER_CONNECTION` 在本次发布仍作为别名接受。
 
 ## 部署
 

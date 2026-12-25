@@ -33,7 +33,7 @@ backend = User.backend()
 
 ## 命名连接
 
-核心支持命名连接；CLI 接受 `USER_CONNECTION=<FQN>`，FQN 是一个返回
+核心支持命名连接；CLI 接受 `RHOSOCIAL_USER_CONNECTION=<FQN>`，FQN 是一个返回
 `ConnectionConfig` 的可调用对象。测试套件用它加载 scenario 文件，避免硬编码凭据。
 
 ## schema 遵守的两条规则

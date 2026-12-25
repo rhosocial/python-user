@@ -109,11 +109,11 @@ def read_doc(doc_id: str, _=Depends(require_permission("read", "doc"))):
 ### CLI
 
 Two-level commands with an FQN-based backend/connection contract
-(`--backend/--connection` flags, or `USER_BACKEND` / `USER_CONNECTION`
+(`--backend/--connection` flags, or `RHOSOCIAL_USER_BACKEND` / `RHOSOCIAL_USER_CONNECTION`
 env vars):
 
 ```bash
-export USER_CONNECTION=myapp.connections.prod_db
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 rar-user schema show                      # preflight: registered tables
 rar-user init --skip-existing             # idempotent tables + preset RBAC seed
 rar-user sample seed                      # optional demo organisation (users, groups)
@@ -141,19 +141,22 @@ as they do not collide. One workable map (user-app 8081, Keycloak 8082,
 tracker 8083–8086) keeps the session cookie shared without a proxy:
 
 ```bash
-export USER_CONNECTION=myapp.connections.local
-export USER_PUBLIC_URL=http://<local-host>:8081
-export USER_OIDC_ISSUER=http://<local-host>:8082/realms/rhosocial
-export USER_OIDC_CLIENT_ID=user_app
-export USER_OIDC_REDIRECT_URI=http://<local-host>:8081/auth/callback
-export USER_SESSION_SECRET="$(openssl rand -base64 32)"
-export USER_SESSION_SECURE=false          # plain HTTP locally
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.local
+export RHOSOCIAL_USER_PUBLIC_URL=http://<local-host>:8081
+export RHOSOCIAL_USER_OIDC_ISSUER=http://<local-host>:8082/realms/rhosocial
+export RHOSOCIAL_USER_OIDC_CLIENT_ID=user_app
+export RHOSOCIAL_USER_OIDC_REDIRECT_URI=http://<local-host>:8081/auth/callback
+export RHOSOCIAL_USER_SESSION_SECRET="$(openssl rand -base64 32)"
+export RHOSOCIAL_USER_SESSION_SECURE=false          # plain HTTP locally
 uvicorn rhosocial.user_app.web:from_environment --factory \
     --host 0.0.0.0 --port 8081
 ```
 
-`USER_SESSION_SECURE` must stay `true` behind TLS; `false` is only for the
+`RHOSOCIAL_USER_SESSION_SECURE` must stay `true` behind TLS; `false` is only for the
 local HTTP run. The Keycloak client must list the same redirect URI.
+
+The pre-brand `USER_*` names are accepted as aliases for one release; the branded
+name wins when both are set, and a read alias is logged.
 
 Migration CLI output and exit codes:
 

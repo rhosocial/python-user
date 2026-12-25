@@ -58,8 +58,8 @@ are not bound to a backend). Import the module and assign
 The CLI needs a backend or a named connection:
 
 ```bash
-export USER_CONNECTION=myapp.connections.prod_db
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 ```
 
 PostgreSQL needs `--connection` (the CLI will not invent host credentials);
-`USER_BACKEND` alone only reaches the built-in SQLite in-memory fallback.
+`RHOSOCIAL_USER_BACKEND` alone only reaches the built-in SQLite in-memory fallback.

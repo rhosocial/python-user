@@ -4,17 +4,21 @@ Two-level command grammar, and an FQN-based backend/connection contract:
 
 ```text
 --backend / --connection  flags
-USER_BACKEND / USER_CONNECTION  environment variables
+RHOSOCIAL_USER_BACKEND / RHOSOCIAL_USER_CONNECTION  environment variables
 ```
 
 Example:
 
 ```bash
-export USER_CONNECTION=myapp.connections.prod_db
+export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 ```
 
-`USER_CONNECTION` is the practical form for PostgreSQL: the backend derives
+`RHOSOCIAL_USER_CONNECTION` is the practical form for PostgreSQL: the backend derives
 from the config's module, and the CLI never invents host credentials.
+
+Every name is `<BRAND>_USER_<FIELD>` (`<BRAND>` from `APP_BRAND`, default `RHOSOCIAL`).
+The pre-brand `USER_BACKEND` / `USER_CONNECTION` names are accepted as aliases for one
+release.
 
 ## Deployment
 

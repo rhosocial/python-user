@@ -35,7 +35,7 @@ Install the package through the matching extra:
 
 ## Named connections
 
-Core supports named connections; the CLI accepts `USER_CONNECTION=<FQN>`,
+Core supports named connections; the CLI accepts `RHOSOCIAL_USER_CONNECTION=<FQN>`,
 where the FQN is a callable returning a `ConnectionConfig`. Under the tests
 this is used to load scenario files without hard-coding credentials.
 

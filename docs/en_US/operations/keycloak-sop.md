@@ -14,8 +14,8 @@ Use the fixed development database, not a second one:
 
 ```powershell
 $env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='<local-db-scenario>'
-$env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
+$env:RHOSOCIAL_USER_CONNECTION='<local-db-scenario>'
+$env:RHOSOCIAL_USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
 
 rar-user init --skip-existing
 rar-user sample seed
@@ -55,10 +55,10 @@ registered contact for future use; the development realm currently ships no
 The browser session uses the access token for sibling resource servers. It
 lives 300 seconds in this realm; `/auth/continue?next=<url>` refreshes it from
 the stored refresh token and returns to a trusted-host target. Point the
-tracker's `GHAT_LOGIN_URL` at this endpoint.
+tracker's `RHOSOCIAL_GHAT_LOGIN_URL` at this endpoint.
 
 When an account is disabled or re-enabled, configure a confidential Keycloak
-service account with `manage-users` and set `USER_KEYCLOAK_ADMIN_*`. The
+service account with `manage-users` and set `RHOSOCIAL_USER_KEYCLOAK_ADMIN_*`. The
 application then sets `enabled` and revokes the user's Keycloak sessions before
 changing the local status. Create a confidential client (for example
 `user-app-admin`) with service accounts enabled and assign its service account
@@ -73,22 +73,25 @@ cookie and produces `auth.state_invalid`.
 
 ```powershell
 $env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='<local-db-scenario>'
-$env:USER_OIDC_ISSUER='http://<local-host>:<auth-port>/realms/rhosocial'
-$env:USER_OIDC_CLIENT_ID='user_app'
-$env:USER_OIDC_REDIRECT_URI='http://<local-host>:<app-port>/auth/callback'
-$env:USER_SESSION_SECRET='<at least 32 random bytes>'
-$env:USER_SESSION_SECURE='false'          # local HTTP only
-$env:USER_PUBLIC_URL='http://<local-host>:<app-port>'
-$env:USER_STATIC_BEARER='<operator token>'
-$env:USER_APP_HOST='::'                   # Windows: listen on IPv4 and IPv6
-$env:USER_APP_PORT='<app-port>'
+$env:RHOSOCIAL_USER_CONNECTION='<local-db-scenario>'
+$env:RHOSOCIAL_USER_OIDC_ISSUER='http://<local-host>:<auth-port>/realms/rhosocial'
+$env:RHOSOCIAL_USER_OIDC_CLIENT_ID='user_app'
+$env:RHOSOCIAL_USER_OIDC_REDIRECT_URI='http://<local-host>:<app-port>/auth/callback'
+$env:RHOSOCIAL_USER_SESSION_SECRET='<at least 32 random bytes>'
+$env:RHOSOCIAL_USER_SESSION_SECURE='false'          # local HTTP only
+$env:RHOSOCIAL_USER_PUBLIC_URL='http://<local-host>:<app-port>'
+$env:RHOSOCIAL_USER_STATIC_BEARER='<operator token>'
+$env:RHOSOCIAL_USER_APP_HOST='::'                   # Windows: listen on IPv4 and IPv6
+$env:RHOSOCIAL_USER_APP_PORT='<app-port>'
 python -c "from rhosocial.user_app.web import run; run()"
 ```
 
 Use `rhosocial.user_app.web.run`, not bare `uvicorn`: on Windows the async
 PostgreSQL driver refuses the default Proactor loop, and `run` installs a
 Selector loop.
+
+Every name above is `<BRAND>_USER_<FIELD>` (`<BRAND>` from `APP_BRAND`, default
+`RHOSOCIAL`); the pre-brand `USER_*` names are accepted as aliases for one release.
 
 ## 4. Create the test identities
 
@@ -141,9 +144,9 @@ RBAC graph.
 The tracker's web listener is a resource server on the same host. Start it with:
 
 ```bash
-GHAT_OAUTH_ISSUER=http://<local-host>:<auth-port>/realms/rhosocial
-GHAT_OAUTH_AUDIENCE=ghat
-GHAT_LOGIN_URL=http://<local-host>:<app-port>/auth/continue
+RHOSOCIAL_GHAT_IDENTITY_OAUTH_ISSUER=http://<local-host>:<auth-port>/realms/rhosocial
+RHOSOCIAL_GHAT_IDENTITY_OAUTH_AUDIENCE=ghat
+RHOSOCIAL_GHAT_LOGIN_URL=http://<local-host>:<app-port>/auth/continue
 ```
 
 An anonymous tracker request is redirected to `/auth/continue` with a `next`
@@ -172,7 +175,7 @@ silently becoming anonymous.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Browser shows 502 on `<local-host>`, `localhost` works | app listens on IPv4 only while the proxy reaches IPv6 | set `USER_APP_HOST=::` |
+| Browser shows 502 on `<local-host>`, `localhost` works | app listens on IPv4 only while the proxy reaches IPv6 | set `RHOSOCIAL_USER_APP_HOST=::` |
 | `auth.state_invalid` after Keycloak | started on a different host than the redirect URI | use one hostname from the first request |
 | 500 `No backend configured` | an application model is missing from `ASYNC_MODELS` | add it to `rhosocial/user_app/bootstrap.py`; a test guards the preference model |
 | `/admin/users` 403 for a regular user | the group tree grants an administrator role | inspect `group_roles` and `user_roles`; regular groups should carry `user` |

@@ -10,8 +10,8 @@
 
 ```powershell
 $env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='<local-db-scenario>'
-$env:USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
+$env:RHOSOCIAL_USER_CONNECTION='<local-db-scenario>'
+$env:RHOSOCIAL_USER_BACKEND='rhosocial.activerecord.backend.impl.postgres'
 
 rar-user init --skip-existing
 rar-user sample seed
@@ -40,10 +40,10 @@ Realm 为 `rhosocial`，应用使用**公共**客户端 `user_app`，标准流 +
 
 浏览器会话用 access token 访问兄弟资源服务。本 realm 中它只有 300 秒；
 `/auth/continue?next=<url>` 会用保存的 refresh token 续期后回到受信主机目标页。
-Tracker 的 `GHAT_LOGIN_URL` 应指向该入口。
+Tracker 的 `RHOSOCIAL_GHAT_LOGIN_URL` 应指向该入口。
 
 禁用/启用账户时，配置一个具备 `manage-users` 权限的 Keycloak 机密服务账号，
-并设置 `USER_KEYCLOAK_ADMIN_*`。应用会先设置 Keycloak `enabled` 并撤销该用户会话，
+并设置 `RHOSOCIAL_USER_KEYCLOAK_ADMIN_*`。应用会先设置 Keycloak `enabled` 并撤销该用户会话，
 再修改本地状态；Keycloak 拒绝时本地变更失败。创建一个启用 service account 的机密客户端
 （如 `user-app-admin`），并给它分配 realm-management 的 `manage-users` 与 `view-users` 角色。仅靠本地 `status=disabled`
 无法撤销已经签发的 access token。
@@ -54,20 +54,23 @@ Tracker 的 `GHAT_LOGIN_URL` 应指向该入口。
 
 ```powershell
 $env:PYTHONPATH='src;tests'
-$env:USER_CONNECTION='<local-db-scenario>'
-$env:USER_OIDC_ISSUER='http://<local-host>:<auth-port>/realms/rhosocial'
-$env:USER_OIDC_CLIENT_ID='user_app'
-$env:USER_OIDC_REDIRECT_URI='http://<local-host>:<app-port>/auth/callback'
-$env:USER_SESSION_SECRET='<至少 32 字节随机值>'
-$env:USER_SESSION_SECURE='false'          # 仅本地 HTTP
-$env:USER_PUBLIC_URL='http://<local-host>:<app-port>'
-$env:USER_STATIC_BEARER='<operator token>'
-$env:USER_APP_HOST='::'                   # Windows：同时监听 IPv4/IPv6
-$env:USER_APP_PORT='<app-port>'
+$env:RHOSOCIAL_USER_CONNECTION='<local-db-scenario>'
+$env:RHOSOCIAL_USER_OIDC_ISSUER='http://<local-host>:<auth-port>/realms/rhosocial'
+$env:RHOSOCIAL_USER_OIDC_CLIENT_ID='user_app'
+$env:RHOSOCIAL_USER_OIDC_REDIRECT_URI='http://<local-host>:<app-port>/auth/callback'
+$env:RHOSOCIAL_USER_SESSION_SECRET='<至少 32 字节随机值>'
+$env:RHOSOCIAL_USER_SESSION_SECURE='false'          # 仅本地 HTTP
+$env:RHOSOCIAL_USER_PUBLIC_URL='http://<local-host>:<app-port>'
+$env:RHOSOCIAL_USER_STATIC_BEARER='<operator token>'
+$env:RHOSOCIAL_USER_APP_HOST='::'                   # Windows：同时监听 IPv4/IPv6
+$env:RHOSOCIAL_USER_APP_PORT='<app-port>'
 python -c "from rhosocial.user_app.web import run; run()"
 ```
 
 必须用 `rhosocial.user_app.web.run`，不要直接 `uvicorn`：Windows 上异步 PostgreSQL 驱动拒绝默认 Proactor 事件循环，`run` 会安装 Selector 循环。
+
+以上变量名统一为 `<BRAND>_USER_<FIELD>`（`<BRAND>` 取自 `APP_BRAND`，默认 `RHOSOCIAL`）；
+无品牌前缀的 `USER_*` 旧名在本次发布仍作为别名接受。
 
 ## 4. 创建测试身份
 
@@ -112,9 +115,9 @@ rar-user user link --id <本地用户 id> --provider keycloak --subject <sub>
 tracker 的 web 监听器是同一主机上的资源服务器，启动时需要：
 
 ```bash
-GHAT_OAUTH_ISSUER=http://<local-host>:<auth-port>/realms/rhosocial
-GHAT_OAUTH_AUDIENCE=ghat
-GHAT_LOGIN_URL=http://<local-host>:<app-port>/auth/continue
+RHOSOCIAL_GHAT_IDENTITY_OAUTH_ISSUER=http://<local-host>:<auth-port>/realms/rhosocial
+RHOSOCIAL_GHAT_IDENTITY_OAUTH_AUDIENCE=ghat
+RHOSOCIAL_GHAT_LOGIN_URL=http://<local-host>:<app-port>/auth/continue
 ```
 
 匿名访问 tracker 会被重定向到 `/auth/continue`，并携带 `next` 目标。user-app
@@ -140,7 +143,7 @@ access token 有效期后会经过 `/auth/continue`，而不是静默变成匿�
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `<local-host>` 访问 502，`localhost` 正常 | 应用只监听 IPv4，代理走 IPv6 | 设 `USER_APP_HOST=::` |
+| `<local-host>` 访问 502，`localhost` 正常 | 应用只监听 IPv4，代理走 IPv6 | 设 `RHOSOCIAL_USER_APP_HOST=::` |
 | Keycloak 返回后 `auth.state_invalid` | 起始主机与 redirect URI 不一致 | 从第一次请求起就用同一主机名 |
 | 500 `No backend configured` | 应用模型未加入 `ASYNC_MODELS` | 加到 `rhosocial/user_app/bootstrap.py`；偏好模型已有测试守护 |
 | 普通用户访问 `/admin/users` 得到 403 | 群组树授予了管理员角色 | 检查 `group_roles` 与 `user_roles`；普通组应只带 `user` |
