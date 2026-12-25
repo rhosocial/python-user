@@ -15,7 +15,9 @@ attributes every such deployment needs live in this optional module:
 ``status``
     ``active`` / ``disabled``.  It is the column
     :class:`~rhosocial.user.identity.session.AsyncUserAccountSource` reads,
-    so disabling an account stops its sessions and tokens immediately.
+    so disabling an account stops its sessions and tokens immediately.  The
+    declared default reaches the DDL (``DEFAULT 'active'``), so a raw insert
+    or a backfill that omits the column lands in the state an ORM write does.
 
 The table is registered as an ``identity`` DDL source when this module is
 imported, exactly like the other optional modules (``password``,
@@ -42,7 +44,10 @@ except ImportError:  # Python 3.8
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 from rhosocial.activerecord.base import UseConstraint, UseIndex, UseSqlType
 from rhosocial.activerecord.base.field_proxy import FieldProxy
-from rhosocial.activerecord.backend.expression import ColumnUniqueConstraint
+from rhosocial.activerecord.backend.expression import (
+    ColumnDefaultConstraint,
+    ColumnUniqueConstraint,
+)
 from rhosocial.activerecord.backend.expression.types import (
     IntegerType,
     TextType,
@@ -116,6 +121,7 @@ class UserInfo(DefaultTimestampMixin, ActiveRecord):
     status: Annotated[
         str,
         UseSqlType(VarCharType(length=STATUS_LENGTH)),
+        UseConstraint(ColumnDefaultConstraint, value=DEFAULT_STATUS),
         UseIndex(name="idx_user_infos_status", columns=["status"]),
     ] = DEFAULT_STATUS
 
@@ -165,6 +171,7 @@ class AsyncUserInfo(DefaultTimestampMixin, AsyncActiveRecord):
     status: Annotated[
         str,
         UseSqlType(VarCharType(length=STATUS_LENGTH)),
+        UseConstraint(ColumnDefaultConstraint, value=DEFAULT_STATUS),
         UseIndex(name="idx_user_infos_status", columns=["status"]),
     ] = DEFAULT_STATUS
 

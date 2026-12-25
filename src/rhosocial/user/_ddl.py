@@ -597,8 +597,17 @@ class ModelDDL:
             where.dialect = dialect
         return bound
 
-    def create_indexes(self, dialect: Any) -> Tuple[CreateIndexStatement, ...]:
-        """Standalone ``CREATE INDEX`` statements for every declared index."""
+    def create_indexes(
+        self, dialect: Any, *, if_not_exists: Optional[bool] = None
+    ) -> Tuple[CreateIndexStatement, ...]:
+        """Standalone ``CREATE INDEX`` statements for every declared index.
+
+        ``if_not_exists`` overrides the flag the declaration itself carries
+        for this call; ``None`` (the default) keeps it, so an existing caller
+        renders exactly what it rendered before.  A provisioning plan that is
+        re-applied passes ``True`` and does not have to flip the model's
+        marker.
+        """
         table = self.table_reference(dialect)
         statements: List[CreateIndexStatement] = []
         for index in self.index_definitions(dialect):
@@ -609,7 +618,9 @@ class ModelDDL:
                     table=table,
                     columns=index.columns,
                     unique=index.unique,
-                    if_not_exists=index.if_not_exists,
+                    if_not_exists=(
+                        index.if_not_exists if if_not_exists is None else if_not_exists
+                    ),
                     index_type=index.type,
                     where=index.partial_condition,
                     include=index.include_columns,

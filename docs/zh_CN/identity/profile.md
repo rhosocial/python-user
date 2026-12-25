@@ -15,6 +15,32 @@
 `status` 决定账号是否停用：`rhosocial.user.identity.session` 在每次校验会话与令牌时都重读
 该列，因此 `disabled` 会立即让所有已发出的 cookie 与令牌失效。
 
+## 账号状态源
+
+`rhosocial.user.identity.session.UserAccountSource` / `AsyncUserAccountSource`
+每次读 `users.session_epoch` 与信息行，回答“这个账号现在能不能用”。**默认要求存在信息行**：
+没有 `user_infos` 行时报告 `NO_PROFILE_STATUS`（`no_profile`），任何校验器都不接受该状态，
+因此登录、会话与令牌一律拒绝。确实不维护信息行的部署需要显式退出：
+
+```python
+from rhosocial.user.identity.profile import AsyncUserInfo
+from rhosocial.user.identity.session import AsyncUserAccountSource
+
+# 默认：要求信息行，缺行即视为不可用
+accounts = AsyncUserAccountSource(status_model=AsyncUserInfo)
+
+# 允许个别账号没有信息行（例如从别处投影进来的账号）
+accounts = AsyncUserAccountSource(status_model=AsyncUserInfo, require_profile=False)
+
+# 整个部署没有信息表，账号状态另有来源
+accounts = AsyncUserAccountSource(require_profile=False)
+```
+
+保持默认 `require_profile=True` 又不给 `status_model` 会在构造时直接报错：没有信息表可要求。
+
+`status` 的默认值也进入 DDL（`DEFAULT 'active'`），因此省略该列的裸 `INSERT` 或回填与 ORM
+写入落在同一状态。
+
 该表属于 identity DDL 组，因此早于本模块存在的数据库需要再应用一次：`rar-user init --skip-existing`
 是幂等的，只补建缺失的表。
 

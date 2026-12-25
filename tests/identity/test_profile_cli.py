@@ -98,3 +98,20 @@ class TestOneStepLogin:
         _run(capsys, "user", "create", "--username", "alice", "--password", "secret")
         out, _ = _run(capsys, "user", "list")
         assert "alice" in out and "alice@users.local" in out
+
+
+class TestProfileRowIsTheAccount:
+    """Without a profile row the account is not active and cannot sign in."""
+
+    def test_show_says_a_profile_less_account_cannot_sign_in(
+        self, cli_db, capsys
+    ) -> None:
+        _run(capsys, "init", "--skip-existing")
+        user = User()
+        user.save()
+
+        out, _ = _run(capsys, "user", "show", "--id", str(user.id))
+
+        assert "(no profile row)" in out
+        assert "not-active" in out
+        assert "sign in" in out

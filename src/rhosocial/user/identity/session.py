@@ -43,6 +43,11 @@ ACTIVE_STATUS = "active"
 #: The status that revokes every outstanding cookie.
 DISABLED_STATUS = "disabled"
 
+#: The status reported for an account that has no profile row while the
+#: source requires one.  Verifiers accept :data:`ACTIVE_STATUS` only, so this
+#: refuses a profile-less account without claiming an operator disabled it.
+NO_PROFILE_STATUS = "no_profile"
+
 
 class SessionCodec:
     """The HMAC-SHA256 pack/unpack format shared by every surface.
@@ -198,14 +203,33 @@ class UserAccountSource:
     """Read the account state from ``users`` and a profile model.
 
     The library anchor has no status column, so the status comes from the
-    profile model the caller names (the shipped ``user_infos`` table). With no
-    status model the profile is absent and the account is considered active;
-    an application that keeps a status elsewhere passes its own source.
+    profile model the caller names (the shipped ``user_infos`` table).
+
+    **Profiles are required by default.** An account with no profile row is
+    reported as :data:`NO_PROFILE_STATUS`, which no verifier accepts, so
+    sign-in, sessions and tokens all refuse it: an account that carries no
+    status must not be assumed usable.  Pass ``require_profile=False`` only
+    for a deployment that genuinely keeps no profile row (its account state
+    lives elsewhere, e.g. the identity provider); that restores the older
+    "absent profile is not a ban" reading.
+
+    The constructor refuses the one combination that can never be satisfied:
+    ``require_profile`` left at ``True`` while no ``status_model`` is named
+    (there would be no profile row to require).  Such a deployment opts out
+    explicitly, which is also what names its intent at the call site.
     """
 
-    def __init__(self, user_model=None, status_model=None) -> None:
+    def __init__(self, user_model=None, status_model=None, *, require_profile=True) -> None:
+        if require_profile and status_model is None:
+            raise ValueError(
+                "UserAccountSource requires a profile row but no status_model "
+                "was named: pass status_model=<profile model>, or "
+                "require_profile=False for a deployment that keeps account "
+                "state without profile rows."
+            )
         self._users = User if user_model is None else user_model
         self._statuses = status_model
+        self._require_profile = bool(require_profile)
 
     def load(self, subject: str) -> Optional[AccountState]:
         try:
@@ -223,21 +247,33 @@ class UserAccountSource:
 
     def status_of(self, user: Any) -> str:
         if self._statuses is None:
+            # Only reachable with require_profile=False: the deployment
+            # declares no profile table, so there is no row to read.
             return ACTIVE_STATUS
         rows = (
             self._statuses.query()
             .where(self._statuses.c.user_id == user.id)
             .all()
         )
-        return str(rows[0].status) if rows else ACTIVE_STATUS
+        if rows:
+            return str(rows[0].status)
+        return NO_PROFILE_STATUS if self._require_profile else ACTIVE_STATUS
 
 
 class AsyncUserAccountSource:
     """Async twin of :class:`UserAccountSource`."""
 
-    def __init__(self, user_model=None, status_model=None) -> None:
+    def __init__(self, user_model=None, status_model=None, *, require_profile=True) -> None:
+        if require_profile and status_model is None:
+            raise ValueError(
+                "AsyncUserAccountSource requires a profile row but no "
+                "status_model was named: pass status_model=<profile model>, "
+                "or require_profile=False for a deployment that keeps account "
+                "state without profile rows."
+            )
         self._users = AsyncUser if user_model is None else user_model
         self._statuses = status_model
+        self._require_profile = bool(require_profile)
 
     async def load(self, subject: str) -> Optional[AccountState]:
         try:
@@ -255,13 +291,17 @@ class AsyncUserAccountSource:
 
     async def status_of(self, user: Any) -> str:
         if self._statuses is None:
+            # Only reachable with require_profile=False: the deployment
+            # declares no profile table, so there is no row to read.
             return ACTIVE_STATUS
         rows = (
             await self._statuses.query()
             .where(self._statuses.c.user_id == user.id)
             .all()
         )
-        return str(rows[0].status) if rows else ACTIVE_STATUS
+        if rows:
+            return str(rows[0].status)
+        return NO_PROFILE_STATUS if self._require_profile else ACTIVE_STATUS
 
 
 class LocalSessionVerifier:
@@ -366,6 +406,7 @@ __all__ = [
     "LocalSession",
     "LocalSessionCodec",
     "LocalSessionVerifier",
+    "NO_PROFILE_STATUS",
     "SessionAccountSource",
     "SessionCodec",
     "SessionEpoch",

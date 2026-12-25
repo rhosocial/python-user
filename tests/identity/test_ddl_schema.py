@@ -87,6 +87,29 @@ def test_create_index_qualifies_its_table():
     assert '"llm"' not in plain
 
 
+def test_create_index_can_ask_for_if_not_exists():
+    """A plan that is applied repeatedly asks per call, not by editing the model."""
+    dialect = _dialect()
+    plain = create_index(dialect, "user_infos", "idx_user_infos_status").to_sql()[0]
+    guarded = create_index(
+        dialect, "user_infos", "idx_user_infos_status", if_not_exists=True
+    ).to_sql()[0]
+    forced_off = create_index(
+        dialect, "user_infos", "idx_user_infos_status", if_not_exists=False
+    ).to_sql()[0]
+
+    assert "IF NOT EXISTS" not in plain
+    assert guarded.startswith('CREATE INDEX IF NOT EXISTS "idx_user_infos_status"')
+    assert forced_off == plain
+
+    scoped = create_index(
+        dialect, "user_infos", "idx_user_infos_status",
+        if_not_exists=True, schema=SCHEMA,
+    ).to_sql()[0]
+    assert scoped.startswith('CREATE INDEX IF NOT EXISTS "idx_user_infos_status"')
+    assert 'ON "llm"."user_infos"' in scoped
+
+
 def test_drop_table_qualifies_its_table():
     dialect = _dialect()
     assert create_table(dialect, "users", schema=None).to_sql()[0].startswith(

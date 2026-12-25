@@ -22,6 +22,11 @@ rhosocial-activerecord.
 - **Management pages** (`/admin`): server-rendered users, groups, roles and
   audits, guarded by the local RBAC graph; assigning a role is a
   CSRF-protected POST.
+- **Re-appliable provisioning**: the named query
+  `rhosocial.user.ddl.queries.create_index` takes `if_not_exists` (omitted
+  keeps the index declaration, so existing output is unchanged), and
+  `user_infos.status` now renders `DEFAULT 'active'` so a raw insert or a
+  backfill lands where an ORM write does.
 
 ### Changed
 
@@ -29,6 +34,13 @@ rhosocial-activerecord.
   `firebird`, `sqlserver`, `oracle` and `all-backends` extras are removed;
   `postgres` remains, and SQLite is kept only as the zero-configuration
   in-memory fixture for the pure-logic test suite.
+- **Profiles are required by default.** `UserAccountSource` /
+  `AsyncUserAccountSource` report `NO_PROFILE_STATUS` for an account with no
+  profile row, so sign-in, sessions and tokens refuse it; pass
+  `require_profile=False` for a deployment that keeps no profile row. A
+  source left on the default without a `status_model` raises at
+  construction, since it could never see the row it requires. `rar-user token
+  issue` refuses to mint a token verification would immediately reject.
 
 ### Highlights
 

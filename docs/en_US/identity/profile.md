@@ -21,6 +21,36 @@ The status is what disables an account: `rhosocial.user.identity.session`
 reads it on every session and token verification, so `disabled` stops every
 outstanding cookie and token immediately.
 
+## The account-state source
+
+`rhosocial.user.identity.session.UserAccountSource` /
+`AsyncUserAccountSource` answer "is this account usable right now" by reading
+`users.session_epoch` and the profile row. **Profiles are required by
+default**: an account with no profile row reports `NO_PROFILE_STATUS`
+(`no_profile`), which no verifier accepts, so sign-in, sessions and tokens all
+refuse it. A deployment that genuinely keeps no profile row opts out:
+
+```python
+from rhosocial.user.identity.profile import AsyncUserInfo
+from rhosocial.user.identity.session import AsyncUserAccountSource
+
+# Profile required (the default): no row means not active.
+accounts = AsyncUserAccountSource(status_model=AsyncUserInfo)
+
+# A row may be absent, e.g. accounts projected in from elsewhere.
+accounts = AsyncUserAccountSource(status_model=AsyncUserInfo, require_profile=False)
+
+# No profile table at all: account state lives somewhere else.
+accounts = AsyncUserAccountSource(require_profile=False)
+```
+
+Leaving `require_profile=True` while naming no `status_model` raises at
+construction: there would be no profile row to require.
+
+`status` carries its default into the DDL (`DEFAULT 'active'`), so a raw
+`INSERT` or a backfill that omits the column lands in the same state an ORM
+write does.
+
 Because the table is part of the identity DDL group, a database created before
 this module existed needs one application of it: `rar-user init --skip-existing`
 is idempotent and creates anything missing.

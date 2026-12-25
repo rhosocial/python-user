@@ -24,6 +24,37 @@ def _user(user_id: int):
     return user
 
 
+def _refuse_unusable_account(user_id: int) -> None:
+    """Stop before minting what verification would refuse from the first use.
+
+    Every token check re-reads the account, so a minted credential for an
+    account without a profile row (the default profile-required deployment)
+    or for a disabled account could never work.
+    """
+    from rhosocial.user.identity.session import (
+        ACTIVE_STATUS,
+        NO_PROFILE_STATUS,
+        UserAccountSource,
+    )
+    from rhosocial.user_app.profile import UserInfo
+
+    state = UserAccountSource(status_model=UserInfo).load(str(user_id))
+    if state is not None and state.status == ACTIVE_STATUS:
+        return
+    if state is not None and state.status == NO_PROFILE_STATUS:
+        reason = "has no profile row and is not active"
+    elif state is not None:
+        reason = f"is {state.status}"
+    else:
+        reason = "has no account state"
+    print(
+        f"Error: user id={user_id} {reason}; a token minted now would never "
+        f"verify (mint refused)",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
 def cmd_issue(args):
     from rhosocial.user.identity.token import (
         LocalScopes,
@@ -33,6 +64,7 @@ def cmd_issue(args):
 
     resolve_backend(args)
     user = _user(args.user)
+    _refuse_unusable_account(user.id)
     try:
         expires_at = LocalTokenExpiry.parse(args.expires)
     except ValueError as exc:

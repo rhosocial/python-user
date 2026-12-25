@@ -483,6 +483,10 @@ scrypt + 常量时间比较），`POST /auth/logout` 照旧是 CSRF 保护的 PO
 - **节点无状态**：没有进程内会话表，也没有每进程密钥；每次校验都重读
   `users.session_epoch` 与 `user_infos.status`。`set_password` / `set-password`、
   停用（CLI `user deactivate`、REST disable）都会 bump `session_epoch`，旧 cookie 随即失效。
+- **默认要求信息行**：`UserAccountSource` / `AsyncUserAccountSource` 默认
+  `require_profile=True`；没有 `user_infos` 行即 `NO_PROFILE_STATUS`，登录、会话与令牌
+  一律拒绝。不维护信息行的部署必须显式 `require_profile=False`（未给 `status_model` 时
+  同样如此，否则构造即报错）。`rar-user token issue` 对不可用账号直接拒绝签发。
 - 其他服务（cms / llm-center）从库导入
   `rhosocial.user.identity.session.AsyncLocalSessionVerifier`，自备账号状态源
   （`AsyncUserAccountSource(status_model=...)` 或自己的实现），不要只信 cookie 的声明。

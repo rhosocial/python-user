@@ -49,7 +49,7 @@ class TestSyncSessionEpoch:
         set_password(user, "pw-one")
         old = _cookie(user.id, epoch=0)
         current = _cookie(user.id, epoch=1)
-        verifier = LocalSessionVerifier(SECRET, UserAccountSource())
+        verifier = LocalSessionVerifier(SECRET, UserAccountSource(require_profile=False))
 
         assert verifier.verify(old) is None
         assert verifier.verify(current) is not None
@@ -58,7 +58,7 @@ class TestSyncSessionEpoch:
         user = make_user("alice")
         set_password(user, "pw-one")
         token = _cookie(user.id, epoch=1)
-        verifier = LocalSessionVerifier(SECRET, UserAccountSource())
+        verifier = LocalSessionVerifier(SECRET, UserAccountSource(require_profile=False))
         assert verifier.verify(token) is not None
 
         SessionEpoch.bump(user)  # what rar-user user deactivate does
@@ -79,7 +79,7 @@ class TestAsyncSessionEpoch:
         await set_password_async(user, "pw-one")
         old = _cookie(user.id, epoch=0)
         current = _cookie(user.id, epoch=1)
-        verifier = AsyncLocalSessionVerifier(SECRET, AsyncUserAccountSource())
+        verifier = AsyncLocalSessionVerifier(SECRET, AsyncUserAccountSource(require_profile=False))
 
         assert await verifier.verify(old) is None
         assert await verifier.verify(current) is not None
@@ -89,7 +89,7 @@ class TestAsyncSessionEpoch:
         user = await make_user_async("alice")
         await set_password_async(user, "pw-one")
         token = _cookie(user.id, epoch=1)
-        verifier = AsyncLocalSessionVerifier(SECRET, AsyncUserAccountSource())
+        verifier = AsyncLocalSessionVerifier(SECRET, AsyncUserAccountSource(require_profile=False))
         assert await verifier.verify(token) is not None
 
         await AsyncSessionEpoch.bump(user)

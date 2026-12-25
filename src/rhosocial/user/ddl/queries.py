@@ -161,6 +161,7 @@ def create_index(
     dialect: Any,
     table: str,
     index: str,
+    if_not_exists: Optional[bool] = None,
     schema: Optional[str] = None,
 ) -> CreateIndexStatement:
     """``CREATE INDEX`` for the declared index *index* of *table*.
@@ -169,11 +170,19 @@ def create_index(
         dialect: The backend dialect that renders the statement.
         table: Registered table name.
         index: The declared index name (see the model's ``UseIndex`` markers).
+        if_not_exists: Emit ``IF NOT EXISTS``.  ``None`` (the default) keeps
+            whatever the index declaration carries -- today ``False``, so the
+            rendered statement is unchanged for every existing caller --
+            while ``True`` / ``False`` override it for this call.  A
+            re-appliable provisioning plan asks for ``True`` here instead of
+            editing the model's marker.
         schema: Schema that qualifies the table; ``None`` keeps the model's own
             resolution.
     """
     model = NamedStatements.source(table)
-    for statement in ModelDDL(model, schema=schema).create_indexes(dialect):
+    for statement in ModelDDL(model, schema=schema).create_indexes(
+        dialect, if_not_exists=if_not_exists
+    ):
         if statement.index.name == index:
             return statement
     raise UnknownSource(f"{table}.{index} is not a declared index of that model")

@@ -315,6 +315,17 @@ class TestRefusals:
         assert "auth.user_disabled" in response.text
         assert COOKIE not in response.headers.get("set-cookie", "")
 
+    def test_a_profile_less_account_is_refused(self, monkeypatch) -> None:
+        """Profiles are required by default, so no row is no sign-in."""
+        with _client(
+            monkeypatch, AccountStub(status=session_module.NO_PROFILE_STATUS)
+        ) as client:
+            response = _sign_in(client)
+
+        assert response.status_code == 403
+        assert "auth.user_disabled" in response.text
+        assert COOKIE not in response.headers.get("set-cookie", "")
+
     def test_the_post_requires_the_csrf_token(self, monkeypatch) -> None:
         with _client(monkeypatch, AccountStub()) as client:
             response = client.post(
@@ -436,6 +447,12 @@ class TestCookieVerifier:
 
         source.status = "disabled"
         assert verifier.verify(token, now=1001) is None
+
+    def test_a_profile_less_account_refuses_its_cookie(self) -> None:
+        verifier = LocalSessionVerifier(
+            SECRET, FakeAccountSource(status=session_module.NO_PROFILE_STATUS)
+        )
+        assert verifier.verify(self._token(), now=1001) is None
 
     def test_an_unknown_account_is_refused(self) -> None:
         verifier = LocalSessionVerifier(SECRET, FakeAccountSource())

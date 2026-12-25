@@ -102,6 +102,34 @@ class TestIssue:
         assert exitinfo.value.code == 2
         assert "duration" in capsys.readouterr().err
 
+    def test_a_profile_less_account_gets_no_token(self, cli_db, capsys) -> None:
+        """Verification would refuse it, so the mint is refused up front."""
+        from rhosocial.user.identity.models import User
+
+        _run(capsys, "init", "--skip-existing")
+        user = User()
+        user.save()
+
+        with pytest.raises(SystemExit) as exitinfo:
+            main(["token", "issue", "--user", str(user.id), "--scope", "a:read"])
+
+        assert exitinfo.value.code == 1
+        err = capsys.readouterr().err
+        assert "no profile row" in err and "mint refused" in err
+        assert LocalToken.query().count() == 0
+
+    def test_a_disabled_account_gets_no_token(self, cli_db, capsys) -> None:
+        _deploy(capsys)
+        _run(capsys, "user", "deactivate", "--id", "1")
+
+        with pytest.raises(SystemExit) as exitinfo:
+            main(["token", "issue", "--user", "1", "--scope", "a:read"])
+
+        assert exitinfo.value.code == 1
+        err = capsys.readouterr().err
+        assert "disabled" in err and "mint refused" in err
+        assert LocalToken.query().count() == 0
+
 
 class TestRevoke:
     def test_revoking_by_the_row_id(self, cli_db, capsys) -> None:

@@ -40,6 +40,9 @@ from rhosocial.user.identity.session import (
     ACTIVE_STATUS,
     DISABLED_STATUS,
     AsyncUserAccountSource,
+    LocalSessionCodec,
+    LocalSessionVerifier,
+    NO_PROFILE_STATUS,
     UserAccountSource,
 )
 from rhosocial.user.identity.web import LocalLoginSurface
@@ -49,6 +52,16 @@ from rhosocial.user.schema import create_all, create_all_async, drop_all, drop_a
 
 def _sqlite_config() -> SQLiteConnectionConfig:
     return SQLiteConnectionConfig(database=":memory:")
+
+
+SECRET = "profile-test-secret"
+
+
+def _session_cookie(user_id: int, epoch: int) -> str:
+    """A standalone session cookie as the verifier would receive it."""
+    return LocalSessionCodec.encode(
+        subject=str(user_id), session_epoch=epoch, secret=SECRET, ttl_seconds=300
+    )
 
 
 @pytest.fixture
@@ -126,6 +139,16 @@ class TestDeclaration:
         assert "users" in sql  # the foreign key is in the statement
         assert "idx_user_infos_status" in index_sql
 
+    @pytest.mark.parametrize("model", (UserInfo, AsyncUserInfo))
+    def test_the_declared_default_reaches_the_ddl(self, model):
+        """A raw insert or a backfill lands where an ORM write does."""
+        from rhosocial.user._ddl import ModelDDL
+
+        backend = SQLiteBackend(_sqlite_config())
+        sql = ModelDDL(model).create_table(backend.dialect).to_sql()[0]
+
+        assert f"'{DEFAULT_STATUS}' NOT NULL" in sql
+
 
 class TestSyncHelpers:
     def test_create_lookup_update_and_delete(self, profile_db):
@@ -156,6 +179,21 @@ class TestSyncHelpers:
         user = create_user("alice", "alice@example.io")
         assert user_info(user).status == ACTIVE_STATUS
 
+    def test_a_raw_insert_without_status_lands_active(self, profile_db):
+        """The DDL default, not the ORM, is what a backfill relies on."""
+        seed = create_user("seed", "seed@example.io")
+        user = User()
+        user.save()
+        profile_db.execute(
+            "INSERT INTO user_infos "
+            "(user_id, username, email, created_at, updated_at) "
+            "SELECT ?, ?, ?, created_at, updated_at FROM user_infos "
+            "WHERE user_id = ?",
+            (user.id, "raw", "raw@example.io", seed.id),
+        )
+        row = UserInfo.find_one(user.id)
+        assert row is not None and row.status == ACTIVE_STATUS
+
 
 class TestAccountSourceOutOfTheBox:
     def test_the_profile_status_disables_the_account(self, profile_db):
@@ -168,12 +206,62 @@ class TestAccountSourceOutOfTheBox:
         state = source.load(str(user.id))
         assert state is not None and state.status == DISABLED_STATUS
 
-    def test_a_deleted_profile_reads_as_active(self, profile_db):
-        """The anchor says nothing about status; an absent profile is not a ban."""
-        UserInfo.query().where(UserInfo.c.user_id == -1).delete_all()
+    def test_a_missing_profile_is_not_active(self, profile_db):
+        """Profiles are required by default: no row means no usable account."""
         user = User()
         user.save()
-        state = UserAccountSource(status_model=UserInfo).load(str(user.id))
+        source = UserAccountSource(status_model=UserInfo)
+        state = source.load(str(user.id))
+
+        assert state is not None
+        assert state.status == NO_PROFILE_STATUS
+        token = _session_cookie(user.id, epoch=0)
+        assert LocalSessionVerifier(SECRET, source).verify(token) is None
+
+    def test_the_opt_out_restores_the_absent_profile_reading(self, profile_db):
+        user = User()
+        user.save()
+        source = UserAccountSource(status_model=UserInfo, require_profile=False)
+        state = source.load(str(user.id))
+
+        assert state is not None and state.status == ACTIVE_STATUS
+        assert LocalSessionVerifier(SECRET, source).verify(
+            _session_cookie(user.id, 0)
+        ) is not None
+
+    def test_a_source_that_can_never_see_a_profile_is_refused(self):
+        """The default cannot be left implicit when no status model is named."""
+        with pytest.raises(ValueError, match="require_profile"):
+            UserAccountSource()
+        with pytest.raises(ValueError, match="require_profile"):
+            AsyncUserAccountSource()
+
+    def test_no_status_model_with_the_opt_out_still_reads_as_active(self, profile_db):
+        user = create_user("alice", "alice@example.io")
+        source = UserAccountSource(require_profile=False)
+        state = source.load(str(user.id))
+        assert state is not None and state.status == ACTIVE_STATUS
+
+
+class TestProfileRequiredAsync:
+    async def test_a_missing_profile_is_not_active(self, profile_async_db):
+        user = AsyncUser()
+        await user.save()
+        source = AsyncUserAccountSource(status_model=AsyncUserInfo)
+        state = await source.load(str(user.id))
+
+        assert state is not None
+        assert state.status == NO_PROFILE_STATUS
+
+    async def test_the_opt_out_restores_the_absent_profile_reading(
+        self, profile_async_db
+    ):
+        user = AsyncUser()
+        await user.save()
+        source = AsyncUserAccountSource(
+            status_model=AsyncUserInfo, require_profile=False
+        )
+        state = await source.load(str(user.id))
         assert state is not None and state.status == ACTIVE_STATUS
 
 

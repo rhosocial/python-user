@@ -53,6 +53,7 @@ def cmd_show(args):
     print(f"id={u.id}")
     if info is None:
         print("(no profile row)")
+        print("account=not-active (a profile row is required to sign in)")
         return
     print(f"username={info.username}")
     print(f"email={info.email}")

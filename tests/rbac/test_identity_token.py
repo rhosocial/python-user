@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from rhosocial.user.identity.models import User
 from rhosocial.user.identity.session import (
     AsyncUserAccountSource,
     UserAccountSource,
@@ -146,6 +147,20 @@ class TestVerify:
         verifier = LocalTokenVerifier(UserAccountSource(status_model=UserInfo))
         assert verifier.verify(issued.token) is None
 
+    def test_a_profile_less_account_refuses_its_tokens(self, sync_db):
+        """Profiles are required by default: no row means no usable account."""
+        user = User()
+        user.save()
+        issued = LocalTokenIssuer.issue(user.id, ["user.self:read"])
+
+        verifier = LocalTokenVerifier(UserAccountSource(status_model=UserInfo))
+        assert verifier.verify(issued.token) is None
+
+        opted_out = LocalTokenVerifier(
+            UserAccountSource(status_model=UserInfo, require_profile=False)
+        )
+        assert opted_out.verify(issued.token) is not None
+
     def test_verify_token_answers_the_sdk_shape(self, sync_db):
         user = make_user("alice")
         issued = LocalTokenIssuer.issue(user.id, ["b:read", "a:read"])
@@ -160,7 +175,9 @@ class TestVerify:
         assert verifier.verify_token("nope") is None
 
     def test_metadata_advertises_no_authorization_server(self):
-        assert LocalTokenVerifier(UserAccountSource()).metadata() is None
+        assert LocalTokenVerifier(
+            UserAccountSource(require_profile=False)
+        ).metadata() is None
 
 
 class TestExpiry:
