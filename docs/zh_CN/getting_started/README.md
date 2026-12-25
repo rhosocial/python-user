@@ -17,7 +17,7 @@
 ```text
 users                      身份（核心）
   │
-  ├─ user_infos            可选示例信息表
+  ├─ user_infos            可选信息表
   │
   └─ user_roles ── roles ── role_permissions ── permissions
 ```

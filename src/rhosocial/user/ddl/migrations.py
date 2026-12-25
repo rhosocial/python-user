@@ -26,7 +26,7 @@ migrates are the ones the deployment opted into.
 
 from __future__ import annotations
 
-from typing import Any, List, Tuple
+from typing import Any, List, Optional, Tuple
 
 from rhosocial.activerecord.backend.migration import (
     MigrationContext,
@@ -39,6 +39,7 @@ from .._sources import models_for_domain
 from ..identity import deletion as _deletion  # noqa: F401
 from ..identity import federation as _federation  # noqa: F401
 from ..identity import password as _password  # noqa: F401
+from ..identity import profile as _profile  # noqa: F401  (registers user_infos)
 from ..identity import token as _token  # noqa: F401  (registers local_tokens)
 from ..rbac import audits as _rbac_audits  # noqa: F401
 from ..rbac import groups as _groups  # noqa: F401
@@ -61,10 +62,15 @@ class SchemaMigration(NamedMigration):
     A subclass names either a ``domain`` (every table registered for it) or an
     explicit ``models`` tuple; the version and its dependencies come from
     :class:`NamedMigration`.
+
+    ``schema`` names the schema every step is qualified with — the table and
+    every table its foreign keys reference.  ``None`` (the default) leaves the
+    names unqualified, exactly as before.
     """
 
     domain: str = ""
     models: Tuple[Any, ...] = ()
+    schema: Optional[str] = None
 
     def tables(self) -> Tuple[str, ...]:
         """The tables this migration covers, in creation order."""
@@ -81,12 +87,14 @@ class SchemaMigration(NamedMigration):
 
     def create_tables(self, ctx: MigrationContext, table: str) -> None:
         """Execute the steps that create *table*, then its indexes."""
-        for path, params in NamedStatements.create_steps(table, ctx.dialect):
+        for path, params in NamedStatements.create_steps(
+            table, ctx.dialect, schema=self.schema
+        ):
             ctx.execute(path, params=params)
 
     def drop_tables(self, ctx: MigrationContext, table: str) -> None:
         """Execute the step that removes *table*."""
-        for path, params in NamedStatements.drop_steps(table):
+        for path, params in NamedStatements.drop_steps(table, schema=self.schema):
             ctx.execute(path, params=params)
 
 

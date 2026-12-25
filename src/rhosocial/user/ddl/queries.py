@@ -20,6 +20,11 @@ declare ``statement_type`` at this version), so a full schema is applied through
 ``named-migration`` — see :mod:`rhosocial.user.ddl.migrations` — or through
 ``resolve_named_expression`` in-process.  Both use the same functions below.
 
+Every statement query takes ``schema`` (default ``None``): naming one qualifies
+the table **and every table its foreign keys reference**, so a deployment does
+not depend on the connection's ``search_path`` and cannot bind a reference to
+a table in another schema.  ``None`` keeps the previous, unqualified output.
+
 The model modules are imported inside the functions so that importing this
 module registers nothing: which tables exist stays decided by whoever imports
 the capability modules, exactly as for :data:`rhosocial.user._sources.SOURCES`.
@@ -83,34 +88,56 @@ class NamedStatements:
         return entry[1]
 
     @classmethod
-    def create_steps(cls, table: str, dialect: Any) -> tuple:
+    def create_steps(cls, table: str, dialect: Any, *, schema: Optional[str] = None) -> tuple:
         """``((path, params), ...)`` that create *table* on *dialect*.
 
         The table statement inlines indexes and comments when the dialect
         supports that; otherwise the separate statements follow it, in the
-        same order a reader of the declaration expects.
+        same order a reader of the declaration expects.  ``schema`` qualifies
+        the table and every table it references; ``None`` leaves the model's
+        own resolution in charge.
         """
-        ddl = ModelDDL(cls.source(table))
-        steps = [(cls.CREATE_TABLE, {"table": table})]
+        ddl = ModelDDL(cls.source(table), schema=schema)
+        steps = [(cls.CREATE_TABLE, cls._qualified({"table": table}, schema))]
         if not ddl.inlines_indexes(dialect):
             for index in ddl.indexes():
                 if index.name is None:
                     continue
-                steps.append((cls.CREATE_INDEX, {"table": table, "index": index.name}))
+                steps.append(
+                    (
+                        cls.CREATE_INDEX,
+                        cls._qualified({"table": table, "index": index.name}, schema),
+                    )
+                )
         if not ddl.inlines_comments(dialect):
             for statement in ddl.comments(dialect):
                 steps.append(
-                    (cls.COMMENT_ON_COLUMN, {"table": table, "column": statement.column})
+                    (
+                        cls.COMMENT_ON_COLUMN,
+                        cls._qualified({"table": table, "column": statement.column}, schema),
+                    )
                 )
         return tuple(steps)
 
     @classmethod
-    def drop_steps(cls, table: str) -> tuple:
+    def drop_steps(cls, table: str, *, schema: Optional[str] = None) -> tuple:
         """``((path, params), ...)`` that remove *table*."""
-        return ((cls.DROP_TABLE, {"table": table}),)
+        return ((cls.DROP_TABLE, cls._qualified({"table": table}, schema)),)
+
+    @staticmethod
+    def _qualified(params: dict, schema: Optional[str]) -> dict:
+        """Add ``schema`` to *params* only when one was named."""
+        if schema is None:
+            return params
+        return {**params, "schema": schema}
 
 
-def create_table(dialect: Any, table: str, if_not_exists: bool = False) -> CreateTableStatement:
+def create_table(
+    dialect: Any,
+    table: str,
+    if_not_exists: bool = False,
+    schema: Optional[str] = None,
+) -> CreateTableStatement:
     """``CREATE TABLE`` for *table* on *dialect*.
 
     Declared indexes and comments are inlined when the dialect supports that;
@@ -120,38 +147,55 @@ def create_table(dialect: Any, table: str, if_not_exists: bool = False) -> Creat
         dialect: The backend dialect that renders the statement.
         table: Registered table name (see ``rhosocial.user._sources``).
         if_not_exists: Emit ``IF NOT EXISTS``.
+        schema: Schema that qualifies the table **and every table its foreign
+            keys reference**.  ``None`` leaves qualification to the model and
+            the configured backend, which is the previous behaviour.
     """
-    return ModelDDL(NamedStatements.source(table)).create_table(
+    return ModelDDL(NamedStatements.source(table), schema=schema).create_table(
         dialect,
         if_not_exists=if_not_exists,
     )
 
 
-def create_index(dialect: Any, table: str, index: str) -> CreateIndexStatement:
+def create_index(
+    dialect: Any,
+    table: str,
+    index: str,
+    schema: Optional[str] = None,
+) -> CreateIndexStatement:
     """``CREATE INDEX`` for the declared index *index* of *table*.
 
     Args:
         dialect: The backend dialect that renders the statement.
         table: Registered table name.
         index: The declared index name (see the model's ``UseIndex`` markers).
+        schema: Schema that qualifies the table; ``None`` keeps the model's own
+            resolution.
     """
     model = NamedStatements.source(table)
-    for statement in ModelDDL(model).create_indexes(dialect):
+    for statement in ModelDDL(model, schema=schema).create_indexes(dialect):
         if statement.index.name == index:
             return statement
     raise UnknownSource(f"{table}.{index} is not a declared index of that model")
 
 
-def comment_on_column(dialect: Any, table: str, column: str) -> CommentOnStatement:
+def comment_on_column(
+    dialect: Any,
+    table: str,
+    column: str,
+    schema: Optional[str] = None,
+) -> CommentOnStatement:
     """``COMMENT ON COLUMN`` for the declared comment of *table*.*column*.
 
     Args:
         dialect: The backend dialect that renders the statement.
         table: Registered table name.
         column: Database column name (not the field name).
+        schema: Schema that qualifies the table; ``None`` keeps the model's own
+            resolution.
     """
     model = NamedStatements.source(table)
-    for statement in ModelDDL(model).comments(dialect):
+    for statement in ModelDDL(model, schema=schema).comments(dialect):
         if statement.column == column:
             return statement
     raise UnknownSource(f"{table}.{column} declares no column comment")
@@ -161,6 +205,7 @@ def drop_table(
     dialect: Any,
     table: str,
     if_exists: Optional[bool] = None,
+    schema: Optional[str] = None,
 ) -> DropTableStatement:
     """``DROP TABLE`` for *table* on *dialect*.
 
@@ -168,5 +213,9 @@ def drop_table(
         dialect: The backend dialect that renders the statement.
         table: Registered table name.
         if_exists: Emit ``IF EXISTS``; ``None`` asks the dialect whether it can.
+        schema: Schema that qualifies the table; ``None`` keeps the model's own
+            resolution.
     """
-    return ModelDDL(NamedStatements.source(table)).drop_table(dialect, if_exists=if_exists)
+    return ModelDDL(NamedStatements.source(table), schema=schema).drop_table(
+        dialect, if_exists=if_exists
+    )

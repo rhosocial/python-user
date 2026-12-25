@@ -7,6 +7,9 @@ application attaches to the identity anchor.  Both are named migrations whose
 steps are the named queries of :mod:`rhosocial.user.ddl.queries`, so the schema
 has one definition and the backend CLI applies it.
 
+``user_infos`` is the framework's optional profile module and is created with
+the identity group, not here.
+
 Apply the framework group first, then this one (the application tables point at
 ``users``)::
 
@@ -49,16 +52,20 @@ __all__ = [
     "UserAppForeignKeys",
 ]
 
-V004_MODELS: Tuple[Any, ...] = (UserInfo, UserPreferences)
+V004_MODELS: Tuple[Any, ...] = (UserPreferences,)
 V005_MODELS: Tuple[Any, ...] = (UserContact, UserSensitive, UserSocialAccount)
 V006_MODELS: Tuple[Any, ...] = (SyncEvent,)
 V007_MODELS: Tuple[Any, ...] = (BreakGlassRequest,)
 V008_MODELS: Tuple[Any, ...] = (RbacEpoch,)
-APP_FK_MODELS: Tuple[Any, ...] = V004_MODELS + V005_MODELS + V006_MODELS + V007_MODELS + V008_MODELS
+# ``user_infos`` is part of the framework identity group; keep it in the
+# foreign-key repair set so an older database still gets its constraint.
+APP_FK_MODELS: Tuple[Any, ...] = (
+    (UserInfo,) + V004_MODELS + V005_MODELS + V006_MODELS + V007_MODELS + V008_MODELS
+)
 
 
 class UserAppTables(SchemaMigration):
-    """``user_infos`` and ``app_user_preferences``."""
+    """``app_user_preferences`` (``user_infos`` comes with the framework group)."""
 
     version = "v004_user_app_tables"
     dependencies = []

@@ -34,6 +34,7 @@ from . import audit as _audit  # noqa: F401  (registers audit_log)
 from .identity import deletion as _deletion  # noqa: F401
 from .identity import federation as _federation  # noqa: F401
 from .identity import password as _password  # noqa: F401
+from .identity import profile as _profile  # noqa: F401  (registers user_infos)
 from .rbac import audits as _rbac_audits  # noqa: F401
 from .rbac import groups as _groups  # noqa: F401
 from .rbac import rebac as _rebac  # noqa: F401

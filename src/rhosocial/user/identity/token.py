@@ -417,10 +417,24 @@ class LocalTokenVerifier:
     Every call re-reads both: a digest match is not a statement that the
     credential is still usable.  The token's ``expires_at`` and ``revoked_at``
     are checked before the account row, so a retired credential costs one query.
+
+    :param accounts: reads the account row (``AsyncUserAccountSource`` or the
+        application's own source).
+    :param resource: the deployment's resource identifier, placed on the
+        returned principal and on the SDK-shaped access token.  The MCP SDK
+        compares an access token's ``resource`` with the server's own and
+        rejects a mismatch, so a resource server names itself here instead of
+        wrapping the verifier.  Empty means "not declared".
     """
 
-    def __init__(self, accounts: SessionAccountSource) -> None:
+    def __init__(self, accounts: SessionAccountSource, *, resource: str = "") -> None:
         self._accounts = accounts
+        self._resource = resource or ""
+
+    @property
+    def resource(self) -> str:
+        """The resource identifier this verifier stamps on its answers."""
+        return self._resource
 
     def verify(
         self, token: str, *, now: Optional[datetime] = None
@@ -452,6 +466,7 @@ class LocalTokenVerifier:
             scopes=LocalScopes.split(row.scopes),
             expires_at=int(expires.timestamp()) if expires else None,
             token_id=str(row.id),
+            resource=self._resource,
         )
 
     def verify_token(
@@ -484,11 +499,19 @@ class AsyncLocalTokenVerifier:
     This is the object an MCP or REST surface of another application wires in
     where it expected a ``CredentialSource``: ``verify`` answers the principal,
     ``verify_token`` answers the SDK's shape and ``metadata()`` says there is no
-    issuer to discover.
+    issuer to discover.  ``resource`` is the deployment's resource identifier,
+    carried on both answers; the MCP SDK refuses an access token whose
+    ``resource`` disagrees with its own.
     """
 
-    def __init__(self, accounts: AsyncSessionAccountSource) -> None:
+    def __init__(self, accounts: AsyncSessionAccountSource, *, resource: str = "") -> None:
         self._accounts = accounts
+        self._resource = resource or ""
+
+    @property
+    def resource(self) -> str:
+        """The resource identifier this verifier stamps on its answers."""
+        return self._resource
 
     async def verify(
         self, token: str, *, now: Optional[datetime] = None
@@ -521,6 +544,7 @@ class AsyncLocalTokenVerifier:
             scopes=LocalScopes.split(row.scopes),
             expires_at=int(expires.timestamp()) if expires else None,
             token_id=str(row.id),
+            resource=self._resource,
         )
 
     async def verify_token(

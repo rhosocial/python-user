@@ -6,7 +6,7 @@
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import create_user
+from rhosocial.user.identity.profile import create_user
 from rhosocial.user.rbac import (
     Role, Permission, RolePermission, UserRole, PermissionChecker,
 )
@@ -26,13 +26,14 @@ checker.can(alice, "write", "doc")    # False
 
 ## 提供什么
 
-- **`users`** — 每用户一行：`id` 与时间戳。
-- **参考应用**（`rhosocial.user_app`）— `user_infos` 是应用自有的资料表：
+- **`users`** — 每用户一行：`id`、时间戳与 `session_epoch`。
+- **可选信息表**（`rhosocial.user.identity.profile`）— `user_infos`：
   username、email、display_name、status，并由数据库强制
-  `UNIQUE(username)` / `UNIQUE(email)`。
+  `UNIQUE(username)` / `UNIQUE(email)`。参考应用从 `rhosocial.user_app.profile`
+  复用同一模块。
 - **Helper** — `create_user`、`find_by_username`、`find_by_email`、
-  `update_identity`、`delete_user`，每个都有 async 孪生；位于参考应用，
-  因为它们操作的是应用资料表。
+  `update_identity`、`delete_user`，每个都有 async 孪生；位于信息表模块，
+  因为它们操作的是该表。
 - **RBAC 核心** — `Role`、`Permission`、`UserRole`、`RolePermission`，
   deny 优先、实例级覆盖（RBAC2）、进程内 TTL 决策缓存、批量赋值。
 - **可选模块** — 密码记录、外部身份链接、组继承（RBAC1）、

@@ -1,14 +1,30 @@
-# 示例信息表
+# 可选信息表
 
-`user_infos` 是参考应用的应用表，不属于框架。它每用户一行，包含：
+`user_infos` 是库的可选信息表模块（`rhosocial.user.identity.profile`）：每用户一行，包含：
 
-- `user_id` — 主键，**非**自增；
+- `user_id` — 主键，**非**自增，外键指向 `users.id`（`CASCADE`），资料随账户一起删除；
 - `username` — `UNIQUE`；
 - `email` — `UNIQUE`；
-- `display_name`、`status` — 可选/有默认值；
+- `display_name`、`status` — 可选/有默认值，另有 `status` 索引（账号状态源读这一列）；
 - `created_at`、`updated_at`。
 
+“可选”指 import 即采用：没有被应用（或复用它模块的参考应用）import 时就不会建这张表。
+参考应用的 `rhosocial.user_app.profile` 是同一张表与同一批 helper 的兼容入口，两条 import
+路径落到同一份定义。
+
+`status` 决定账号是否停用：`rhosocial.user.identity.session` 在每次校验会话与令牌时都重读
+该列，因此 `disabled` 会立即让所有已发出的 cookie 与令牌失效。
+
+该表属于 identity DDL 组，因此早于本模块存在的数据库需要再应用一次：`rar-user init --skip-existing`
+是幂等的，只补建缺失的表。
+
 ## Helper
+
+```python
+from rhosocial.user.identity.profile import UserInfo, create_user
+
+alice = create_user("alice", "alice@acme.io", display_name="Alice")
+```
 
 | 同步 | 异步 | 用途 |
 |---|---|---|
@@ -57,7 +73,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user_app.profile import create_user, find_by_username
+from rhosocial.user.identity.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -78,7 +94,7 @@ from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
 from rhosocial.user.identity.models import User
-from rhosocial.user_app.profile import UserInfo
+from rhosocial.user.identity.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

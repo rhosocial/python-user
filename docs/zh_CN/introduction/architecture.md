@@ -7,6 +7,7 @@
 src/rhosocial/user/
 ├── identity/          users（核心）
 │   ├── models.py      User 模型 + 字段声明
+│   ├── profile.py     可选：user_infos（username / email / status）
 │   ├── password.py    可选：password_auths
 │   └── federation.py  可选：external_identities
 ├── rbac/              roles / permissions / user_roles / role_permissions
@@ -25,7 +26,7 @@ src/rhosocial/user/
 
 ```text
 apps/user_app/src/rhosocial/user_app/  参考应用
-├── profile.py         user_infos（应用资料表）
+├── profile.py         重新导出 rhosocial.user.identity.profile
 ├── links.py           user_with_profile
 ├── migrations.py      应用表迁移
 └── cli/               rar-user（应用组合根）
@@ -103,7 +104,7 @@ registered_domains()                      # {域: [表名, ...]}
 可选表只有在 import 对应模块后才存在：
 
 ```python
-from rhosocial.user_app import profile     # user_infos
+from rhosocial.user.identity import profile     # user_infos
 from rhosocial.user.identity import password    # password_auths
 from rhosocial.user.identity import federation  # external_identities
 from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
@@ -129,7 +130,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import UserInfo
+from rhosocial.user.identity.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
 cfg = PostgresConnectionConfig(

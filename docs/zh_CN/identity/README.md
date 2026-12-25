@@ -11,14 +11,14 @@
 
 只需要区分用户的部署，用这张表就够了。
 
-## 示例信息表
+## 可选信息表
 
-`user_infos` 是一张示例信息表：username、email、display_name、status。
+`user_infos` 是库的可选信息表模块：username、email、display_name、status。
 它是可选的；import 该模块即可注册表并使用 helper：
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import (
+from rhosocial.user.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 
@@ -27,8 +27,9 @@ find_by_username("alice").id == alice.id
 user_info(alice).status
 ```
 
-`username` 与 `email` 是唯一标识。helper 列表与替换方式见
-[示例信息表](profile.md)。
+`username` 与 `email` 是唯一标识；`status` 由本地会话与令牌校验器读取，`disabled`
+会立即拒绝该账号的所有既有凭据。参考应用通过 `rhosocial.user_app.profile` 复用同一
+模块。helper 列表与替换方式见[可选信息表](profile.md)。
 
 ## 可选模块
 

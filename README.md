@@ -10,11 +10,14 @@ only supported backend.
 
 ## Features
 
-- **Minimal identity** — `users` carries `id` + timestamps only; attributes
-  live in application-owned tables keyed by `user_id`.
-- **Reference application (`rhosocial.user_app`)** — `user_infos` (username /
-  email / display name / status with `UNIQUE(username)` and `UNIQUE(email)`),
-  the Keycloak login, the admin pages and the `rar-user` CLI. A complete
+- **Minimal identity** — `users` carries `id` + timestamps + `session_epoch`
+  only; attributes live in application-owned tables keyed by `user_id`.
+- **Optional profile (`rhosocial.user.identity.profile`)** — `user_infos`
+  (username / email / display name / status with `UNIQUE(username)` and
+  `UNIQUE(email)`), registered on import; the reference application re-exports
+  it from `rhosocial.user_app.profile`.
+- **Reference application (`rhosocial.user_app`)** — the Keycloak login, the
+  admin pages and the `rar-user` CLI. A complete
   example of attaching application data to the identity anchor.
 - **RBAC decision engine** — `checker.can(user, action, resource)` with
   deny-precedence and instance-level overrides (RBAC2).
@@ -62,7 +65,7 @@ only supported backend.
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import create_user, find_by_username
+from rhosocial.user.identity.profile import create_user, find_by_username
 from rhosocial.user.rbac import (
     Role, Permission, UserRole, RolePermission, PermissionChecker,
 )
@@ -126,7 +129,7 @@ rhosocial-activerecord migrate \
   rhosocial.user_app.migrations:create_user_app_tables \
   --connection myapp.connections.prod_db \
   --record-store user-migrations.json
-rar-user user create --username alice --email a@x.io --password secret
+rar-user user create --username alice --password secret [--email a@x.io]
 rar-user role create --name admin
 rar-user role assign --user 1 --role 1
 rar-user permission grant --role 1 --resource doc --action read
@@ -189,7 +192,7 @@ from rhosocial.user import audit                # audit_log + event writer
 The reference application adds its own tables on top:
 
 ```python
-from rhosocial.user_app import profile          # user_infos + helpers
+from rhosocial.user.identity import profile          # user_infos + helpers
 ```
 
 `run_migrations()` (and the CLI entry below) targets the framework's full
@@ -200,11 +203,13 @@ or keep using `rhosocial.user.schema.create_all(backend, sources=[...])`.
 
 ## Replacing the example profile table
 
-`user_infos` is the reference application's table, not part of the framework.
+`user_infos` is the library's optional profile module
+(`rhosocial.user.identity.profile`); the reference application re-exports it
+from `rhosocial.user_app.profile`.
 Define your own model with a `user_id` primary key and pass it to the helpers:
 
 ```python
-from rhosocial.user_app.profile import find_by_username
+from rhosocial.user.identity.profile import find_by_username
 
 class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
     @classmethod

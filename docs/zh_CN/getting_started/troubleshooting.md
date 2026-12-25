@@ -24,8 +24,9 @@ CLI 会为它管理的模型自动完成这一步；库的使用者需要为进�
 
 ## `user_infos` 表不存在
 
-`user_infos` 只有 import `rhosocial.user_app.profile` 时才存在。
-如果只 import 了 `rhosocial.user.identity`，就只有 `users`。
+`user_infos` 只有 import `rhosocial.user.identity.profile` 时才存在（参考应用从
+`rhosocial.user_app.profile` 复用同一模块）。如果只 import 了
+`rhosocial.user.identity`，就只有 `users`。
 请在使用到的模块 import 之后再调用 `create_all()`。
 
 ## 可选表不存在（`groups`、`relation_tuples` 等）

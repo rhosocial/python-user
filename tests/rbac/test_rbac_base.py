@@ -42,7 +42,7 @@ def test_table_names():
 def test_user_is_minimal():
     """User carries identity only; attributes live in the profile table."""
     assert set(User.model_fields) == {
-        "id", "created_at", "updated_at"}
+        "id", "created_at", "updated_at", "session_epoch"}
 
 
 def test_user_info_fields():

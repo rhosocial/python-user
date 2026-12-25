@@ -1,15 +1,37 @@
-# The example profile
+# The optional profile
 
-`user_infos` is the reference application's profile table, not part of the
-framework. It keeps one row per user with:
+`user_infos` is the library's optional profile module
+(`rhosocial.user.identity.profile`): one row per user with
 
-- `user_id` — primary key, **not** auto-generated;
+- `user_id` — primary key, **not** auto-generated, foreign key to
+  `users.id` (`CASCADE`) so a profile leaves with its account;
 - `username` — `UNIQUE`;
 - `email` — `UNIQUE`;
-- `display_name`, `status` — optional/with defaults;
+- `display_name`, `status` — optional/with defaults, plus an index on
+  `status` (the column the account-state source reads);
 - `created_at`, `updated_at`.
 
+It is optional because importing it is the opt-in: no deployment gets the table
+unless it (or the reference application, which re-exports it) imports the
+module. The reference application's `rhosocial.user_app.profile` is a compatibility
+facade over the same table and helpers, so either import path reaches one
+definition.
+
+The status is what disables an account: `rhosocial.user.identity.session`
+reads it on every session and token verification, so `disabled` stops every
+outstanding cookie and token immediately.
+
+Because the table is part of the identity DDL group, a database created before
+this module existed needs one application of it: `rar-user init --skip-existing`
+is idempotent and creates anything missing.
+
 ## Helpers
+
+```python
+from rhosocial.user.identity.profile import UserInfo, create_user
+
+alice = create_user("alice", "alice@acme.io", display_name="Alice")
+```
 
 | Sync | Async | Purpose |
 |---|---|---|
@@ -58,7 +80,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user_app.profile import create_user, find_by_username
+from rhosocial.user.identity.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -79,7 +101,7 @@ from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
 from rhosocial.user.identity.models import User
-from rhosocial.user_app.profile import UserInfo
+from rhosocial.user.identity.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

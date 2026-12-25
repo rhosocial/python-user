@@ -32,7 +32,12 @@ from .catalogue import LocalLoginCatalogue, LocalLoginTexts
 from .cookies import LocalLoginCookie
 from .csrf import LocalLoginCsrf
 from .locale import LocalLoginLocale
-from .seams import LocalPasswordCheck, PasswordCheck, UsernameLookup
+from .seams import (
+    LocalPasswordCheck,
+    LocalProfileUsernameLookup,
+    PasswordCheck,
+    UsernameLookup,
+)
 from .surface import LocalLoginSurface
 from .templates import LocalLoginTemplates
 
@@ -45,6 +50,7 @@ __all__ = [
     "LocalLoginTemplates",
     "LocalLoginTexts",
     "LocalPasswordCheck",
+    "LocalProfileUsernameLookup",
     "PasswordCheck",
     "UsernameLookup",
 ]

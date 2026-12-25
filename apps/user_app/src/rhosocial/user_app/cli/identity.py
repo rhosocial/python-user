@@ -22,8 +22,9 @@ def _load_user(args):
 
 def cmd_create(args):
     resolve_backend(args)
+    email = args.email or f"{args.username}@users.local"
     try:
-        u = create_user(args.username, args.email,
+        u = create_user(args.username, email,
                         display_name=args.display_name,
                         status=args.status)
     except Exception as exc:
@@ -135,8 +136,10 @@ def register(group_parser):
     sub = group_parser.add_subparsers()
 
     sp = sub.add_parser("create", help="Create a user and its profile row")
-    sp.add_argument("--username", required=True)
-    sp.add_argument("--email", required=True)
+    sp.add_argument("--username", required=True,
+                    help="Login name; the local sign-in form asks for this")
+    sp.add_argument("--email", default=None,
+                    help="Unique address; defaults to <username>@users.local")
     sp.add_argument("--display-name", default=None)
     sp.add_argument("--status", default="active")
     sp.add_argument("--password", default=None,

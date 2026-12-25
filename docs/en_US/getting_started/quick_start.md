@@ -10,7 +10,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
 
 from rhosocial.user.schema import create_all
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import (
+from rhosocial.user.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 from rhosocial.user.rbac import (
@@ -55,14 +55,14 @@ assert user_info(alice).status == "active"
 
 `users` is the identity row; `user_infos` keeps the attributes. The split
 keeps the identity row small and lets you replace the profile with your own
-model. See [The example profile](../identity/profile.md).
+model. See [The optional profile](../identity/profile.md).
 
 ## The same flow through the CLI
 
 ```bash
 export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 rar-user init --skip-existing
-rar-user user create --username alice --email alice@acme.io
+rar-user user create --username alice --password secret --email alice@acme.io
 rar-user role create --name admin
 rar-user role assign --user 1 --role 1
 rar-user permission grant --role 1 --resource doc --action read
@@ -74,7 +74,7 @@ rar-user check --user 1 --action read --resource doc --explain
 Import a module before `create_all` if you need its tables:
 
 ```python
-from rhosocial.user_app import profile      # user_infos
+from rhosocial.user.identity import profile     # user_infos
 from rhosocial.user.identity import password     # password_auths
 from rhosocial.user.identity import federation   # external_identities
 from rhosocial.user.rbac import groups           # groups + inheritance

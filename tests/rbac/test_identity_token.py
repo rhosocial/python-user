@@ -246,6 +246,45 @@ class TestRevoke:
         assert LocalToken.find_one(issued.token_id) is not None
 
 
+class TestResource:
+    """The deployment's resource identifier travels with the verification."""
+
+    RESOURCE = "https://crm.example/mcp"
+
+    def test_the_principal_and_the_sdk_token_carry_it(self, sync_db):
+        user = make_user("alice")
+        issued = LocalTokenIssuer.issue(user.id, ["user.self:read"])
+        verifier = LocalTokenVerifier(
+            UserAccountSource(status_model=UserInfo), resource=self.RESOURCE
+        )
+
+        principal = verifier.verify(issued.token)
+        assert principal is not None and principal.resource == self.RESOURCE
+        access = verifier.verify_token(issued.token)
+        assert access is not None and access.resource == self.RESOURCE
+        assert verifier.resource == self.RESOURCE
+
+    def test_no_resource_keeps_the_previous_empty_answer(self, sync_db):
+        user = make_user("alice")
+        issued = LocalTokenIssuer.issue(user.id, ["user.self:read"])
+        verifier = LocalTokenVerifier(UserAccountSource(status_model=UserInfo))
+        assert verifier.verify(issued.token).resource == ""
+        assert verifier.verify_token(issued.token).resource == ""
+
+    async def test_the_async_twin_carries_it_too(self, async_db):
+        user = await make_user_async("alice")
+        issued = await AsyncLocalTokenIssuer.issue(user.id, ["user.self:read"])
+        verifier = AsyncLocalTokenVerifier(
+            AsyncUserAccountSource(status_model=AsyncUserInfo),
+            resource=self.RESOURCE,
+        )
+
+        principal = await verifier.verify(issued.token)
+        assert principal is not None and principal.resource == self.RESOURCE
+        access = await verifier.verify_token(issued.token)
+        assert access is not None and access.resource == self.RESOURCE
+
+
 class TestAsyncTwin:
     CAPABILITY = "user.self:read"
 

@@ -220,10 +220,16 @@ class ModelDDL:
     The class reads the declaration surface only; it never inspects a live
     database and never renders SQL itself.  Construct it per statement: the
     declaration belongs to the model, the dialect belongs to the call.
+
+    ``schema`` forces the schema that qualifies this model's object
+    references, overriding whatever the model or the configured backend
+    resolves.  Passing ``None`` (the default) keeps that resolution untouched,
+    so an existing caller renders exactly what it rendered before.
     """
 
-    def __init__(self, model: Type[Any]) -> None:
+    def __init__(self, model: Type[Any], *, schema: Optional[str] = None) -> None:
         self.model = model
+        self._schema = schema
 
     # -- object references -------------------------------------------------
 
@@ -233,10 +239,13 @@ class ModelDDL:
     def schema_name(self) -> Optional[str]:
         """The schema that qualifies this model's object references.
 
-        Resolved by the model itself (its own declaration, then the configured
-        backend's default schema), so a connection-level default reaches the
-        DDL exactly as it reaches queries.  ``None`` keeps names unqualified.
+        A schema named at construction wins.  Otherwise it is resolved by the
+        model itself (its own declaration, then the configured backend's
+        default schema), so a connection-level default reaches the DDL exactly
+        as it reaches queries.  ``None`` keeps names unqualified.
         """
+        if self._schema is not None:
+            return self._schema
         resolver = getattr(self.model, "effective_schema_name", None)
         if callable(resolver):
             return resolver()

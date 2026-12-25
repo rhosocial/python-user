@@ -28,7 +28,8 @@ the same username or email.
 
 ## `user_infos` table is missing
 
-`user_infos` appears only when `rhosocial.user_app.profile` is imported.
+`user_infos` appears only when `rhosocial.user.identity.profile` is imported
+(the reference application re-exports it from `rhosocial.user_app.profile`).
 If you imported only `rhosocial.user.identity`, only `users` exists.
 Call `create_all()` after importing the modules you use.
 

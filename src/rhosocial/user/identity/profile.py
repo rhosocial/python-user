@@ -1,0 +1,480 @@
+# src/rhosocial/user/identity/profile.py
+"""The optional profile: the human-readable half of an identity.
+
+:class:`~rhosocial.user.identity.models.User` deliberately carries only an id,
+timestamps and the session epoch.  A standalone deployment, however, signs
+people in by name and needs a place to record that they are disabled, so the
+attributes every such deployment needs live in this optional module:
+
+``username``
+    The login name.  ``UNIQUE``: two accounts cannot answer to one name.
+``email``
+    ``UNIQUE`` as well; the same address may not identify two accounts.
+``display_name``
+    What the interface shows when it is not showing the login name.
+``status``
+    ``active`` / ``disabled``.  It is the column
+    :class:`~rhosocial.user.identity.session.AsyncUserAccountSource` reads,
+    so disabling an account stops its sessions and tokens immediately.
+
+The table is registered as an ``identity`` DDL source when this module is
+imported, exactly like the other optional modules (``password``,
+``federation``, ``token``, ...).  That is the whole opt-in: ``rar-user init``
+and :func:`rhosocial.user.schema.create_all` create ``user_infos`` for whoever
+imported this module, and nobody else's schema grows a table it did not ask for.
+
+It is an *example* as much as a prescription: an application may keep the
+attributes in its own 1:1 model instead and pass it to the helpers' ``model=``
+parameter, or to ``AsyncUserAccountSource(status_model=...)``.  The key shape
+(``user_id`` primary key, not auto-generated, foreign key to ``users.id`` with
+``CASCADE``) is what makes that substitution possible.
+"""
+
+from __future__ import annotations
+
+from typing import Any, ClassVar, Optional
+
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8
+    from typing_extensions import Annotated
+
+from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
+from rhosocial.activerecord.base import UseConstraint, UseIndex, UseSqlType
+from rhosocial.activerecord.base.field_proxy import FieldProxy
+from rhosocial.activerecord.backend.expression import ColumnUniqueConstraint
+from rhosocial.activerecord.backend.expression.types import (
+    IntegerType,
+    TextType,
+    VarCharType,
+)
+from rhosocial.activerecord.field import DefaultTimestampMixin
+
+from .._sources import register_source
+from .models import AsyncUser, User
+from .session import ACTIVE_STATUS, DISABLED_STATUS
+
+#: The table this module registers.
+TABLE_NAME = "user_infos"
+
+#: Status of a profile that may sign in and whose credentials are accepted.
+DEFAULT_STATUS = ACTIVE_STATUS
+
+#: Bound of the login name.  A username participates in a UNIQUE constraint,
+#: so it is a bounded VARCHAR on every backend, never TEXT.
+USERNAME_LENGTH = 128
+
+#: Bound of the email address (RFC 5321 puts the whole address below this).
+EMAIL_LENGTH = 255
+
+#: Bound of the status column.
+STATUS_LENGTH = 16
+
+#: Statuses a profile may carry.
+STATUSES = (ACTIVE_STATUS, DISABLED_STATUS)
+
+
+# --- models ------------------------------------------------------------------
+
+
+@register_source("identity")
+class UserInfo(DefaultTimestampMixin, ActiveRecord):
+    """One person's profile: login name, address, display name and status."""
+
+    @classmethod
+    def table_name(cls):
+        return TABLE_NAME
+
+    @classmethod
+    def primary_key(cls):
+        return "user_id"
+
+    @classmethod
+    def pk_auto_generated(cls):
+        return False
+
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    username: Annotated[
+        str,
+        UseSqlType(VarCharType(length=USERNAME_LENGTH)),
+        UseConstraint(
+            ColumnUniqueConstraint,
+            columns=["username"],
+            name="uq_user_infos_username",
+        ),
+    ]
+    email: Annotated[
+        str,
+        UseSqlType(VarCharType(length=EMAIL_LENGTH)),
+        UseConstraint(
+            ColumnUniqueConstraint,
+            columns=["email"],
+            name="uq_user_infos_email",
+        ),
+    ]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
+    status: Annotated[
+        str,
+        UseSqlType(VarCharType(length=STATUS_LENGTH)),
+        UseIndex(name="idx_user_infos_status", columns=["status"]),
+    ] = DEFAULT_STATUS
+
+    #: Profile data belongs to exactly one account and leaves with it.
+    __foreign_keys__ = {
+        "user_id": ("users", "id", "cascade"),
+    }
+
+    c: ClassVar[FieldProxy] = FieldProxy()
+
+
+class AsyncUserInfo(DefaultTimestampMixin, AsyncActiveRecord):
+    """Async twin of :class:`UserInfo`."""
+
+    @classmethod
+    def table_name(cls):
+        return TABLE_NAME
+
+    @classmethod
+    def primary_key(cls):
+        return "user_id"
+
+    @classmethod
+    def pk_auto_generated(cls):
+        return False
+
+    user_id: Annotated[int, UseSqlType(IntegerType())]
+    username: Annotated[
+        str,
+        UseSqlType(VarCharType(length=USERNAME_LENGTH)),
+        UseConstraint(
+            ColumnUniqueConstraint,
+            columns=["username"],
+            name="uq_user_infos_username",
+        ),
+    ]
+    email: Annotated[
+        str,
+        UseSqlType(VarCharType(length=EMAIL_LENGTH)),
+        UseConstraint(
+            ColumnUniqueConstraint,
+            columns=["email"],
+            name="uq_user_infos_email",
+        ),
+    ]
+    display_name: Annotated[Optional[str], UseSqlType(TextType())] = None
+    status: Annotated[
+        str,
+        UseSqlType(VarCharType(length=STATUS_LENGTH)),
+        UseIndex(name="idx_user_infos_status", columns=["status"]),
+    ] = DEFAULT_STATUS
+
+    c: ClassVar[FieldProxy] = FieldProxy()
+
+
+# --- helpers (sync + async twins) --------------------------------------------
+
+
+class ProfileRecord:
+    """Look a profile row up, or create one beside its identity row.
+
+    One implementation for both rails: the async twin calls the same queries
+    through the ``Async*`` models.  ``model`` defaults to the shipped table and
+    may name an application's own 1:1 model instead.
+    """
+
+    @staticmethod
+    def of(user: Any, model: Any = UserInfo) -> Optional[Any]:
+        """Return the profile row of *user*, or ``None``."""
+        rows = model.query().where(model.c.user_id == user.id).all()
+        return rows[0] if rows else None
+
+    @staticmethod
+    def find_by(model: Any, field: Any, value: Any) -> Optional[Any]:
+        """The user whose profile *field* equals *value* (global namespace)."""
+        rows = model.query().where(field == value).all()
+        if not rows:
+            return None
+        return User.find_one(rows[0].user_id)
+
+    @classmethod
+    def by_username(cls, username: str, model: Any = UserInfo) -> Optional[Any]:
+        return cls.find_by(model, model.c.username, username)
+
+    @classmethod
+    def by_email(cls, email: str, model: Any = UserInfo) -> Optional[Any]:
+        return cls.find_by(model, model.c.email, email)
+
+    @staticmethod
+    def create(
+        username: str,
+        email: str,
+        display_name: Optional[str] = None,
+        status: str = DEFAULT_STATUS,
+        model: Any = UserInfo,
+    ) -> Any:
+        """Insert the identity row and its profile row in one transaction."""
+        backend = User.backend()
+        if backend is None:
+            raise RuntimeError("User has no backend configured")
+        with backend.transaction():
+            user = User()
+            user.save()
+            profile = model(
+                user_id=user.id,
+                username=username,
+                email=email,
+                display_name=display_name,
+                status=status,
+            )
+            profile.save()
+        return user
+
+    @staticmethod
+    def update(
+        user: Any,
+        *,
+        username: Optional[str] = None,
+        email: Optional[str] = None,
+        display_name: Optional[str] = None,
+        status: Optional[str] = None,
+        model: Any = UserInfo,
+    ) -> Any:
+        """Update profile attributes; a ``None`` argument leaves one unchanged."""
+        profile = ProfileRecord.of(user, model)
+        if profile is None:
+            raise ValueError(f"user {user.id} has no profile row")
+        if username is not None:
+            profile.username = username
+        if email is not None:
+            profile.email = email
+        if display_name is not None:
+            profile.display_name = display_name
+        if status is not None:
+            profile.status = status
+        profile.save()
+        return profile
+
+    @staticmethod
+    def delete(user: Any, model: Any = UserInfo) -> int:
+        """Delete the profile row first, then the identity row."""
+        backend = User.backend()
+        with backend.transaction():
+            profile = ProfileRecord.of(user, model)
+            if profile is not None:
+                profile.delete()
+            user.delete()
+        return 1
+
+
+class AsyncProfileRecord:
+    """Async twin of :class:`ProfileRecord`."""
+
+    @staticmethod
+    async def of(user: Any, model: Any = AsyncUserInfo) -> Optional[Any]:
+        rows = await model.query().where(model.c.user_id == user.id).all()
+        return rows[0] if rows else None
+
+    @staticmethod
+    async def find_by(model: Any, field: Any, value: Any) -> Optional[Any]:
+        rows = await model.query().where(field == value).all()
+        if not rows:
+            return None
+        return await AsyncUser.find_one(rows[0].user_id)
+
+    @classmethod
+    async def by_username(cls, username: str, model: Any = AsyncUserInfo) -> Optional[Any]:
+        return await cls.find_by(model, model.c.username, username)
+
+    @classmethod
+    async def by_email(cls, email: str, model: Any = AsyncUserInfo) -> Optional[Any]:
+        return await cls.find_by(model, model.c.email, email)
+
+    @staticmethod
+    async def create(
+        username: str,
+        email: str,
+        display_name: Optional[str] = None,
+        status: str = DEFAULT_STATUS,
+        model: Any = AsyncUserInfo,
+    ) -> Any:
+        backend = AsyncUser.backend()
+        if backend is None:
+            raise RuntimeError("AsyncUser has no backend configured")
+        async with backend.transaction():
+            user = AsyncUser()
+            await user.save()
+            profile = model(
+                user_id=user.id,
+                username=username,
+                email=email,
+                display_name=display_name,
+                status=status,
+            )
+            await profile.save()
+        return user
+
+    @staticmethod
+    async def update(
+        user: Any,
+        *,
+        username: Optional[str] = None,
+        email: Optional[str] = None,
+        display_name: Optional[str] = None,
+        status: Optional[str] = None,
+        model: Any = AsyncUserInfo,
+    ) -> Any:
+        profile = await AsyncProfileRecord.of(user, model)
+        if profile is None:
+            raise ValueError(f"user {user.id} has no profile row")
+        if username is not None:
+            profile.username = username
+        if email is not None:
+            profile.email = email
+        if display_name is not None:
+            profile.display_name = display_name
+        if status is not None:
+            profile.status = status
+        await profile.save()
+        return profile
+
+    @staticmethod
+    async def delete(user: Any, model: Any = AsyncUserInfo) -> int:
+        backend = AsyncUser.backend()
+        async with backend.transaction():
+            profile = await AsyncProfileRecord.of(user, model)
+            if profile is not None:
+                await profile.delete()
+            await user.delete()
+        return 1
+
+
+# The application-facing helper names; each forwards to the value object so
+# there is one implementation of each operation rather than two conventions.
+
+
+def user_info(user: Any, model: Any = UserInfo) -> Optional[Any]:
+    """Return the profile row of *user*, or ``None``."""
+    return ProfileRecord.of(user, model)
+
+
+def find_by_username(username: str, model: Any = UserInfo) -> Optional[Any]:
+    """Resolve the user whose *username* is *username* (global namespace)."""
+    return ProfileRecord.by_username(username, model)
+
+
+def find_by_email(email: str, model: Any = UserInfo) -> Optional[Any]:
+    """Resolve the user whose *email* is *email* (global namespace)."""
+    return ProfileRecord.by_email(email, model)
+
+
+def create_user(
+    username: str,
+    email: str,
+    display_name: Optional[str] = None,
+    status: str = DEFAULT_STATUS,
+    model: Any = UserInfo,
+) -> Any:
+    """Create the identity row and its profile row in one transaction."""
+    return ProfileRecord.create(username, email, display_name, status, model)
+
+
+def update_identity(
+    user: Any,
+    *,
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    display_name: Optional[str] = None,
+    status: Optional[str] = None,
+    model: Any = UserInfo,
+) -> Any:
+    """Update profile attributes (uniqueness violations surface from the DB)."""
+    return ProfileRecord.update(
+        user,
+        username=username,
+        email=email,
+        display_name=display_name,
+        status=status,
+        model=model,
+    )
+
+
+def delete_user(user: Any, model: Any = UserInfo) -> int:
+    """Delete the profile row first, then the identity row."""
+    return ProfileRecord.delete(user, model)
+
+
+async def user_info_async(user: Any, model: Any = AsyncUserInfo) -> Optional[Any]:
+    """Asynchronous counterpart of :func:`user_info`."""
+    return await AsyncProfileRecord.of(user, model)
+
+
+async def find_by_username_async(username: str, model: Any = AsyncUserInfo) -> Optional[Any]:
+    """Asynchronous counterpart of :func:`find_by_username`."""
+    return await AsyncProfileRecord.by_username(username, model)
+
+
+async def find_by_email_async(email: str, model: Any = AsyncUserInfo) -> Optional[Any]:
+    """Asynchronous counterpart of :func:`find_by_email`."""
+    return await AsyncProfileRecord.by_email(email, model)
+
+
+async def create_user_async(
+    username: str,
+    email: str,
+    display_name: Optional[str] = None,
+    status: str = DEFAULT_STATUS,
+    model: Any = AsyncUserInfo,
+) -> Any:
+    """Asynchronous counterpart of :func:`create_user`."""
+    return await AsyncProfileRecord.create(username, email, display_name, status, model)
+
+
+async def update_identity_async(
+    user: Any,
+    *,
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    display_name: Optional[str] = None,
+    status: Optional[str] = None,
+    model: Any = AsyncUserInfo,
+) -> Any:
+    """Asynchronous counterpart of :func:`update_identity`."""
+    return await AsyncProfileRecord.update(
+        user,
+        username=username,
+        email=email,
+        display_name=display_name,
+        status=status,
+        model=model,
+    )
+
+
+async def delete_user_async(user: Any, model: Any = AsyncUserInfo) -> int:
+    """Asynchronous counterpart of :func:`delete_user`."""
+    return await AsyncProfileRecord.delete(user, model)
+
+
+__all__ = [
+    "AsyncProfileRecord",
+    "AsyncUserInfo",
+    "DEFAULT_STATUS",
+    "EMAIL_LENGTH",
+    "ProfileRecord",
+    "STATUSES",
+    "STATUS_LENGTH",
+    "TABLE_NAME",
+    "USERNAME_LENGTH",
+    "UserInfo",
+    "create_user",
+    "create_user_async",
+    "delete_user",
+    "delete_user_async",
+    "find_by_email",
+    "find_by_email_async",
+    "find_by_username",
+    "find_by_username_async",
+    "update_identity",
+    "update_identity_async",
+    "user_info",
+    "user_info_async",
+]

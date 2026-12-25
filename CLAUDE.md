@@ -17,7 +17,8 @@
 没有门面模块——各模块入口即公共 API：
 
 ```python
-from rhosocial.user.identity import User, UserInfo          # 最小身份 + 示例信息表
+from rhosocial.user.identity import User                    # 最小身份
+from rhosocial.user.identity import profile                 # 【可选】user_infos + helper
 from rhosocial.user.identity import password                # 【可选】密码凭证
 from rhosocial.user.identity import federation              # 【可选】外部身份
 from rhosocial.user.identity import session                 # 【可选】本地签名会话
@@ -167,6 +168,8 @@ Windows 异步驱动需要 SelectorEventLoop → `tests/conftest.py` 设置
 rar-user init --skip-existing    # 幂等建表 + 默认 RBAC 种子（--no-seed 只建表）
 rar-user schema show             # 已注册表清单（部署预检）
 rar-user user create|list|show|activate|deactivate|set-password
+                                # create: --username + --password 一步建立可登录账号；
+                                # 登录名即 username；--email 可选（默认 <username>@users.local）
 rar-user user link|unlink|identities
 rar-user role create|list|assign|revoke|delete
 rar-user permission grant|revoke|list
@@ -209,10 +212,14 @@ rhosocial-activerecord migrate \
 
 | 命名查询 | 参数 | 产出 |
 |---|---|---|
-| `rhosocial.user.ddl.queries.create_table` | `table`、`if_not_exists` | `CREATE TABLE`（方言支持时内联索引与列注释） |
-| `rhosocial.user.ddl.queries.create_index` | `table`、`index` | `CREATE INDEX` |
-| `rhosocial.user.ddl.queries.comment_on_column` | `table`、`column` | `COMMENT ON COLUMN` |
-| `rhosocial.user.ddl.queries.drop_table` | `table`、`if_exists` | `DROP TABLE` |
+| `rhosocial.user.ddl.queries.create_table` | `table`、`if_not_exists`、`schema` | `CREATE TABLE`（方言支持时内联索引与列注释） |
+| `rhosocial.user.ddl.queries.create_index` | `table`、`index`、`schema` | `CREATE INDEX` |
+| `rhosocial.user.ddl.queries.comment_on_column` | `table`、`column`、`schema` | `COMMENT ON COLUMN` |
+| `rhosocial.user.ddl.queries.drop_table` | `table`、`if_exists`、`schema` | `DROP TABLE` |
+
+`schema` 默认 `None`（保持原有输出，由模型/连接默认决定限定）；给定值时同时限定表名与
+**每一个被引用的表名**（外键的 `REFERENCES` 跟着走），避免 `search_path` 把表建到别处、
+或把外键绑到别的 schema。`SchemaMigration` 也有同名类属性，命名迁移可按 schema 执行。
 
 **部署/CI 用后端 CLI 执行**（`named-migration` 是能跑 DDL 的那个子命令，SQLite 示例）：
 
@@ -222,7 +229,7 @@ python -m rhosocial.activerecord.backend.impl.sqlite named-migration `
   rhosocial.user.ddl.migrations --all `
   --db-file user.sqlite --record-store user-migrations.json
 
-# 应用表（user_infos / 联系人 / outbox / break-glass / epoch + 外键补齐）
+# 应用表（联系人 / outbox / break-glass / epoch + 外键补齐；user_infos 属框架组）
 python -m rhosocial.activerecord.backend.impl.sqlite named-migration `
   rhosocial.user_app.ddl.migrations --all `
   --db-file user.sqlite --record-store user-app-migrations.json
@@ -412,8 +419,9 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
   只进日志，不渲染到页面。时间等规范值由表现层格式化。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
 - `serve.py`：`RHOSOCIAL_USER_*` 环境变量 → `Settings`。
-- `profile.py`：应用表 `user_infos`（username/email/display_name/status）与
-  create/lookup/update helpers；以 `user_id` 指向 `identity.users`。
+- `profile.py`：库的可选信息表 `rhosocial.user.identity.profile` 的复用入口
+  （`user_infos`：username/email/display_name/status；以 `user_id` 指向
+  `identity.users`），并注册应用的策略标签/清除/导入钩子。
 - `preferences.py`：应用表 `app_user_preferences`，保存规范代码
   （BCP 47 locale、IANA 时区、ISO 4217 货币）；展示层负责翻译与格式化。
 - `contacts.py`：`app_user_contacts`（手机号 + 验证标记）、
@@ -425,8 +433,8 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
 - `management.py`：协议无关的管理操作（用户资料、角色、组、权限）；框架只提供
   checker / models 等原语，门面属于应用组合根。
 - `migrations.py`：`create_user_app_tables`（v004）建立在核心迁移之后；
-  `run_migrations` 一次运行框架 + 应用两组（含 `user_infos` 与
-  `app_user_preferences`）。
+  `run_migrations` 一次运行框架 + 应用两组。`user_infos` 随框架 identity 组
+  一起建（应用组只建 `app_user_preferences` 及其后续表）。
 
 ```bash
 uvicorn rhosocial.user_app.web:from_environment --factory --host 0.0.0.0 --port 8000
@@ -494,7 +502,7 @@ from rhosocial.user.identity.web import (
 )
 
 surface = LocalLoginSurface(
-    usernames=<UsernameLookup>,            # 用户名 → 账号行（应用自己的目录表）
+    usernames=<UsernameLookup>,            # 可选；默认按 user_infos.username 查 users
     passwords=<PasswordCheck>,             # check(user, password) / refuse(password)
     accounts=AsyncUserAccountSource(status_model=<应用的状态模型>),
     secret=<会话 HMAC 密钥>,
@@ -511,6 +519,8 @@ app.include_router(surface.router)         # GET/POST /auth/login、POST /auth/l
 ```
 
 - 形参**没有默认值**：cookie 名、secret、域名等部署值只能由宿主的 settings 模块给出。
+  唯一的例外是 `usernames`：省略时用库自带的 `LocalProfileUsernameLookup`，按
+  `user_infos.username` 解析 `users` 行；自有目录表的宿主仍可传入自己的 seam。
 - `templates` 三种形态：单个 `Jinja2Templates`（单语宿主）、宿主模板目录、或
   `locale -> Jinja2Templates` 工厂（`user_app` 用它，按语言一份环境，避免 gettext 竞争）。
   库自己的 `login.html` 与六种语言的登录文案随库分发，loader 中库目录排在宿主之前。
@@ -527,12 +537,17 @@ app.include_router(surface.router)         # GET/POST /auth/login、POST /auth/l
 
 ```python
 from rhosocial.user.identity.token import AsyncLocalTokenVerifier
-verifier = AsyncLocalTokenVerifier(AsyncUserAccountSource(status_model=...))
+verifier = AsyncLocalTokenVerifier(
+    AsyncUserAccountSource(status_model=AsyncUserInfo),
+    resource="https://crm.example/mcp",     # 本资源服务器的标识
+)
 ```
 
 `verify(token) -> LocalTokenPrincipal | None`、`verify_token(token) -> LocalAccessToken | None`
 （MCP SDK 的 `AccessToken` 属性形状）与 `metadata() -> None`（没有可发现发行者），
-即另一个服务把它接到 `CredentialSource` 位置即可。返回的 principal 字段与框架
+即另一个服务把它接到 `CredentialSource` 位置即可。`resource` 是部署值（默认空串保持旧行为），
+会被写到 principal 与 `verify_token` 的返回上：MCP SDK 会比较它并拒绝不一致，因此资源
+服务器直接在这里表明身份，不必再包一层。返回的 principal 字段与框架
 `Principal` 同名（`subject` / `scopes` / `has_scope` / `central_user_id`），但库不 import
 框架。
 

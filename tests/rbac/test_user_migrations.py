@@ -22,6 +22,7 @@ from rhosocial.user.migrations import (
 
 EXPECTED_TABLES = {
     "users",
+    "user_infos",
     "password_auths",
     "external_identities",
     "roles",

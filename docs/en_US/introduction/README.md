@@ -5,7 +5,7 @@
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import create_user
+from rhosocial.user.identity.profile import create_user
 from rhosocial.user.rbac import (
     Role, Permission, RolePermission, UserRole, PermissionChecker,
 )
@@ -25,13 +25,14 @@ checker.can(alice, "write", "doc")    # False
 
 ## What it provides
 
-- **`users`** — one row per user: `id` and timestamps.
-- **Reference application** (`rhosocial.user_app`) — `user_infos`, an
-  application-owned profile: username, email, display name, status, with
-  `UNIQUE(username)` / `UNIQUE(email)` enforced by the database.
+- **`users`** — one row per user: `id`, timestamps and `session_epoch`.
+- **Optional profile** (`rhosocial.user.identity.profile`) — `user_infos`: username,
+  email, display name, status, with `UNIQUE(username)` / `UNIQUE(email)` enforced
+  by the database. The reference application re-exports it from
+  `rhosocial.user_app.profile`.
 - **Helpers** — `create_user`, `find_by_username`, `find_by_email`,
   `update_identity`, `delete_user`, each with an async twin; they live in the
-  reference application because they operate on its profile table.
+  profile module because they operate on its table.
 - **RBAC core** — `Role`, `Permission`, `UserRole`, `RolePermission`,
   deny precedence, instance-level overrides (RBAC2), an in-process TTL
   decision cache, and batch assignment helpers.
@@ -47,7 +48,7 @@ checker.can(alice, "write", "doc")    # False
 | Term | Meaning |
 |---|---|
 | **user** | one row in `users`, identified by `id` |
-| **profile** | an application-owned 1:1 row in `user_infos`: username, email, display name, status |
+| **profile** | an optional 1:1 row in `user_infos`: username, email, display name, status |
 | **identifier** | a unique attribute used to find a user, e.g. `username` or `email` |
 | **role** | a named bundle of permissions |
 | **permission** | a `resource` + `action` pair, optionally scoped to an `instance_id`, with an `allow`/`deny` effect and an optional ABAC `condition` |

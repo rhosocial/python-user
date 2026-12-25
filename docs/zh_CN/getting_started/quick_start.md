@@ -10,7 +10,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
 
 from rhosocial.user.schema import create_all
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import (
+from rhosocial.user.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 from rhosocial.user.rbac import (
@@ -54,14 +54,14 @@ assert user_info(alice).status == "active"
 ## 为什么一个人两张表？
 
 `users` 是身份行；`user_infos` 保存属性。拆开让身份行保持很小，
-并允许你用自己的模型替换信息表。见[示例信息表](../identity/profile.md)。
+并允许你用自己的模型替换信息表。见[可选信息表](../identity/profile.md)。
 
 ## 用 CLI 走同一流程
 
 ```bash
 export RHOSOCIAL_USER_CONNECTION=myapp.connections.prod_db
 rar-user init --skip-existing
-rar-user user create --username alice --email alice@acme.io
+rar-user user create --username alice --password secret --email alice@acme.io
 rar-user role create --name admin
 rar-user role assign --user 1 --role 1
 rar-user permission grant --role 1 --resource doc --action read
@@ -73,7 +73,7 @@ rar-user check --user 1 --action read --resource doc --explain
 需要哪些表，就在 `create_all` 之前 import 哪些模块：
 
 ```python
-from rhosocial.user_app import profile      # user_infos
+from rhosocial.user.identity import profile     # user_infos
 from rhosocial.user.identity import password     # password_auths
 from rhosocial.user.identity import federation   # external_identities
 from rhosocial.user.rbac import groups           # groups + 组继承

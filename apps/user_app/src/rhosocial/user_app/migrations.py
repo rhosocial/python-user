@@ -4,11 +4,13 @@
 The framework owns the identity and RBAC tables (``rhosocial.user.migrations``).
 This module adds the tables the application attaches to the identity anchor:
 
-- ``user_infos`` -- the example profile (username, email, display name);
 - ``app_user_preferences`` -- canonical locale/timezone/currency codes;
 - ``app_user_contacts`` / ``app_user_sensitive`` -- phone, national ID, address;
 - ``app_user_social_accounts`` -- registered social handles.
 - future application-owned tables follow the same pattern.
+
+``user_infos`` is not one of them: the profile is the framework's optional
+``rhosocial.user.identity.profile`` module and travels with the identity group.
 
 Deploy only the application tables (the framework ones must exist first)::
 
@@ -78,12 +80,14 @@ V007 = "v007_user_app_break_glass"
 V008 = "v008_user_app_epoch"
 V009 = "v009_user_app_foreign_keys"
 
-V004_MODELS = (UserInfo, UserPreferences)
+V004_MODELS = (UserPreferences,)
 V005_MODELS = (UserContact, UserSensitive, UserSocialAccount)
 V006_MODELS = (SyncEvent,)
 V007_MODELS = (BreakGlassRequest,)
 V008_MODELS = (RbacEpoch,)
-APP_FK_MODELS = V004_MODELS + V005_MODELS + V006_MODELS + V007_MODELS + V008_MODELS
+# ``user_infos`` belongs to the framework's identity group now; it stays in the
+# foreign-key repair list so an older database gets its constraint as well.
+APP_FK_MODELS = (UserInfo,) + V004_MODELS + V005_MODELS + V006_MODELS + V007_MODELS + V008_MODELS
 
 
 def _model_statements(ctx, models):
@@ -98,7 +102,7 @@ def _model_statements(ctx, models):
     async_variant="rhosocial.user_app.migrations:create_user_app_tables_async",
 )
 def create_user_app_tables(ctx):
-    """user_infos and app_user_preferences: application tables on the anchor."""
+    """app_user_preferences: the application preference table on the anchor."""
     ctx.apply(*_model_statements(ctx, V004_MODELS))
 
 

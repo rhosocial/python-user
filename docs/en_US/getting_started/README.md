@@ -18,7 +18,7 @@ Three steps: install, configure a backend, create users and roles.
 ```text
 users                      identity (core)
   │
-  ├─ user_infos            optional example profile
+  ├─ user_infos            optional profile
   │
   └─ user_roles ── roles ── role_permissions ── permissions
 ```

@@ -46,14 +46,21 @@ from .errors import (
     USER_DISABLED,
 )
 from .locale import LocalLoginLocale
-from .seams import PasswordCheck, UsernameLookup
+from .seams import (
+    LocalProfileUsernameLookup,
+    PasswordCheck,
+    UsernameLookup,
+)
 from .templates import LocalLoginTemplates, TEMPLATE_NAME
 
 
 class LocalLoginSurface:
     """The standalone sign-in form, its submission and its sign-out.
 
-    :param usernames: resolves the typed username to the account row.
+    :param usernames: resolves the typed username to the account row.  Defaults
+                      to :class:`~.seams.LocalProfileUsernameLookup`, which
+                      resolves ``user_infos.username`` to its ``users`` row; a
+                      host with its own directory table passes its own seam.
     :param passwords: checks the password, and spends the same time when the
                       username is unknown.
     :param accounts:  re-reads the account state before a cookie is issued;
@@ -82,7 +89,7 @@ class LocalLoginSurface:
     def __init__(
         self,
         *,
-        usernames: UsernameLookup,
+        usernames: Optional[UsernameLookup] = None,
         passwords: PasswordCheck,
         accounts: AsyncSessionAccountSource,
         secret: str,
@@ -101,7 +108,7 @@ class LocalLoginSurface:
             raise ValueError("the login surface needs a session secret")
         if not base_template:
             raise ValueError("the login surface needs the host's base template name")
-        self._usernames = usernames
+        self._usernames = usernames or LocalProfileUsernameLookup()
         self._passwords = passwords
         self._accounts = accounts
         self._secret = secret

@@ -69,8 +69,38 @@ class LocalPasswordCheck:
         verify_secret(password, UNKNOWN_USER_HASH)
 
 
+class LocalProfileUsernameLookup:
+    """The default username seam: ``user_infos.username`` -> ``users`` row.
+
+    A deployment that imported the optional profile module
+    (:mod:`rhosocial.user.identity.profile`) needs to supply nothing: the login
+    name is the profile's ``username`` column, and the account is the ``users``
+    row its ``user_id`` points at.  The module is imported lazily here so a
+    process that never adopted it pays nothing and the surface stays importable
+    without the table.
+    """
+
+    async def find_user(self, username: str) -> Optional[Any]:
+        """The account whose profile carries *username*, or ``None``."""
+        name = (username or "").strip()
+        if not name:
+            return None
+        from ..models import AsyncUser
+        from ..profile import AsyncUserInfo
+
+        rows = (
+            await AsyncUserInfo.query()
+            .where(AsyncUserInfo.c.username == name)
+            .all()
+        )
+        if not rows:
+            return None
+        return await AsyncUser.find_one(rows[0].user_id)
+
+
 __all__ = [
     "LocalPasswordCheck",
+    "LocalProfileUsernameLookup",
     "PasswordCheck",
     "UNKNOWN_USER_HASH",
     "UsernameLookup",

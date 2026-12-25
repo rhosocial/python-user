@@ -155,8 +155,10 @@ UserSync = Callable[[Mapping[str, Any]], Awaitable[Any]]
 class ProfileUsernameLookup:
     """The login surface's username seam: profile rows in ``user_infos``.
 
-    The library's surface never queries the profile table itself; the
-    application names where usernames live.  This is the shipped answer.
+    It delegates to the application profile module, which the library's own
+    :class:`~rhosocial.user.identity.web.seams.LocalProfileUsernameLookup` also
+    queries when a host omits the seam.  Keeping the explicit seam here makes
+    the dependency visible in the composition root.
     """
 
     async def find_user(self, username: str) -> Any:

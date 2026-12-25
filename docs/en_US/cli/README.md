@@ -35,7 +35,7 @@ empty for a custom policy.
 ## Users
 
 ```bash
-rar-user user create --username alice --email a@x.io [--display-name Alice] [--password secret]
+rar-user user create --username alice --password secret [--email a@x.io] [--display-name Alice]
 rar-user user list
 rar-user user show --id 1
 rar-user user activate --id 1
@@ -47,7 +47,9 @@ rar-user user identities --id 1
 ```
 
 `user create` inserts the identity row and the profile row in one transaction;
-`--password` additionally provisions a credential.
+`--password` additionally provisions a credential, so `--username` + `--password`
+is enough to make a login. The login name is the username, never the numeric id;
+`--email` is optional (defaults to `<username>@users.local`).
 
 ## Roles and permissions
 
@@ -76,8 +78,9 @@ rar-user matrix
 ## What the CLI registers
 
 The application CLI (`rhosocial.user_app.cli`) imports: `identity` (users),
-the application profile (`user_infos`), `identity.password`,
-`identity.federation`, `rbac` core and the `audit` domain. Optional modules
+the library profile (`identity.profile` -> `user_infos`, re-exported by
+`rhosocial.user_app.profile`), `identity.password`,
+`identity.federation`, `identity.token`, `rbac` core and the `audit` domain. Optional modules
 (`rbac.groups`, `rbac.rebac`, `rbac.audits`) are **not** registered by the
 CLI; import them in your application before calling `create_all()` if you
 need their tables.

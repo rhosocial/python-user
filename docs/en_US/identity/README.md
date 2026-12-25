@@ -11,14 +11,15 @@ the rest of this package is optional and registers only when imported.
 
 A deployment that only needs to tell users apart uses this table alone.
 
-## Example profile
+## Optional profile
 
-`user_infos` is an example profile: a username, an email, a display name and
-a status. It is optional; import the module to register it and use the helpers:
+`user_infos` is the library's optional profile module: a username, an email, a
+display name and a status. It registers only when imported; the helpers come
+with it:
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user_app.profile import (
+from rhosocial.user.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 
@@ -27,8 +28,11 @@ find_by_username("alice").id == alice.id
 user_info(alice).status
 ```
 
-`username` and `email` are unique identifiers. See
-[The example profile](profile.md) for the helper list and for replacing the
+`username` and `email` are unique identifiers; `status` is what the local
+session and token verifiers read, so `disabled` refuses every existing
+credential. The reference application re-exports the same module from
+`rhosocial.user_app.profile` for compatibility. See
+[The optional profile](profile.md) for the helper list and for replacing the
 table with your own model.
 
 ## Optional modules
