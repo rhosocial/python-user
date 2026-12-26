@@ -155,7 +155,7 @@ class LocalToken(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     user_id: Annotated[
         int,
         UseSqlType(IntegerType()),
-        UseIndex(name="idx_local_tokens_user", columns=["user_id"]),
+        UseIndex(name="idx_local_tokens_user", columns=["user_id"], if_not_exists=True),
     ]
     token_hash: Annotated[
         str,
@@ -188,7 +188,7 @@ class AsyncLocalToken(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRecord):
     user_id: Annotated[
         int,
         UseSqlType(IntegerType()),
-        UseIndex(name="idx_local_tokens_user", columns=["user_id"]),
+        UseIndex(name="idx_local_tokens_user", columns=["user_id"], if_not_exists=True),
     ]
     token_hash: Annotated[
         str,

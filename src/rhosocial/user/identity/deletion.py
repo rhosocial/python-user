@@ -119,7 +119,7 @@ class DeletionRequest(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     user_id: Annotated[
         int,
         UseSqlType(IntegerType()),
-        UseIndex(name="idx_deletion_requests_user", columns=["user_id", "state"]),
+        UseIndex(name="idx_deletion_requests_user", columns=["user_id", "state"], if_not_exists=True),
     ]
     requested_by: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     scope: Annotated[str, UseSqlType(VarCharType(length=32))] = SCOPE_ALL
@@ -140,7 +140,7 @@ class AsyncDeletionRequest(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRec
     user_id: Annotated[
         int,
         UseSqlType(IntegerType()),
-        UseIndex(name="idx_deletion_requests_user", columns=["user_id", "state"]),
+        UseIndex(name="idx_deletion_requests_user", columns=["user_id", "state"], if_not_exists=True),
     ]
     requested_by: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     scope: Annotated[str, UseSqlType(VarCharType(length=32))] = SCOPE_ALL
