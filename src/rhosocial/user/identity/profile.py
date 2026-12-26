@@ -133,7 +133,7 @@ class UserInfo(DefaultTimestampMixin, ActiveRecord):
         str,
         UseSqlType(VarCharType(length=STATUS_LENGTH)),
         UseConstraint(ColumnDefaultConstraint, value=DEFAULT_STATUS),
-        UseIndex(name="idx_user_infos_status", columns=["status"]),
+        UseIndex(name="idx_user_infos_status", columns=["status"], if_not_exists=True),
     ] = DEFAULT_STATUS
 
     #: Profile data belongs to exactly one account and leaves with it.
@@ -183,7 +183,7 @@ class AsyncUserInfo(DefaultTimestampMixin, AsyncActiveRecord):
         str,
         UseSqlType(VarCharType(length=STATUS_LENGTH)),
         UseConstraint(ColumnDefaultConstraint, value=DEFAULT_STATUS),
-        UseIndex(name="idx_user_infos_status", columns=["status"]),
+        UseIndex(name="idx_user_infos_status", columns=["status"], if_not_exists=True),
     ] = DEFAULT_STATUS
 
     c: ClassVar[FieldProxy] = FieldProxy()

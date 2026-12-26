@@ -80,7 +80,8 @@ def test_create_index_qualifies_its_table():
     sql = create_index(dialect, "user_infos", "idx_user_infos_status",
                        schema=SCHEMA).to_sql()[0]
 
-    assert sql.startswith('CREATE INDEX "idx_user_infos_status"')
+    assert sql.startswith('CREATE INDEX')
+    assert '"idx_user_infos_status"' in sql
     assert 'ON "llm"."user_infos"' in sql
 
     plain = create_index(dialect, "user_infos", "idx_user_infos_status").to_sql()[0]
@@ -88,9 +89,9 @@ def test_create_index_qualifies_its_table():
 
 
 def test_create_index_can_ask_for_if_not_exists():
-    """A plan that is applied repeatedly asks per call, not by editing the model."""
+    """The declaration may carry a default; an explicit call can override it."""
     dialect = _dialect()
-    plain = create_index(dialect, "user_infos", "idx_user_infos_status").to_sql()[0]
+    declared = create_index(dialect, "user_infos", "idx_user_infos_status").to_sql()[0]
     guarded = create_index(
         dialect, "user_infos", "idx_user_infos_status", if_not_exists=True
     ).to_sql()[0]
@@ -98,9 +99,12 @@ def test_create_index_can_ask_for_if_not_exists():
         dialect, "user_infos", "idx_user_infos_status", if_not_exists=False
     ).to_sql()[0]
 
-    assert "IF NOT EXISTS" not in plain
-    assert guarded.startswith('CREATE INDEX IF NOT EXISTS "idx_user_infos_status"')
-    assert forced_off == plain
+    # The model declares this index as idempotent (the sync+async twins share a
+    # name, so provisioning both must not fail on the second CREATE INDEX).
+    assert declared.startswith('CREATE INDEX IF NOT EXISTS "idx_user_infos_status"')
+    assert guarded == declared
+    assert "IF NOT EXISTS" not in forced_off
+    assert forced_off.startswith('CREATE INDEX "idx_user_infos_status"')
 
     scoped = create_index(
         dialect, "user_infos", "idx_user_infos_status",
