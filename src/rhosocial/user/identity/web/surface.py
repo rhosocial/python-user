@@ -304,6 +304,17 @@ class LocalLoginSurface:
 
     # -- rendering -------------------------------------------------------
 
+    @staticmethod
+    def host_locale(request: Any) -> str:
+        """The host's optional ``request.state.locale`` override, or ``""``.
+
+        A host that negotiated the request language before this surface renders
+        leaves the outcome on ``request.state.locale``; a host that did not has
+        no such attribute on the state container, so absence answers with an
+        empty string and the cookie / ``Accept-Language`` resolution stands.
+        """
+        return str(getattr(request.state, "locale", None) or "")
+
     def _page(
         self,
         request: Any,
@@ -317,8 +328,9 @@ class LocalLoginSurface:
             request.cookies.get(self._locale.cookie_name),
             request.headers.get("accept-language"),
         )
-        if getattr(request.state, "locale", None):
-            locale = self._locale.match(request.state.locale) or locale
+        host_locale = self.host_locale(request)
+        if host_locale:
+            locale = self._locale.match(host_locale) or locale
         texts = LocalLoginTexts.for_locale(locale, self._catalogue)
         status = STATUS.get(error_code, 200)
         context = {

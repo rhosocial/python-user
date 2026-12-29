@@ -18,6 +18,9 @@ Usage:
 """
 
 
+from dataclasses import dataclass
+from typing import Any, Mapping, Optional
+
 from ..identity.models import User
 from .checker import PermissionChecker
 
@@ -30,6 +33,53 @@ except ImportError as _exc:  # pragma: no cover - exercised only without fastapi
     ) from _exc
 
 
+@dataclass(frozen=True)
+class PermissionContext:
+    """The request-scoped state a permission guard reads, as typed fields.
+
+    Applications wire two things the guards consume:
+
+    * ``app.state.permission_checker`` -- the app-wide ``PermissionChecker``;
+    * ``request.state.user`` and, for an instance-level check, the target on
+      ``request.state.resource_instance`` / ``request.state.resource_attrs``.
+
+    Those keys are declared here once, so the guards read the fields of this
+    object instead of probing the Starlette state containers at each call site.
+    A starlette ``State`` has no declared shape, so the one place that has to
+    ask "did the host set it?" is :meth:`read`.
+    """
+
+    user: Optional[User] = None
+    resource_instance: Any = None
+    resource_attrs: Optional[Mapping[str, Any]] = None
+
+    @classmethod
+    def read(cls, request: Request) -> "PermissionContext":
+        """Read the values the application stashed on ``request.state``."""
+        state = request.state
+        return cls(
+            user=getattr(state, "user", None),
+            resource_instance=getattr(state, "resource_instance", None),
+            resource_attrs=getattr(state, "resource_attrs", None),
+        )
+
+    @staticmethod
+    def checker(request: Request) -> PermissionChecker:
+        """The app-wide checker, created and wired when the app has none."""
+        state = request.app.state
+        checker = getattr(state, "permission_checker", None)
+        if checker is None:
+            checker = PermissionChecker()
+            state.permission_checker = checker
+        return checker
+
+    def authenticated_user(self) -> User:
+        """The signed-in user, or the refusal every guard answers with."""
+        if not isinstance(self.user, User):
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return self.user
+
+
 def get_checker(request: Request) -> PermissionChecker:
     """Resolve the app-wide PermissionChecker from `app.state.permission_checker`.
 
@@ -37,11 +87,7 @@ def get_checker(request: Request) -> PermissionChecker:
         app.state.permission_checker = PermissionChecker(ttl_seconds=30)
     A fresh checker is created if none is configured.
     """
-    checker = getattr(request.app.state, "permission_checker", None)
-    if checker is None:
-        checker = PermissionChecker()
-        request.app.state.permission_checker = checker
-    return checker
+    return PermissionContext.checker(request)
 
 
 def get_current_user(request: Request) -> User:
@@ -50,10 +96,7 @@ def get_current_user(request: Request) -> User:
     Authentication (token parsing etc.) is out of scope; plug your auth
     middleware and stash the loaded `User` ActiveRecord on `request.state.user`.
     """
-    user = getattr(request.state, "user", None)
-    if not isinstance(user, User):
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return user
+    return PermissionContext.read(request).authenticated_user()
 
 
 def require_permission(action: str, resource: str):
@@ -66,10 +109,10 @@ def require_permission(action: str, resource: str):
         user: User = Depends(get_current_user),
         checker: PermissionChecker = Depends(get_checker),
     ):
-        instance = getattr(request.state, "resource_instance", None)
-        attrs = getattr(request.state, "resource_attrs", None)
+        context = PermissionContext.read(request)
         if not checker.can(user, action, resource,
-                           instance=instance, resource_attrs=attrs):
+                           instance=context.resource_instance,
+                           resource_attrs=context.resource_attrs):
             raise HTTPException(
                 status_code=403,
                 detail=f"Missing permission {action}:{resource}",

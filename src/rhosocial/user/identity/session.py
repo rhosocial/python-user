@@ -199,6 +199,19 @@ class LocalSessionCodec:
         )
 
 
+class EpochedAccount(Protocol):
+    """The account-row shape the epoch helpers read.
+
+    ``session_epoch`` is a declared column of the library's ``User`` /
+    ``AsyncUser`` models, and of any ``user_model=`` the account sources are
+    given (it is the row the epoch is bumped on), so the epoch is a field,
+    never a probe with a fallback.
+    """
+
+    id: Any
+    session_epoch: int
+
+
 class UserAccountSource:
     """Read the account state from ``users`` and a profile model.
 
@@ -242,7 +255,7 @@ class UserAccountSource:
         return AccountState(
             user_id=user_id,
             status=self.status_of(user),
-            session_epoch=int(getattr(user, "session_epoch", 0) or 0),
+            session_epoch=int(user.session_epoch or 0),
         )
 
     def status_of(self, user: Any) -> str:
@@ -286,7 +299,7 @@ class AsyncUserAccountSource:
         return AccountState(
             user_id=user_id,
             status=await self.status_of(user),
-            session_epoch=int(getattr(user, "session_epoch", 0) or 0),
+            session_epoch=int(user.session_epoch or 0),
         )
 
     async def status_of(self, user: Any) -> str:
@@ -359,11 +372,11 @@ class SessionEpoch:
     """The ``users.session_epoch`` value and its one mutation."""
 
     @classmethod
-    def value(cls, user: Any) -> int:
-        return int(getattr(user, "session_epoch", 0) or 0)
+    def value(cls, user: EpochedAccount) -> int:
+        return int(user.session_epoch or 0)
 
     @classmethod
-    def bump(cls, user: Any) -> int:
+    def bump(cls, user: EpochedAccount) -> int:
         """Move the account to the next epoch and return it.
 
         The row is re-read first: the caller's object may predate the write
@@ -381,11 +394,11 @@ class AsyncSessionEpoch:
     """Async twin of :class:`SessionEpoch`."""
 
     @classmethod
-    def value(cls, user: Any) -> int:
-        return int(getattr(user, "session_epoch", 0) or 0)
+    def value(cls, user: EpochedAccount) -> int:
+        return int(user.session_epoch or 0)
 
     @classmethod
-    async def bump(cls, user: Any) -> int:
+    async def bump(cls, user: EpochedAccount) -> int:
         row = await AsyncUser.find_one(user.id)
         if row is None:
             raise LookupError(f"user {user.id} not found")
