@@ -38,6 +38,10 @@
 
 * [支持的后端](backends/README.md)
 
+## 二次开发
+
+* [二次开发规范](extension/README.md)
+
 ## 测试
 
 * [本地测试配置](testing/README.md)

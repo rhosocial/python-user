@@ -195,3 +195,6 @@ examples/**
 .claude/plan/
 gha-creds-*.json
 .sqlite-custom/
+
+# Worktrees (local dev workspaces, not part of the repository)
+.worktree/

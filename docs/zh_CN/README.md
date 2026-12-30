@@ -15,7 +15,7 @@
    * **[快速开始](getting_started/quick_start.md)**
    * **[故障排查](getting_started/troubleshooting.md)**
 3. **[身份](identity/README.md)**
-   * **[示例信息表](identity/profile.md)**：用你自己的 1:1 模型替换 `user_infos`。
+   * **[可选信息表](identity/profile.md)**：`user_infos` 与如何替换成自己的 1:1 模型。
    * **[凭据与外部身份](identity/credentials.md)**：密码轮换与外部身份链接。
    * **[示例组织架构](identity/sample-organization.md)**：演示用户、嵌套群组与有作用域的管理员。
 4. **[RBAC](rbac/README.md)**
@@ -25,5 +25,6 @@
 5. **[审计日志](audit/README.md)**
 6. **[命令行](cli/README.md)**
 7. **[后端](backends/README.md)**
-8. **[测试](testing/README.md)**
-9. **[Keycloak 联调标准操作手册](operations/keycloak-sop.md)**：本地端到端登录、验收清单与故障排查。
+8. **[??????](extension/README.md)**??????????????????? CLI ???
+9. **[??](testing/README.md)**
+10. **[Keycloak ????????](operations/keycloak-sop.md)**???????????????????

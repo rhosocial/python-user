@@ -17,8 +17,8 @@ Identity and RBAC authorization for
    * **[Quick Start](getting_started/quick_start.md)**
    * **[Troubleshooting](getting_started/troubleshooting.md)**
 3. **[Identity](identity/README.md)**
-   * **[The reference application profile](identity/profile.md)**: replace `user_infos`
-     with your own 1:1 model.
+   * **[The optional profile](identity/profile.md)**: `user_infos` and how to
+     replace it with your own 1:1 model.
    * **[Credentials and federation](identity/credentials.md)**: password
      rotation and external identity links.
    * **[Sample organisation](identity/sample-organization.md)**: the demo
@@ -32,6 +32,8 @@ Identity and RBAC authorization for
 5. **[Audit log](audit/README.md)**
 6. **[CLI](cli/README.md)**
 7. **[Backends](backends/README.md)**
-8. **[Testing](testing/README.md)**
-9. **[Keycloak integration SOP](operations/keycloak-sop.md)**: local
-   end-to-end login, acceptance checks and troubleshooting.
+8. **[Secondary development guide](extension/README.md)**: layering, new models,
+   relation composition, migrations and CLI conventions.
+9. **[Testing](testing/README.md)**
+10. **[Keycloak integration SOP](operations/keycloak-sop.md)**: local
+    end-to-end login, acceptance checks and troubleshooting.

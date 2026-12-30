@@ -38,6 +38,10 @@
 
 * [Supported backends](backends/README.md)
 
+## Secondary Development
+
+* [Secondary development guide](extension/README.md)
+
 ## Testing
 
 * [Local test setup](testing/README.md)
