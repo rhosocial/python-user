@@ -14,11 +14,12 @@ Invoke them through the backend CLI, for example (SQLite)::
         --db-file user.sqlite --param table=users
 
 ``--list`` and ``--describe`` work without a database; ``--dry-run`` renders
-without executing.  Note that the *shared* ``named-expression`` command refuses
-expressions that are not ``Executable`` (a framework DDL statement does not
-declare ``statement_type`` at this version), so a full schema is applied through
-``named-migration`` — see :mod:`rhosocial.user.ddl.migrations` — or through
-``resolve_named_expression`` in-process.  Both use the same functions below.
+without executing.  The shared ``named-expression`` command runs any expression
+that implements ``Executable``, and a DDL statement declares ``statement_type``
+(``StatementType.DDL``), so a single definition can be applied or previewed on
+its own.  A whole schema still goes through ``named-migration`` — see
+:mod:`rhosocial.user.ddl.migrations` — or through ``resolve_named_expression``
+in-process.  All three use the same functions below.
 
 Every statement query takes ``schema`` (default ``None``): naming one qualifies
 the table **and every table its foreign keys reference**, so a deployment does
@@ -98,7 +99,9 @@ class NamedStatements:
         return entry[1]
 
     @classmethod
-    def create_steps(cls, table: str, dialect: Any, *, schema: Optional[str] = None) -> tuple:
+    def create_steps(
+        cls, table: str, dialect: Any, *, schema: Optional[str] = None
+    ) -> tuple:
         """``((path, params), ...)`` that create *table* on *dialect*.
 
         The table statement inlines indexes and comments when the dialect
@@ -124,7 +127,9 @@ class NamedStatements:
                 steps.append(
                     (
                         cls.COMMENT_ON_COLUMN,
-                        cls._qualified({"table": table, "column": statement.column}, schema),
+                        cls._qualified(
+                            {"table": table, "column": statement.column}, schema
+                        ),
                     )
                 )
         return tuple(steps)

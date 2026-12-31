@@ -189,18 +189,13 @@ rar-user sample seed             # 示例组织（超级管理员/领域管理�
 rar-user check [--explain] / matrix
 ```
 
-版本化 schema 走 ActiveRecord CLI（函数 FQN + 组事务 + 版本记录）：
+版本化 schema 走后端 CLI 的类迁移（一批一条命令 + 版本记录）；函数式 `@migration`
+只在程序内由 `run_migrations` / `run_migrations_async` 执行：
 
-```
-rhosocial-activerecord migrate \
-  rhosocial.user.migrations:create_identity_tables \
-  rhosocial.user.migrations:create_rbac_tables \
-  rhosocial.user.migrations:create_audit_tables \
-  rhosocial.user.migrations:add_foreign_keys \
-  rhosocial.user_app.migrations:create_user_app_tables \
-  rhosocial.user_app.migrations:add_user_app_foreign_keys \
-  --backend-class <backend> --config-class <config> --config ... \
-  --record-store user-migrations.json
+```powershell
+python -m rhosocial.activerecord.backend.impl.postgres named-migration `
+  rhosocial.user.ddl.migrations --all `
+  --named-connection connections.production --record-store user-migrations.json
 ```
 
 ## schema 的唯一来源：命名查询 + 后端 CLI
@@ -257,10 +252,16 @@ python -m rhosocial.activerecord.backend.impl.postgres named-migration `
 `rhosocial.user.ddl.migrations.RbacTables` 这样的**类 FQN**（不是版本号）。
 跨模块依赖（如应用表依赖框架 `users`）`--all` 不支持，靠**命令顺序**保证：框架组先行。
 
-**已知缺口**：共享的 `named-expression` 子命令要求表达式实现 `Executable`
-（`statement_type`），而当前分支的框架 DDL 语句没有该属性，因此它既不能执行也不能
-`--dry-run` 单条 DDL；建表必须走 `named-migration`（上面）或程序内的
-`resolve_named_expression` + `StatementPlan`。这是上游表面的限制，不在本仓库兜一层抽象。
+**单条定义也可以用 CLI 执行**：共享的 `named-expression` 子命令接受任何实现
+`Executable` 的表达式，而 DDL 语句现在声明 `statement_type = DDL`，所以建表/建索引/
+删表这类**语句级**定义可以单条执行或 `--dry-run` 预览：
+
+```powershell
+python -m rhosocial.activerecord.backend.impl.sqlite named-expression `
+  rhosocial.user.ddl.queries.create_table --dry-run --param table=users
+```
+
+片段（列定义、约束等不是独立语句的节点）仍然只作为命名查询的组成部分，不单独执行。
 
 程序内（测试、`rar-user init`、`@migration` 函数）调用**同一批定义**：
 `schema.create_statements(backend)` / `create_all(backend)` 解析上面这些命名查询后执行，

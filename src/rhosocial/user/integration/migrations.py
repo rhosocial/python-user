@@ -11,15 +11,15 @@ Neither table points at the identity domain, so the group runs on its own; a
 deployment that only projects a directory still needs the first migration,
 because an incremental snapshot is meaningless without the tombstones.
 
-Deploy with the ActiveRecord CLI::
+Deploy with the backend CLI (class migrations; ``named-migration`` is where
+typed DDL runs)::
 
-    rhosocial-activerecord migrate \\
-        rhosocial.user.integration.migrations:create_directory_deletions \\
-        rhosocial.user.integration.migrations:create_directory_projection_tables \\
-        --backend-class <backend> --config-class <config> --config ...
+    python -m rhosocial.activerecord.backend.impl.<backend> named-migration \\
+        rhosocial.user.integration.migrations --all --record-store migrations.json
 
-Tests and applications that already hold a configured backend can call
-:func:`run_migrations` / :func:`run_migrations_async` directly.
+These functions are the programmatic form: an application that already holds a
+configured backend calls :func:`run_migrations` / :func:`run_migrations_async`
+directly.
 """
 
 from typing import Optional, Sequence
