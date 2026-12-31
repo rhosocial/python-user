@@ -7,7 +7,10 @@ Mirrored by test_rbac_relations_async.py.
 from rhosocial.activerecord.relation import HasMany, BelongsTo
 from rhosocial.user.identity.models import User
 from rhosocial.user.rbac.models import (
-    Role, Permission, UserRole, RolePermission,
+    Role,
+    Permission,
+    UserRole,
+    RolePermission,
 )
 from rhosocial.user.rbac.groups import Group, UserGroup, GroupRole
 
@@ -24,7 +27,7 @@ def test_permission_has_role_permissions():
 
 def test_user_is_minimal_subset():
     """Identity declares no reverse relations into rbac."""
-    assert set(User.model_fields) == {"id", "created_at", "updated_at"}
+    assert set(User.model_fields) == {"id", "created_at", "updated_at", "session_epoch"}
     assert "user_roles" not in User.__dict__
 
 
@@ -55,8 +58,7 @@ class TestSyncRelations:
         r = make_role("admin")
         grant(r, "doc", "read")
 
-        links = RolePermission.query().where(
-            RolePermission.c.role_id == r.id).all()
+        links = RolePermission.query().where(RolePermission.c.role_id == r.id).all()
         assert len(links) == 1
         assert links[0].permission().resource == "doc"
 

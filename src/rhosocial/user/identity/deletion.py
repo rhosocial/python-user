@@ -119,7 +119,11 @@ class DeletionRequest(IntegerPKMixin, DefaultTimestampMixin, ActiveRecord):
     user_id: Annotated[
         int,
         UseSqlType(IntegerType()),
-        UseIndex(name="idx_deletion_requests_user", columns=["user_id", "state"], if_not_exists=True),
+        UseIndex(
+            name="idx_deletion_requests_user",
+            columns=["user_id", "state"],
+            if_not_exists=True,
+        ),
     ]
     requested_by: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     scope: Annotated[str, UseSqlType(VarCharType(length=32))] = SCOPE_ALL
@@ -140,7 +144,11 @@ class AsyncDeletionRequest(IntegerPKMixin, DefaultTimestampMixin, AsyncActiveRec
     user_id: Annotated[
         int,
         UseSqlType(IntegerType()),
-        UseIndex(name="idx_deletion_requests_user", columns=["user_id", "state"], if_not_exists=True),
+        UseIndex(
+            name="idx_deletion_requests_user",
+            columns=["user_id", "state"],
+            if_not_exists=True,
+        ),
     ]
     requested_by: Annotated[Optional[int], UseSqlType(IntegerType())] = None
     scope: Annotated[str, UseSqlType(VarCharType(length=32))] = SCOPE_ALL
@@ -525,6 +533,28 @@ async def _purge_credentials_and_profile_async(user) -> Dict[str, int]:
     return counts
 
 
+def _surviving_actor(actor_user_id: Optional[int]) -> Optional[int]:
+    """The actor id, but only while that user row still exists.
+
+    ``audit_log.actor_user_id`` references ``users(id)``, and a completion
+    event that follows the erasure of its own actor cannot name it: the row
+    would break the foreign key. The erasure is the point of the request, so
+    the completion row records the action and leaves the actor empty.
+    """
+    if actor_user_id is None:
+        return None
+    return actor_user_id if User.find_one(actor_user_id) is not None else None
+
+
+async def _surviving_actor_async(actor_user_id: Optional[int]) -> Optional[int]:
+    """Async twin of :func:`_surviving_actor`."""
+    if actor_user_id is None:
+        return None
+    return (
+        actor_user_id if await AsyncUser.find_one(actor_user_id) is not None else None
+    )
+
+
 def complete_deletion(
     request: DeletionRequest, actor_user_id: Optional[int] = None
 ) -> Dict[str, int]:
@@ -554,7 +584,7 @@ def complete_deletion(
         EVENT_DELETION_COMPLETED,
         entity_type="user",
         entity_id=request.user_id,
-        actor_user_id=actor_user_id,
+        actor_user_id=_surviving_actor(actor_user_id),
         after={
             "request_id": request.id,
             "scope": request.scope,
@@ -589,7 +619,7 @@ async def complete_deletion_async(
         EVENT_DELETION_COMPLETED,
         entity_type="user",
         entity_id=request.user_id,
-        actor_user_id=actor_user_id,
+        actor_user_id=await _surviving_actor_async(actor_user_id),
         after={
             "request_id": request.id,
             "scope": request.scope,

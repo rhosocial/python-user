@@ -6,19 +6,19 @@ process: three versions, one per capability domain, each building the
 statements it needs and handing them to ``ctx.apply``.  Importing this module
 imports the capability modules so their tables are registered.
 
-Deploy with the ActiveRecord CLI::
+Function migrations are a programmatic form: an application that holds a
+configured backend calls :func:`run_migrations` / :func:`run_migrations_async`
+directly.  The command line runs **class** migrations
+(:class:`rhosocial.activerecord.backend.migration.NamedMigration`), so a
+deployment provisions the same schema from
+:mod:`rhosocial.user.ddl.migrations`:
 
-    rhosocial-activerecord migrate \\
-        rhosocial.user.migrations:create_identity_tables \\
-        rhosocial.user.migrations:create_rbac_tables \\
-        rhosocial.user.migrations:create_audit_tables \\
-        --backend-class <backend> --config-class <config> --config ...
+    python -m rhosocial.activerecord.backend.impl.<backend> named-migration \\
+        rhosocial.user.ddl.migrations --record-store ./migrations.json --all
 
-Module-level functions do not need ``--model``; the CLI builds the connection
-from the explicit backend and config options.
-
-Tests and applications that already hold a configured backend can call
-:func:`run_migrations` / :func:`run_migrations_async` directly.
+The two forms describe the same versions (``v001`` … ``v004``); the class
+form adds the foreign-key repair step that a fresh schema already carries
+inline.
 """
 
 from typing import Optional, Sequence

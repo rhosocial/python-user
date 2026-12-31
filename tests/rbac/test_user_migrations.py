@@ -37,6 +37,7 @@ EXPECTED_TABLES = {
     "audit_log",
     "deletion_requests",
     "identity_tombstones",
+    "local_tokens",
 }
 
 
@@ -175,30 +176,24 @@ async def test_async_group_records_the_sync_fqn(core_async_db, tmp_path):
 def test_activerecord_cli_migrate_up_and_down(tmp_path):
     database = tmp_path / "user.db"
     records = tmp_path / "records.json"
-    function_fqns = [
-        f"rhosocial.user.migrations:{function.__name__}" for function in SYNC_MIGRATIONS
-    ]
     common = [
         sys.executable,
         "-m",
-        "rhosocial.activerecord.cli",
-        "migrate",
-        *function_fqns,
-        "--backend-class",
-        "rhosocial.activerecord.backend.impl.sqlite.backend:SQLiteBackend",
-        "--config-class",
-        "rhosocial.activerecord.backend.impl.sqlite.config:SQLiteConnectionConfig",
-        "--config",
-        f"database={database}",
+        "rhosocial.activerecord.backend.impl.sqlite",
+        "named-migration",
+        "rhosocial.user.ddl.migrations",
+        "--db-file",
+        str(database),
         "--record-store",
         str(records),
+        "--all",
     ]
 
     up = subprocess.run(common, capture_output=True, text=True)
     assert up.returncode == 0, up.stderr
-    assert "applied v001_identity_tables" in up.stdout
-    assert "applied v003_audit_tables" in up.stdout
-    assert "applied v004_foreign_keys" in up.stdout
+    assert "4/4 migrations applied (up)" in up.stdout
+    for version in ("v001_identity_tables", "v003_audit_tables", "v004_foreign_keys"):
+        assert version in up.stdout
 
     backend = _sqlite_backend(database)
     try:
@@ -219,8 +214,9 @@ def test_activerecord_cli_migrate_up_and_down(tmp_path):
         common + ["--direction", "down"], capture_output=True, text=True
     )
     assert down.returncode == 0, down.stderr
-    assert "rolled back v003_audit_tables" in down.stdout
-    assert "rolled back v004_foreign_keys" in down.stdout
+    assert "4/4 migrations applied (down)" in down.stdout
+    for version in ("v001_identity_tables", "v003_audit_tables", "v004_foreign_keys"):
+        assert version in down.stdout
 
     backend = _sqlite_backend(database)
     try:
