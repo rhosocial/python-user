@@ -3,9 +3,9 @@
 All three modules are optional: import them to register their tables.
 
 ```python
-from rhosocial.user.rbac import groups   # RBAC1 inheritance
-from rhosocial.user.rbac import rebac    # relation tuples
-from rhosocial.user.rbac import audits   # permission_audits
+from rhosocial.user.models.rbac import groups   # RBAC1 inheritance
+from rhosocial.user.models.rbac import rebac    # relation tuples
+from rhosocial.user.models.rbac import audits   # permission_audits
 ```
 
 ## Default policy
@@ -41,7 +41,7 @@ A group carries roles; a user in a child group inherits the roles attached to
 every ancestor group.
 
 ```python
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
 
 parent = Group(name="Admins"); parent.save()
 child = Group(name="SuperAdmins", parent_id=parent.id); child.save()
@@ -104,8 +104,8 @@ Permission(name="edit_draft", resource="doc", action="edit",
 `on_decision` callback to it:
 
 ```python
-from rhosocial.user.rbac import audits          # registers permission_audits
-from rhosocial.user.rbac.audits import PermissionAudit
+from rhosocial.user.models.rbac import audits          # registers permission_audits
+from rhosocial.user.models.rbac.audits import PermissionAudit
 from rhosocial.user.rbac import PermissionChecker
 
 

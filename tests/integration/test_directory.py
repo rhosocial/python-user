@@ -13,11 +13,11 @@ from rhosocial.user.integration.directory import (
     DirectoryUser,
     PermissionCatalogEntry,
 )
-from rhosocial.user.integration.migrations import (
+from rhosocial.user.models.integration.migrations import (
     create_directory_deletions,
     create_directory_projection_tables,
 )
-from rhosocial.user.integration.tombstones import (
+from rhosocial.user.models.integration.tombstones import (
     AsyncDirectoryDeletionRow,
     DirectoryDeletionRow,
 )

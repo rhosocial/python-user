@@ -26,9 +26,9 @@ lines, enabling interop with the Casbin ecosystem::
 
 from typing import Any, Dict
 
-from ..identity.models import User
+from ..models.identity.models import User
 from .._sources import SOURCES
-from .models import Role, Permission, UserRole, RolePermission
+from ..models.rbac.models import Role, Permission, UserRole, RolePermission
 
 
 def _bind(backend, models) -> None:
@@ -101,7 +101,7 @@ def export_policy(backend) -> Dict[str, Any]:
     }
 
     if "groups" in SOURCES:
-        from .groups import Group, UserGroup, GroupRole
+        from ..models.rbac.groups import Group, UserGroup, GroupRole
         _bind(backend, [Group, UserGroup, GroupRole])
         groups = Group.query().all()
         group_by_id = {g.id: g.name for g in groups}
@@ -121,7 +121,7 @@ def export_policy(backend) -> Dict[str, Any]:
         ]
 
     if "relation_tuples" in SOURCES:
-        from .rebac import RelationTuple
+        from ..models.rbac.rebac import RelationTuple
         _bind(backend, [RelationTuple])
         policy["relation_tuples"] = [
             f"{t.resource_type}:{t.object_id}#{t.relation}@"
@@ -220,7 +220,7 @@ def import_policy(
                 counts["user_roles"] += 1
 
     if "groups" in SOURCES:
-        from .groups import Group, UserGroup, GroupRole
+        from ..models.rbac.groups import Group, UserGroup, GroupRole
         _bind(backend, [Group, UserGroup, GroupRole])
         group_map = {g.name: g.id for g in Group.query().all()}
         for entry in policy.get("groups", []):
@@ -252,7 +252,7 @@ def import_policy(
                     counts["user_groups"] += 1
 
     if "relation_tuples" in SOURCES:
-        from .rebac import RelationTuple
+        from ..models.rbac.rebac import RelationTuple
         RelationTuple.__backend__ = backend
         for tup in policy.get("relation_tuples", []):
             try:

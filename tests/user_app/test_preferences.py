@@ -3,7 +3,7 @@
 
 import pytest
 
-from rhosocial.user.identity.models import AsyncUser
+from rhosocial.user.models.identity.models import AsyncUser
 from rhosocial.user_app.models import AsyncAppUser
 from rhosocial.user_app.preferences import (
     AsyncUserPreferences,

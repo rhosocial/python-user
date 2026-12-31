@@ -23,13 +23,28 @@ rhosocial-activerecord.
   audits, guarded by the local RBAC graph; assigning a role is a
   CSRF-protected POST.
 - **Re-appliable provisioning**: the named query
-  `rhosocial.user.ddl.queries.create_index` takes `if_not_exists` (omitted
+  `rhosocial.user.models.impl.postgres.schema.create_index` takes `if_not_exists` (omitted
   keeps the index declaration, so existing output is unchanged), and
   `user_infos.status` now renders `DEFAULT 'active'` so a raw insert or a
   backfill lands where an ORM write does.
 
 ### Changed
 
+- **The ActiveRecord side lives under `models/`, the vendor side under
+  `models/impl/<vendor>`.** Every model definition and its data logic moved to
+  `rhosocial.user.models.{identity,rbac,audit,integration}` (plus
+  `rhosocial.user.models.links`); the DDL named queries and the ordered
+  migrations moved to `rhosocial.user.models.impl.postgres.{schema,migration}`
+  (declarations → statements translation: `.ddl`). PostgreSQL is the only
+  supported vendor, so a second one becomes a sibling package under
+  `models/impl/` rather than another branch inside `postgres/`. Old paths
+  (`rhosocial.user.schema`, `.migrations`, `._ddl`, `.links`,
+  `rhosocial.user.ddl.*`, and the module spellings of the moved identity/rbac
+  tables) are gone — no re-export shims. `identity`/`rbac`/`audit`/`integration`
+  keep the contracts that touch no ORM (session codec, login surface, decision
+  engine, snapshot DTO) and still re-export the models they anchor. The
+  in-process namespace creator is now `schema.create_namespace(_async)` so it
+  does not collide with the `create_schema` named query it applies.
 - **PostgreSQL is the only supported backend.** The `mysql`, `mariadb`,
   `firebird`, `sqlserver`, `oracle` and `all-backends` extras are removed;
   `postgres` remains, and SQLite is kept only as the zero-configuration
@@ -74,8 +89,8 @@ rhosocial-activerecord.
   backend extras are not provided.
 - The DDL layer targets `base.derivation`: models declare field facts,
   `schema.create_statements()` turns them into `CREATE` / `DROP` statements,
-  and `rhosocial.user.migrations` adds versions, dependencies and a group
-  transaction.
+  and `rhosocial.user.models.impl.postgres.migration` adds versions,
+  dependencies and a group transaction.
 - Backend FQNs are PEP 420 packages: classes come from `<fqn>.backend`, the
   connection config from `<fqn>.config`.
 - Columns that take part in a primary key, `UNIQUE` constraint or index are

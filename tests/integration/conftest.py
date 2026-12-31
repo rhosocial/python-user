@@ -19,11 +19,11 @@ from rhosocial.activerecord.backend.impl.sqlite.backend import (
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
 from rhosocial.activerecord.backend.migration import MigrationDirection
 
-from rhosocial.user.integration.migrations import (
+from rhosocial.user.models.integration.migrations import (
     run_migrations,
     run_migrations_async,
 )
-from rhosocial.user.integration.projection import (
+from rhosocial.user.models.integration.projection import (
     AppGroup,
     AppGroupMember,
     AppUser,
@@ -33,7 +33,7 @@ from rhosocial.user.integration.projection import (
     AsyncDirectoryState,
     DirectoryState,
 )
-from rhosocial.user.integration.tombstones import (
+from rhosocial.user.models.integration.tombstones import (
     AsyncDirectoryDeletionRow,
     DirectoryDeletionRow,
 )

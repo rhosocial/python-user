@@ -3,8 +3,8 @@
 
 import pytest
 
-from rhosocial.user.rbac.models import AsyncUserRole, AsyncRolePermission
-from rhosocial.user.rbac.groups import AsyncGroup, AsyncUserGroup
+from rhosocial.user.models.rbac.models import AsyncUserRole, AsyncRolePermission
+from rhosocial.user.models.rbac.groups import AsyncGroup, AsyncUserGroup
 
 from helpers import make_user_async, make_role_async
 
@@ -24,7 +24,7 @@ class TestAsyncRelations:
 
     @pytest.mark.asyncio
     async def test_role_permission_many_to_many(self, async_db):
-        from rhosocial.user.rbac.models import AsyncPermission
+        from rhosocial.user.models.rbac.models import AsyncPermission
         r = await make_role_async("admin")
         p = AsyncPermission(name="read_doc", resource="doc", action="read")
         await p.save()

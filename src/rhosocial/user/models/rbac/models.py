@@ -1,4 +1,4 @@
-# src/rhosocial/user/rbac/models.py
+# src/rhosocial/user/models/rbac/models.py
 """RBAC core models — roles, permissions and their assignments.
 
 - ``Role`` / ``Permission`` are global entities with unique names;
@@ -10,9 +10,9 @@
 
 Optional modules extend this core and register on import:
 
-    from rhosocial.user.rbac import groups   # group inheritance (RBAC1)
-    from rhosocial.user.rbac import rebac    # relation tuples (Zanzibar)
-    from rhosocial.user.rbac import audits   # permission decision log
+    from rhosocial.user.models.rbac import groups   # group inheritance (RBAC1)
+    from rhosocial.user.models.rbac import rebac    # relation tuples (Zanzibar)
+    from rhosocial.user.models.rbac import audits   # permission decision log
 """
 
 from typing import ClassVar, Literal, Optional
@@ -44,7 +44,7 @@ from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
 
-from .._sources import register_source
+from ..._sources import register_source
 
 _RELATION_CACHE = CacheConfig(enabled=True, ttl=300, max_size=100)
 

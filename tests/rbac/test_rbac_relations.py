@@ -5,14 +5,14 @@ Mirrored by test_rbac_relations_async.py.
 """
 
 from rhosocial.activerecord.relation import HasMany, BelongsTo
-from rhosocial.user.identity.models import User
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.rbac.models import (
     Role,
     Permission,
     UserRole,
     RolePermission,
 )
-from rhosocial.user.rbac.groups import Group, UserGroup, GroupRole
+from rhosocial.user.models.rbac.groups import Group, UserGroup, GroupRole
 
 from helpers import make_user, make_role, grant, assign
 

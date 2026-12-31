@@ -28,7 +28,7 @@ the same username or email.
 
 ## `user_infos` table is missing
 
-`user_infos` appears only when `rhosocial.user.identity.profile` is imported
+`user_infos` appears only when `rhosocial.user.models.identity.profile` is imported
 (the reference application re-exports it from `rhosocial.user_app.profile`).
 If you imported only `rhosocial.user.identity`, only `users` exists.
 Call `create_all()` after importing the modules you use.
@@ -38,7 +38,7 @@ Call `create_all()` after importing the modules you use.
 Optional modules register on import. Import them before `create_all()`:
 
 ```python
-from rhosocial.user.rbac import groups, rebac, audits
+from rhosocial.user.models.rbac import groups, rebac, audits
 from rhosocial.user import audit
 ```
 
@@ -50,7 +50,7 @@ the checker with a shorter TTL.
 
 ## `RuntimeError: relation tuples are not available`
 
-ReBAC was used without importing `rhosocial.user.rbac.rebac` (or its models
+ReBAC was used without importing `rhosocial.user.models.rbac.rebac` (or its models
 are not bound to a backend). Import the module and assign
 `RelationTuple.__backend__`.
 

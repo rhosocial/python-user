@@ -18,7 +18,7 @@
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import (
+from rhosocial.user.models.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 
@@ -34,8 +34,8 @@ user_info(alice).status
 ## 可选模块
 
 ```python
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
 ```
 
 - `password_auths` 保存带版本的 scrypt 哈希；轮换会追加新的活跃行并停用旧行。

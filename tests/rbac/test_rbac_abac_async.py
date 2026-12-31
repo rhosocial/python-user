@@ -4,8 +4,8 @@
 import pytest
 
 from rhosocial.user.rbac.checker import AsyncPermissionChecker
-from rhosocial.user.rbac.audits import AsyncPermissionAudit
-from rhosocial.user.rbac.models import AsyncUserRole
+from rhosocial.user.models.rbac.audits import AsyncPermissionAudit
+from rhosocial.user.models.rbac.models import AsyncUserRole
 
 from helpers import make_user_async, make_role_async, grant_async
 

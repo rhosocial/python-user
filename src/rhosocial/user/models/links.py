@@ -1,4 +1,4 @@
-# src/rhosocial/user/links.py
+# src/rhosocial/user/models/links.py
 """Opt-in cross-module relation links.
 
 Base entities ship relation-free so every domain stands alone. When an
@@ -8,7 +8,7 @@ factory injects both the descriptor and its annotation into the created class
 namespace, which the core metaclass requires for forward-reference resolution.
 
 Nothing in the framework imports this module: links are purely consumer-side.
-The ``groups`` variant requires ``rhosocial.user.rbac.groups`` to be imported.
+The ``groups`` variant requires ``rhosocial.user.models.rbac.groups`` to be imported.
 """
 
 from typing import ClassVar

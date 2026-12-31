@@ -11,7 +11,7 @@ from rhosocial.activerecord.backend.migration import MigrationDirection
 from rhosocial.activerecord.backend.options import ExecutionOptions
 from rhosocial.activerecord.backend.schema import StatementType
 
-from rhosocial.user.migrations import (
+from rhosocial.user.models.impl.postgres.migration import (
     SYNC_MIGRATIONS,
     create_audit_tables,
     create_identity_tables,
@@ -169,7 +169,7 @@ async def test_async_group_records_the_sync_fqn(core_async_db, tmp_path):
         "v004_foreign_keys",
     ]
     assert records[0].migration_fqn == (
-        "rhosocial.user.migrations:create_identity_tables"
+        "rhosocial.user.models.impl.postgres.migration:create_identity_tables"
     )
 
 
@@ -181,7 +181,7 @@ def test_activerecord_cli_migrate_up_and_down(tmp_path):
         "-m",
         "rhosocial.activerecord.backend.impl.sqlite",
         "named-migration",
-        "rhosocial.user.ddl.migrations",
+        "rhosocial.user.models.impl.postgres.migration",
         "--db-file",
         str(database),
         "--record-store",

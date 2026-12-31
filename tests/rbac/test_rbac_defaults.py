@@ -5,7 +5,7 @@ The preset is definitions only -- no users, no groups -- so these tests seed
 into a fresh schema and then assign the roles the way a deployment would.
 """
 
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 from rhosocial.user.rbac.checker import PermissionChecker
 from rhosocial.user.rbac.defaults import (
     DEFAULT_PERMISSIONS,
@@ -13,7 +13,7 @@ from rhosocial.user.rbac.defaults import (
     DEFAULT_ROLE_PERMISSIONS,
     seed_default_rbac,
 )
-from rhosocial.user.rbac.models import Permission, Role, RolePermission
+from rhosocial.user.models.rbac.models import Permission, Role, RolePermission
 
 from helpers import assign, make_user
 

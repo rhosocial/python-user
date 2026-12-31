@@ -1,7 +1,7 @@
-# src/rhosocial/user/identity/profile.py
+# src/rhosocial/user/models/identity/profile.py
 """The optional profile: the human-readable half of an identity.
 
-:class:`~rhosocial.user.identity.models.User` deliberately carries only an id,
+:class:`~rhosocial.user.models.identity.models.User` deliberately carries only an id,
 timestamps and the session epoch.  A standalone deployment, however, signs
 people in by name and needs a place to record that they are disabled, so the
 attributes every such deployment needs live in this optional module:
@@ -26,7 +26,7 @@ attributes every such deployment needs live in this optional module:
 The table is registered as an ``identity`` DDL source when this module is
 imported, exactly like the other optional modules (``password``,
 ``federation``, ``token``, ...).  That is the whole opt-in: ``rar-user init``
-and :func:`rhosocial.user.schema.create_all` create ``user_infos`` for whoever
+and :func:`rhosocial.user.models.impl.postgres.schema.create_all` create ``user_infos`` for whoever
 imported this module, and nobody else's schema grows a table it did not ask for.
 
 It is an *example* as much as a prescription: an application may keep the
@@ -60,10 +60,10 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import DefaultTimestampMixin
 
-from .._sources import register_source
-from ..events import emit, emit_async
+from ..._sources import register_source
+from ...events import emit, emit_async
 from .models import AsyncUser, User
-from .session import (
+from ...identity.session import (
     ACTIVE_STATUS,
     AsyncSessionEpoch,
     DISABLED_STATUS,
@@ -453,7 +453,7 @@ class AccountRecord:
     So they share one transaction: either all three rows commit or none does.
     That is what this class is for, on both rails; :class:`ProfileRecord` /
     :class:`AsyncProfileRecord` stay the helpers for an account *without*
-    credentials, and :func:`rhosocial.user.identity.password.set_password`
+    credentials, and :func:`rhosocial.user.models.identity.password.set_password`
     stays the helper for rotating a credential afterwards.
 
     ``password=None`` (the default) creates no credential.  A fresh account has

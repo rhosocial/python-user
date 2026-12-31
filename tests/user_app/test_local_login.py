@@ -24,7 +24,7 @@ from rhosocial.user.identity.session import (
     SessionCodec,
 )
 from rhosocial.user.identity.web import LocalLoginSurface
-from rhosocial.user.identity import password as password_module
+from rhosocial.user.models.identity import password as password_module
 from rhosocial.user.identity import session as session_module
 from rhosocial.user_app import web as web_module
 from rhosocial.user_app.settings import Settings

@@ -11,8 +11,8 @@ from rhosocial.user_app.management import (
     update_user_profile_async,
 )
 from rhosocial.user_app.profile import create_user_async
-from rhosocial.user.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
-from rhosocial.user.rbac.models import AsyncRole, AsyncUserRole
+from rhosocial.user.models.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
+from rhosocial.user.models.rbac.models import AsyncRole, AsyncUserRole
 
 
 async def _with_role(username: str, role_name: str):

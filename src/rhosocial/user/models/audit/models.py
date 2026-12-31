@@ -1,4 +1,4 @@
-# src/rhosocial/user/audit/models.py
+# src/rhosocial/user/models/audit/models.py
 """Append-only audit log.
 
 One row per recorded change. Rows are never updated or deleted by the
@@ -25,7 +25,7 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
+from ..._sources import register_source
 
 
 def _now() -> datetime:

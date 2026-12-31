@@ -32,8 +32,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from rhosocial.agentplane.security.csrf.base import CsrfConfig, check
-from rhosocial.user.identity import federation
-from rhosocial.user.identity.models import AsyncUser
+from rhosocial.user.models.identity import federation
+from rhosocial.user.models.identity.models import AsyncUser
 from rhosocial.user.identity.session import (
     AsyncLocalSessionVerifier,
     AsyncUserAccountSource,
@@ -71,7 +71,7 @@ from .management import (
     update_user_profile_async,
 )
 from rhosocial.user.rbac.checker import AsyncPermissionChecker
-from rhosocial.user.rbac.models import AsyncRole
+from rhosocial.user.models.rbac.models import AsyncRole
 
 from .app import build_application
 from .bootstrap import configure_async_models

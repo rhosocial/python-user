@@ -11,13 +11,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 from rhosocial.user.identity.session import (
     AsyncUserAccountSource,
     UserAccountSource,
     LocalSessionCodec,
 )
-from rhosocial.user.identity.token import (
+from rhosocial.user.models.identity.token import (
     LocalScopes,
     LocalToken,
     LocalTokenDigest,
@@ -29,7 +29,7 @@ from rhosocial.user.identity.token import (
     AsyncLocalTokenIssuer,
     AsyncLocalTokenVerifier,
 )
-from rhosocial.user.schema import sources_by_domain
+from rhosocial.user.models.impl.postgres.schema import sources_by_domain
 from rhosocial.user_app.profile import AsyncUserInfo, UserInfo
 
 from helpers import make_user, make_user_async
@@ -42,7 +42,7 @@ class TestTable:
         assert "local_tokens" in sources_by_domain()["identity"]
 
     def test_the_migration_group_creates_it_with_the_other_tables(self):
-        from rhosocial.user.ddl.migrations import IdentityTables
+        from rhosocial.user.models.impl.postgres.migration import IdentityTables
 
         assert "local_tokens" in IdentityTables().tables()
 
@@ -50,7 +50,7 @@ class TestTable:
         from rhosocial.activerecord.backend.impl.sqlite.backend import SQLiteBackend
         from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
         from rhosocial.activerecord.backend.named_expression import resolve_named_expression
-        from rhosocial.user.ddl.queries import NamedStatements
+        from rhosocial.user.models.impl.postgres.schema import NamedStatements
 
         backend = SQLiteBackend(SQLiteConnectionConfig(database=":memory:"))
         sql = resolve_named_expression(

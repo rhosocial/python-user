@@ -118,7 +118,7 @@ class AppTag(DefaultTimestampMixin, ActiveRecord):
 参数，而不是改它：
 
 ```python
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user.models.identity.profile import create_user, find_by_username
 
 alice = create_user("alice", "a@x.io", model=AppUserInfo)
 find_by_username("alice", model=AppUserInfo)
@@ -136,11 +136,11 @@ find_by_username("alice", model=AppUserInfo)
 ## 四、跨模块关系一律按需组合
 
 基础实体（`User`、`Role` 等核心表）不声明跨模块导航描述符。需要
-`user.info()` / `user.user_roles()` 时用 `rhosocial.user.links` 的工厂：
+`user.info()` / `user.user_roles()` 时用 `rhosocial.user.models.links` 的工厂：
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user.links import user_with_profile
+from rhosocial.user.models.links import user_with_profile
 
 LinkedUser = user_with_profile(User)
 user = LinkedUser.find_one(1)
@@ -182,7 +182,7 @@ def user_with_app_tag(base=User):
 建表流程是"注册 → 派生 → 执行"，二次开发不要另起一套：
 
 ```python
-from rhosocial.user.schema import (
+from rhosocial.user.models.impl.postgres.schema import (
     create_all, create_statements, registered_domains,
 )
 
@@ -195,7 +195,7 @@ create_statements(backend, sources=[...])   # 只拿语句不执行
 
 ```python
 from rhosocial.activerecord.backend.migration import migration
-from rhosocial.user.migrations import run_migrations
+from rhosocial.user.models.impl.postgres.migration import run_migrations
 
 @migration(
     "v004_app_tables",

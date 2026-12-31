@@ -4,13 +4,13 @@
 A backend belongs to one rail.  Calling the synchronous entry point with
 an asynchronous backend does not fail loudly on its own — it builds a coroutine
 nobody awaits, so nothing is written and only a ``RuntimeWarning`` says so.
-:class:`rhosocial.user.schema.StatementPlan` therefore refuses the wrong rail
+:class:`rhosocial.user.models.impl.postgres.schema.StatementPlan` therefore refuses the wrong rail
 up front, and the asynchronous entry point refuses a synchronous backend the
 same way.
 
 Provisioning into a named schema has two halves that used to be one hand-written
 step in each application: the ``CREATE SCHEMA IF NOT EXISTS`` namespace and the
-tables qualified with it.  ``rhosocial.user.ddl.queries.create_schema`` is the
+tables qualified with it.  ``rhosocial.user.models.impl.postgres.schema.create_schema`` is the
 first half's single definition (here, once), and ``create_all(..., schema=…)``
 applies both; a dialect without a schema namespace refuses rather than
 rendering a statement the engine cannot run.
@@ -30,19 +30,19 @@ from rhosocial.activerecord.backend.impl.sqlite.backend import (
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
 from rhosocial.activerecord.backend.options import ExecutionOptions
 from rhosocial.activerecord.backend.schema import StatementType
-from rhosocial.user.ddl.migrations import IdentityTables
-from rhosocial.user.ddl.queries import NamedStatements
-from rhosocial.user.ddl.queries import create_schema as create_schema_query
-from rhosocial.user.identity.models import AsyncUser, User
-from rhosocial.user.identity.profile import AsyncUserInfo, UserInfo
-from rhosocial.user.schema import (
+from rhosocial.user.models.impl.postgres.migration import IdentityTables
+from rhosocial.user.models.impl.postgres.schema import NamedStatements
+from rhosocial.user.models.impl.postgres.schema import create_schema as create_schema_query
+from rhosocial.user.models.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.profile import AsyncUserInfo, UserInfo
+from rhosocial.user.models.impl.postgres.schema import (
     BackendTrack,
     BackendTrackError,
     StatementPlan,
     create_all,
     create_all_async,
-    create_schema,
-    create_schema_async,
+    create_namespace,
+    create_namespace_async,
     create_statements,
     drop_all,
     drop_all_async,
@@ -169,13 +169,13 @@ class TestSchemaNamespace:
     def test_the_executor_refuses_a_schemaless_backend(self):
         backend = SQLiteBackend(_sqlite_config())
         with pytest.raises(UnsupportedFeatureError, match="CREATE SCHEMA"):
-            create_schema(backend, SCHEMA)
+            create_namespace(backend, SCHEMA)
         assert _tables(backend) == []
 
     async def test_the_async_executor_refuses_a_schemaless_backend(self):
         backend = AsyncSQLiteBackend(_sqlite_config())
         with pytest.raises(UnsupportedFeatureError, match="CREATE SCHEMA"):
-            await create_schema_async(backend, SCHEMA)
+            await create_namespace_async(backend, SCHEMA)
 
     def test_the_create_hook_emits_the_namespace_first(self):
         """``create_statements`` is what ``create_all`` executes, in order."""

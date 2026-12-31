@@ -1,4 +1,4 @@
-# src/rhosocial/user/identity/federation.py
+# src/rhosocial/user/models/identity/federation.py
 """External identity links — optional federation module.
 
 Adopt-by-import: importing this module registers the
@@ -10,7 +10,7 @@ OAuth token exchange / redirect flows belong to the application layer; this
 module only stores and queries the link.
 
 Linking is refused for an identity that a completed deletion tombstoned
-(:mod:`rhosocial.user.identity.deletion`): a later OAuth callback must not
+(:mod:`rhosocial.user.models.identity.deletion`): a later OAuth callback must not
 silently recreate an account the user asked to have erased. The tombstone check
 only runs when the deletion module was adopted (its table is registered), so
 this module keeps working on its own.
@@ -37,7 +37,7 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
+from ..._sources import register_source
 
 #: Provider name for the Keycloak-issued subject (``sub``). The application
 #: layer performs the OAuth flow; this module only stores the link.
@@ -100,7 +100,7 @@ class AsyncExternalIdentity(
 
 def _refuse_tombstoned(provider: str, subject: str) -> None:
     """Refuse a deleted identity, when the deletion module is adopted."""
-    from .._sources import SOURCES
+    from ..._sources import SOURCES
     if "identity_tombstones" not in SOURCES:
         return
     from .deletion import raise_if_tombstoned
@@ -108,7 +108,7 @@ def _refuse_tombstoned(provider: str, subject: str) -> None:
 
 
 async def _refuse_tombstoned_async(provider: str, subject: str) -> None:
-    from .._sources import SOURCES
+    from ..._sources import SOURCES
     if "identity_tombstones" not in SOURCES:
         return
     from .deletion import raise_if_tombstoned_async

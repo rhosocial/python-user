@@ -1,9 +1,9 @@
-# src/rhosocial/user/rbac/audits.py
+# src/rhosocial/user/models/rbac/audits.py
 """Optional RBAC module: permission decision log.
 
 Adopt-by-import:
 
-    from rhosocial.user.rbac import audits
+    from rhosocial.user.models.rbac import audits
 
 Registering this module adds ``permission_audits``. The checker does not
 write here by itself — applications wire ``PermissionChecker(on_decision=...)``
@@ -27,7 +27,7 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
+from ..._sources import register_source
 
 
 @register_source("rbac")

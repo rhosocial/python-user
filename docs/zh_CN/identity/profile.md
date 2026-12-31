@@ -1,6 +1,6 @@
 # 可选信息表
 
-`user_infos` 是库的可选信息表模块（`rhosocial.user.identity.profile`）：每用户一行，包含：
+`user_infos` 是库的可选信息表模块（`rhosocial.user.models.identity.profile`）：每用户一行，包含：
 
 - `user_id` — 主键，**非**自增，外键指向 `users.id`（`CASCADE`），资料随账户一起删除；
 - `username` — `UNIQUE`；
@@ -23,7 +23,7 @@
 因此登录、会话与令牌一律拒绝。确实不维护信息行的部署需要显式退出：
 
 ```python
-from rhosocial.user.identity.profile import AsyncUserInfo
+from rhosocial.user.models.identity.profile import AsyncUserInfo
 from rhosocial.user.identity.session import AsyncUserAccountSource
 
 # 默认：要求信息行，缺行即视为不可用
@@ -47,7 +47,7 @@ accounts = AsyncUserAccountSource(require_profile=False)
 ## Helper
 
 ```python
-from rhosocial.user.identity.profile import UserInfo, create_user
+from rhosocial.user.models.identity.profile import UserInfo, create_user
 
 alice = create_user("alice", "alice@acme.io", display_name="Alice")
 ```
@@ -99,7 +99,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user.models.identity.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -119,8 +119,8 @@ from rhosocial.activerecord.backend.expression import ColumnUniqueConstraint
 from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
-from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.identity.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

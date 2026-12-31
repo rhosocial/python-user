@@ -1,8 +1,10 @@
-# `rhosocial.user.identity` — the identity anchor
+# `rhosocial.user.models.identity` — the identity anchor
 
 `identity` models users. The core is one table: `users`, one row per user.
 Everything else in this package is optional and registers only when its
-module is imported.
+module is imported. The `rhosocial.user.identity` package keeps the domain
+facade (`from rhosocial.user.identity import User`), the session codec and the
+mountable login surface.
 
 ## Core model
 
@@ -20,7 +22,7 @@ the row. A password change or a deactivation bumps it.
 
 ## Profile (optional)
 
-`rhosocial.user.identity.profile` registers `user_infos`: `user_id` (primary
+`rhosocial.user.models.identity.profile` registers `user_infos`: `user_id` (primary
 key, foreign key to `users.id` with `CASCADE`), unique `username` and `email`,
 `display_name` and `status` (`active` / `disabled`, indexed). The status is
 what the local session and token verifiers read, so a disabled account refuses
@@ -30,12 +32,12 @@ twins.
 
 ## Credentials (optional)
 
-`rhosocial.user.identity.password` registers `password_auths` and provides
+`rhosocial.user.models.identity.password` registers `password_auths` and provides
 `set_password` / `check_password`. Hashes are self-describing
 (`scrypt$N$r$p$salt$hash`), rotation appends a new active row and deactivates
 the previous one.
 
-`rhosocial.user.identity.federation` registers `external_identities`, mapping
+`rhosocial.user.models.identity.federation` registers `external_identities`, mapping
 `(provider, subject)` to one user, enforced by `UNIQUE(provider, subject)`.
 
 ## Entities
@@ -65,9 +67,9 @@ application needs; the base model stays free of navigation descriptors.
 | Import | Tables registered |
 |---|---|
 | `rhosocial.user.identity` | `users` |
-| `rhosocial.user.identity.profile` | `user_infos` |
-| `rhosocial.user.identity.password` | `password_auths` |
-| `rhosocial.user.identity.federation` | `external_identities` |
+| `rhosocial.user.models.identity.profile` | `user_infos` |
+| `rhosocial.user.models.identity.password` | `password_auths` |
+| `rhosocial.user.models.identity.federation` | `external_identities` |
 
 `create_all(backend)` builds exactly the registered set. `run_migrations(backend)`
 targets the framework's full schema and imports the optional modules itself;

@@ -10,7 +10,7 @@ from typing import ClassVar
 
 from rhosocial.activerecord.model import AsyncActiveRecord
 from rhosocial.activerecord.relation import AsyncHasOne, HasOne
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 
 from .profile import AsyncUserInfo, UserInfo
 

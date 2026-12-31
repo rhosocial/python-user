@@ -11,7 +11,7 @@ from ._common import add_connection_args, resolve_backend
 def sync(args):
     """Pull one snapshot and apply it to this application's projection."""
     from rhosocial.user.integration.client import SnapshotError, SnapshotHttpClient
-    from rhosocial.user.integration.projection import (
+    from rhosocial.user.models.integration.projection import (
         AppGroup,
         AppGroupMember,
         AppUser,
@@ -61,7 +61,7 @@ def sync(args):
 
 def init(args):
     """Create the integration tables in this database (one-time setup)."""
-    from rhosocial.user.integration.migrations import run_migrations
+    from rhosocial.user.models.integration.migrations import run_migrations
 
     backend = resolve_backend(args)
     record_store = None

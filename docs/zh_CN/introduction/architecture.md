@@ -5,28 +5,38 @@
 
 ```text
 src/rhosocial/user/
-├── identity/          users（核心）
-│   ├── models.py      User 模型 + 字段声明
-│   ├── profile.py     可选：user_infos（username / email / status）
-│   ├── password.py    可选：password_auths
-│   └── federation.py  可选：external_identities
-├── rbac/              roles / permissions / user_roles / role_permissions
-│   ├── models.py      核心模型 + 字段声明
-│   ├── checker.py     PermissionChecker / AsyncPermissionChecker
-│   ├── policy.py      export_policy / import_policy
-│   ├── groups.py      可选：groups / user_groups / group_roles
-│   ├── rebac.py       可选：relation_tuples
-│   └── audits.py      可选：permission_audits
-├── audit/             可选：audit_log + 事件总线写入器
+├── models/            全部 ActiveRecord 定义与其数据逻辑
+│   ├── identity/      users（核心）
+│   │   ├── models.py      User 模型 + 字段声明
+│   │   ├── profile.py     可选：user_infos（username / email / status）
+│   │   ├── password.py    可选：password_auths
+│   │   ├── federation.py  可选：external_identities
+│   │   ├── token.py       可选：local_tokens
+│   │   └── deletion.py    可选：删除请求 / 墓碑
+│   ├── rbac/          roles / permissions / user_roles / role_permissions
+│   │   ├── models.py      核心模型 + 字段声明
+│   │   ├── groups.py      可选：groups / user_groups / group_roles
+│   │   ├── rebac.py       可选：relation_tuples
+│   │   └── audits.py      可选：permission_audits
+│   ├── audit/         可选：audit_log
+│   ├── integration/   可选：directory_deletions + app_* 投影表
+│   ├── links.py       可选关系工厂
+│   └── impl/
+│       └── postgres/  唯一受支持后端（第二个厂商是兄弟包）
+│           ├── ddl.py         声明 → 该方言的类型化语句
+│           ├── schema.py      DDL 命名查询 + create_all / drop_all
+│           └── migration.py   有序版本 v001–v004
+├── identity/          契约层：本地会话编解码、可挂载登录面
+├── rbac/              决策引擎：checker / policy / defaults
+├── audit/             事件订阅（写入 models/audit 的 audit_log）
+├── integration/       快照契约（directory.py）+ HTTP 客户端
 ├── events.py          叶子事件总线
-├── links.py           可选关系工厂
-├── _sources.py        模型注册表
-└── schema.py          公共聚合入口
+└── _sources.py        模型注册表
 ```
 
 ```text
 apps/user_app/src/rhosocial/user_app/  参考应用
-├── profile.py         重新导出 rhosocial.user.identity.profile
+├── profile.py         重新导出 rhosocial.user.models.identity.profile
 ├── links.py           user_with_profile
 ├── migrations.py      应用表迁移
 └── cli/               rar-user（应用组合根）
@@ -95,7 +105,7 @@ DDL builder。注册表决定 `create_all()` 把哪些模型交给
 `rhosocial.activerecord.base.derivation` 构句：
 
 ```python
-from rhosocial.user.schema import create_all, registered_domains
+from rhosocial.user.models.impl.postgres.schema import create_all, registered_domains
 
 create_all(backend)                       # 只建已注册的模型
 registered_domains()                      # {域: [表名, ...]}
@@ -104,19 +114,19 @@ registered_domains()                      # {域: [表名, ...]}
 可选表只有在 import 对应模块后才存在：
 
 ```python
-from rhosocial.user.identity import profile     # user_infos
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
-from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
-from rhosocial.user.rbac import rebac           # relation_tuples
-from rhosocial.user.rbac import audits          # permission_audits
+from rhosocial.user.models.identity import profile     # user_infos
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
+from rhosocial.user.models.rbac import groups          # groups / user_groups / group_roles
+from rhosocial.user.models.rbac import rebac           # relation_tuples
+from rhosocial.user.models.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log
 ```
 
 `create_all(backend, *, sources=None, skip_existing=False)` 建注册集。
 `sources` 可替换模型清单；DDL 事实来自模型声明，
 `rhosocial.activerecord.base.derivation` 负责变成语句。版本化部署用
-`rhosocial.user.migrations` 与 ActiveRecord CLI；需要只拿语句不执行时用
+`rhosocial.user.models.impl.postgres.migration` 与 ActiveRecord CLI；需要只拿语句不执行时用
 `schema.create_statements(backend, sources=...)`。
 
 ## 后端与配置
@@ -130,7 +140,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user.models.identity.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
 cfg = PostgresConnectionConfig(

@@ -1,4 +1,4 @@
-# src/rhosocial/user/integration/tombstones.py
+# src/rhosocial/user/models/integration/tombstones.py
 """Directory deletion tombstones: the only record of what is no longer there.
 
 An updated row answers "what changed since *version*" by itself; a deleted row
@@ -28,7 +28,7 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
+from ..._sources import register_source
 
 #: The DDL domain these tables belong to.
 INTEGRATION_DOMAIN = "integration"

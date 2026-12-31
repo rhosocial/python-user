@@ -1,7 +1,7 @@
 # apps/user_app/src/rhosocial/user_app/models.py
 """The application's derived user model.
 
-``rhosocial.user.identity.models.User`` is the relation-free anchor. When an
+``rhosocial.user.models.identity.models.User`` is the relation-free anchor. When an
 application wants navigation, it derives the identity model and mixes in the
 relations it owns. This module is the reference for that pattern:
 
@@ -15,7 +15,7 @@ group, not by the framework.
 from typing import ClassVar
 
 from rhosocial.activerecord.relation import AsyncHasOne, HasOne
-from rhosocial.user.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.models import AsyncUser, User
 
 from .preferences import AsyncUserPreferences, UserPreferences
 from .profile import AsyncUserInfo, UserInfo

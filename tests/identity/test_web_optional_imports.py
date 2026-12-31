@@ -44,7 +44,7 @@ sys.meta_path.insert(0, Blocker())
 MODULES = (
     "rhosocial.user.identity",
     "rhosocial.user.identity.session",
-    "rhosocial.user.identity.token",
+    "rhosocial.user.models.identity.token",
     "rhosocial.user.identity.web",
     "rhosocial.user.identity.web.surface",
     "rhosocial.user.identity.web.catalogue",

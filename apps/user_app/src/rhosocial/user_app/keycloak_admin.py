@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from rhosocial.user.identity.federation import (
+from rhosocial.user.models.identity.federation import (
     PROVIDER_KEYCLOAK,
     AsyncExternalIdentity,
     ExternalIdentity,

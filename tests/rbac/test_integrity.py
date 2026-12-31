@@ -29,7 +29,7 @@ def test_a_fresh_schema_has_nothing_to_report(sync_db) -> None:
 
 
 def test_a_relation_tuple_without_its_group_is_reported(sync_db) -> None:
-    from rhosocial.user.rbac.rebac import RelationTuple
+    from rhosocial.user.models.rbac.rebac import RelationTuple
 
     RelationTuple(
         resource_type="group",

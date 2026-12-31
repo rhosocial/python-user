@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Protocol
 
-from .models import AsyncUser, User
+from ..models.identity.models import AsyncUser, User
 
 #: Bumped when the payload shape changes; an older cookie is then ignored.
 LOCAL_SESSION_VERSION = 3

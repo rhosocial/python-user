@@ -32,8 +32,8 @@ from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 
 from rhosocial.user._sources import register_source
 from rhosocial.user.audit import AuditLog
-from rhosocial.user.identity.models import User
-from rhosocial.user.rbac.models import Role, UserRole
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.rbac.models import Role, UserRole
 
 from .settings import EnvironmentNames
 

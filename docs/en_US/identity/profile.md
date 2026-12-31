@@ -1,7 +1,7 @@
 # The optional profile
 
 `user_infos` is the library's optional profile module
-(`rhosocial.user.identity.profile`): one row per user with
+(`rhosocial.user.models.identity.profile`): one row per user with
 
 - `user_id` — primary key, **not** auto-generated, foreign key to
   `users.id` (`CASCADE`) so a profile leaves with its account;
@@ -31,7 +31,7 @@ default**: an account with no profile row reports `NO_PROFILE_STATUS`
 refuse it. A deployment that genuinely keeps no profile row opts out:
 
 ```python
-from rhosocial.user.identity.profile import AsyncUserInfo
+from rhosocial.user.models.identity.profile import AsyncUserInfo
 from rhosocial.user.identity.session import AsyncUserAccountSource
 
 # Profile required (the default): no row means not active.
@@ -58,7 +58,7 @@ is idempotent and creates anything missing.
 ## Helpers
 
 ```python
-from rhosocial.user.identity.profile import UserInfo, create_user
+from rhosocial.user.models.identity.profile import UserInfo, create_user
 
 alice = create_user("alice", "alice@acme.io", display_name="Alice")
 ```
@@ -110,7 +110,7 @@ class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
 ```
 
 ```python
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user.models.identity.profile import create_user, find_by_username
 
 alice = create_user("alice", "alice@acme.io",
                     display_name="Alice", model=AppUserInfo)
@@ -130,8 +130,8 @@ from rhosocial.activerecord.backend.expression import ColumnUniqueConstraint
 from rhosocial.activerecord.backend.expression.types import (
     IntegerType, TextType, VarCharType,
 )
-from rhosocial.user.identity.models import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.identity.profile import UserInfo
 
 
 class AppUserInfo(UserInfo):

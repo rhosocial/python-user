@@ -10,7 +10,7 @@ kept out of the identity anchor and out of the login credential store:
 - ``app_user_social_accounts`` -- WeChat / Google / Facebook / Microsoft /
   GitHub handles, currently *registered only*, never used for sign-in.
 
-Only :mod:`rhosocial.user.identity.federation` owns authentication links.
+Only :mod:`rhosocial.user.models.identity.federation` owns authentication links.
 A registered social handle is not a login credential and must not be treated
 as one until a verified binding flow exists.
 """
@@ -37,7 +37,7 @@ from rhosocial.activerecord.field import (
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 
 from rhosocial.user._sources import register_source
-from rhosocial.user.identity.deletion import register_purge_hooks
+from rhosocial.user.models.identity.deletion import register_purge_hooks
 
 SOCIAL_PROVIDERS: tuple[str, ...] = (
     "wechat",
@@ -299,7 +299,7 @@ async def get_contact_async(user, model=AsyncUserContact) -> Optional[object]:
 
 def find_by_phone(phone: str, model=UserContact):
     """The user whose verified phone is *phone*, or ``None``."""
-    from rhosocial.user.identity.models import User
+    from rhosocial.user.models.identity.models import User
 
     rows = model.query().where(model.c.phone == phone).all()
     if not rows or not rows[0].phone_verified:
@@ -309,7 +309,7 @@ def find_by_phone(phone: str, model=UserContact):
 
 async def find_by_phone_async(phone: str, model=AsyncUserContact):
     """Async twin of :func:`find_by_phone`."""
-    from rhosocial.user.identity.models import AsyncUser
+    from rhosocial.user.models.identity.models import AsyncUser
 
     rows = await model.query().where(model.c.phone == phone).all()
     if not rows or not rows[0].phone_verified:

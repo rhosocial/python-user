@@ -1,4 +1,4 @@
-# src/rhosocial/user/identity/deletion.py
+# src/rhosocial/user/models/identity/deletion.py
 """User-data deletion workflow and identity tombstones -- optional module.
 
 Adopt-by-import: importing this module registers ``deletion_requests`` and
@@ -17,7 +17,7 @@ when it does not belong to the machine's current state.
 **Tombstones and re-registration.** A completed deletion keeps a one-way
 fingerprint of every external identity it removed (``identity_tombstones``).
 A later login with the same ``(provider, subject)`` is refused by
-:func:`rhosocial.user.identity.federation.link_external_identity` instead of
+:func:`rhosocial.user.models.identity.federation.link_external_identity` instead of
 silently recreating the account: "the user asked to be forgotten" must survive
 the next OAuth callback. Re-registration is therefore **not** automatic. It is
 allowed only after an operator explicitly calls :func:`clear_tombstone`, which
@@ -65,8 +65,8 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import SOURCES, register_source
-from ..events import emit, emit_async
+from ..._sources import SOURCES, register_source
+from ...events import emit, emit_async
 from .models import AsyncUser, User
 
 #: Delete the identity row and everything the identity domain owns.
@@ -95,7 +95,7 @@ class TombstonedIdentityError(ValueError):
     """An external identity was deleted and must not be linked again.
 
     Subclasses ``ValueError`` because every other refusal of
-    :func:`~rhosocial.user.identity.federation.link_external_identity` is one;
+    :func:`~rhosocial.user.models.identity.federation.link_external_identity` is one;
     callers that only know the old contract keep working, and callers that care
     can distinguish "already linked" from "deliberately forgotten".
     """

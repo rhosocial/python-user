@@ -23,11 +23,11 @@ This is demo data, not a deployment default. Run it explicitly::
 from dataclasses import dataclass, field
 from typing import Optional, Tuple
 
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 from rhosocial.user.rbac.defaults import seed_default_rbac
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
-from rhosocial.user.rbac.models import Role, UserRole
-from rhosocial.user.rbac.rebac import RelationTuple
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.models import Role, UserRole
+from rhosocial.user.models.rbac.rebac import RelationTuple
 
 from .contacts import UserContact, UserSensitive, UserSocialAccount
 from .profile import UserInfo, create_user, find_by_username

@@ -2,7 +2,7 @@
 """The application's profile wiring around the library's optional module.
 
 The table and its helpers are the framework's
-:mod:`rhosocial.user.identity.profile` (``user_infos``: ``user_id``, unique
+:mod:`rhosocial.user.models.identity.profile` (``user_infos``: ``user_id``, unique
 ``username``/``email``, ``display_name`` and ``status``).  This module imports
 it so the table is part of the application's registered schema, and adds the
 application-level connections the library cannot own: the RBAC policy label
@@ -12,7 +12,7 @@ Applications that want their own attribute set keep the same key shape and pass
 their model to the helpers' ``model=`` parameter; they do not need this module.
 """
 
-from rhosocial.user.identity.profile import (  # noqa: F401  (registers user_infos)
+from rhosocial.user.models.identity.profile import (  # noqa: F401  (registers user_infos)
     AccountRecord,
     AsyncProfileRecord,
     AsyncUserInfo,
@@ -41,7 +41,7 @@ from rhosocial.user.identity.profile import (  # noqa: F401  (registers user_inf
     user_info,
     user_info_async,
 )
-from rhosocial.user.identity.deletion import register_purge_hooks
+from rhosocial.user.models.identity.deletion import register_purge_hooks
 from rhosocial.user.rbac.policy import register_user_import, register_user_label_resolver
 
 
@@ -68,7 +68,7 @@ register_purge_hooks(_purge_profile, _purge_profile_async)
 
 
 def _resolve_profile_label(label: str):
-    from rhosocial.user.identity.models import User
+    from rhosocial.user.models.identity.models import User
 
     UserInfo.__backend__ = User.backend()
     row = UserInfo.find_one(UserInfo.c.username == label)

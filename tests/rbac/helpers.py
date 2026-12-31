@@ -4,7 +4,7 @@
 from rhosocial.user_app.profile import (
     create_user, create_user_async, find_by_username,
 )
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.rbac.models import (
     Role, Permission, UserRole, RolePermission,
 )
 
@@ -79,7 +79,7 @@ def assign(user, *roles):
 # --- async rbac helpers ------------------------------------------------------
 
 async def make_role_async(name="admin", description=None):
-    from rhosocial.user.rbac.models import AsyncRole
+    from rhosocial.user.models.rbac.models import AsyncRole
     existing = await AsyncRole.query().where(AsyncRole.c.name == name).all()
     if existing:
         return existing[0]
@@ -91,7 +91,7 @@ async def make_role_async(name="admin", description=None):
 async def make_permission_async(name=None, resource="doc", action="read",
                                 effect="allow", instance=None,
                                 condition=None):
-    from rhosocial.user.rbac.models import AsyncPermission
+    from rhosocial.user.models.rbac.models import AsyncPermission
     name = name or f"{action}_{resource}"
     existing = await AsyncPermission.query().where(
         AsyncPermission.c.name == name).all()
@@ -106,7 +106,7 @@ async def make_permission_async(name=None, resource="doc", action="read",
 
 async def grant_async(role, resource="doc", action="read", effect="allow",
                       instance=None, condition=None, name=None):
-    from rhosocial.user.rbac.models import AsyncRolePermission
+    from rhosocial.user.models.rbac.models import AsyncRolePermission
     p = await make_permission_async(
         name=name, resource=resource, action=action, effect=effect,
         instance=instance, condition=condition)

@@ -1,4 +1,4 @@
-# src/rhosocial/user/integration/migrations.py
+# src/rhosocial/user/models/integration/migrations.py
 """Schema migrations for the directory integration tables.
 
 Two versions, in the order a deployment needs them:
@@ -15,7 +15,7 @@ Deploy with the backend CLI (class migrations; ``named-migration`` is where
 typed DDL runs)::
 
     python -m rhosocial.activerecord.backend.impl.<backend> named-migration \\
-        rhosocial.user.integration.migrations --all --record-store migrations.json
+        rhosocial.user.models.integration.migrations --all --record-store migrations.json
 
 These functions are the programmatic form: an application that already holds a
 configured backend calls :func:`run_migrations` / :func:`run_migrations_async`
@@ -31,7 +31,7 @@ from rhosocial.activerecord.backend.migration import (
     run_migration_group_async,
 )
 
-from ..schema import create_statements, drop_statements
+from ..impl.postgres.schema import create_statements, drop_statements
 from . import projection as _projection  # noqa: F401  (registers app_* tables)
 from . import tombstones as _tombstones  # noqa: F401  (registers directory_deletions)
 from .projection import AppGroup, AppGroupMember, AppUser, DirectoryState
@@ -63,7 +63,7 @@ PROJECTION_MODELS = (AppUser, AppGroup, AppGroupMember, DirectoryState)
 
 @migration(
     V010,
-    async_variant="rhosocial.user.integration.migrations:create_directory_deletions_async",
+    async_variant="rhosocial.user.models.integration.migrations:create_directory_deletions_async",
 )
 def create_directory_deletions(ctx):
     """The append-only ``directory_deletions`` table."""
@@ -78,7 +78,7 @@ def create_directory_deletions(ctx):
     V011,
     dependencies=(V010,),
     async_variant=(
-        "rhosocial.user.integration.migrations:create_directory_projection_tables_async"
+        "rhosocial.user.models.integration.migrations:create_directory_projection_tables_async"
     ),
 )
 def create_directory_projection_tables(ctx):

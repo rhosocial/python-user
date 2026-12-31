@@ -14,9 +14,9 @@ import types
 import pytest
 
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
-from rhosocial.user.identity.models import User
-from rhosocial.user.identity.password import PasswordAuth, check_password
-from rhosocial.user.identity.profile import UserInfo, find_by_username
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.identity.password import PasswordAuth, check_password
+from rhosocial.user.models.identity.profile import UserInfo, find_by_username
 from rhosocial.user_app.cli import main
 
 

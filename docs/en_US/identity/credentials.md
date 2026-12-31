@@ -3,8 +3,8 @@
 Both modules are optional: import them to register their tables.
 
 ```python
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
 ```
 
 ## Password credentials
@@ -22,7 +22,7 @@ scrypt$<N>$<r>$<p>$<salt_b64>$<hash_b64>
 | `hash_secret(password)` / `verify_secret(password, encoded)` | pure primitives, no DB |
 
 ```python
-from rhosocial.user.identity.password import set_password, check_password
+from rhosocial.user.models.identity.password import set_password, check_password
 
 set_password(alice, "correct horse battery staple")
 check_password(alice, "correct horse battery staple")   # True
@@ -55,7 +55,7 @@ One external account maps to at most one local user, enforced by
 | `unlink_external_identity(user, provider, subject)` | remove matching links |
 
 ```python
-from rhosocial.user.identity.federation import (
+from rhosocial.user.models.identity.federation import (
     link_external_identity, find_user_by_external_identity,
 )
 

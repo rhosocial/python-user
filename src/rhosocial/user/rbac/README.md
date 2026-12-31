@@ -2,8 +2,10 @@
 
 `rbac` owns everything between "who is this user" and "may they do this":
 roles, permissions, the decision engine, ABAC conditions, a decision cache,
-policy import/export and optional FastAPI guards. It sits **on top of**
-[`identity`](../identity/README.md).
+policy import/export and optional FastAPI guards. The tables and their data
+logic live in `rhosocial.user.models.rbac` (`models/rbac/`, no `__init__.py`),
+next to the decision engine in this package; it sits **on top of**
+[`identity`](../models/identity/README.md).
 
 ## Core tables
 
@@ -25,9 +27,9 @@ Optional modules register on import and add tables:
 
 | Module | Tables |
 |---|---|
-| `rbac.groups` | `groups` (`parent_id` tree), `user_groups`, `group_roles` |
-| `rbac.rebac` | `relation_tuples` (Zanzibar `resource#relation@subject`) |
-| `rbac.audits` | `permission_audits` (decision log) |
+| `models.rbac.groups` | `groups` (`parent_id` tree), `user_groups`, `group_roles` |
+| `models.rbac.rebac` | `relation_tuples` (Zanzibar `resource#relation@subject`) |
+| `models.rbac.audits` | `permission_audits` (decision log) |
 
 Nothing above is created by `create_all()` unless the module was imported.
 `run_migrations(backend)` targets the full library schema and imports these
@@ -106,7 +108,7 @@ checker.invalidate(alice.id)                          # after a mutation
 ### ReBAC (relation tuples, optional)
 
 ```python
-from rhosocial.user.rbac import rebac   # registers relation_tuples
+from rhosocial.user.models.rbac import rebac   # registers relation_tuples
 
 checker.grant_relation("doc", "42", "viewer", "user", "alice")
 checker.can_via_relation("user", "alice", "viewer", "doc", "42")
@@ -168,6 +170,6 @@ def delete_doc(doc_id: str): ...
 
 ## See also
 
-- [`../identity/README.md`](../identity/README.md) — `User` and credentials
-- `rhosocial.user.links.user_with_roles()` / `user_with_groups()` — opt-in
+- [`../models/identity/README.md`](../models/identity/README.md) — `User` and credentials
+- `rhosocial.user.models.links.user_with_roles()` / `user_with_groups()` — opt-in
   navigation factories

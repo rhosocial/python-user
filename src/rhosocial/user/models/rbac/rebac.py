@@ -1,9 +1,9 @@
-# src/rhosocial/user/rbac/rebac.py
+# src/rhosocial/user/models/rbac/rebac.py
 """Optional RBAC module: Zanzibar-style relation tuples (ReBAC).
 
 Adopt-by-import:
 
-    from rhosocial.user.rbac import rebac
+    from rhosocial.user.models.rbac import rebac
 
 Registering this module adds ``relation_tuples``. Tuple semantics:
 ``<resource_type>:<object_id>#relation@<subject_type>:<subject_id>`` — e.g.
@@ -28,7 +28,7 @@ from rhosocial.activerecord.field import (
     DefaultTimestampMixin, CompositePKMixin,
 )
 
-from .._sources import register_source
+from ..._sources import register_source
 
 _TUPLE_FIELDS = ("resource_type", "object_id", "relation",
                  "subject_type", "subject_id")

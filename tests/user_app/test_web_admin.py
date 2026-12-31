@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
-from rhosocial.user.identity import federation
+from rhosocial.user.models.identity import federation
 from rhosocial.user_app.profile import create_user_async
 from rhosocial.user_app.management import update_user_profile_async
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.rbac.models import (
     AsyncPermission,
     AsyncRole,
     AsyncRolePermission,
@@ -145,7 +145,7 @@ async def test_group_create_member_add_remove_and_profile_edit(db):
         )
         assert created.status_code == 303
 
-        from rhosocial.user.rbac.groups import AsyncGroup, AsyncUserGroup
+        from rhosocial.user.models.rbac.groups import AsyncGroup, AsyncUserGroup
 
         group = (await AsyncGroup.query().where(AsyncGroup.c.name == "platform").all())[0]
         client.get(f"/admin/groups/{group.id}")

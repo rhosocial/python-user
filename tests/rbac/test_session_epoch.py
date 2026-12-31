@@ -15,9 +15,9 @@ attributes never touch the epoch at all.
 
 import pytest
 
-from rhosocial.user.identity.models import AsyncUser, User
-from rhosocial.user.identity.password import set_password, set_password_async
-from rhosocial.user.identity.profile import (
+from rhosocial.user.models.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.password import set_password, set_password_async
+from rhosocial.user.models.identity.profile import (
     AsyncProfileRecord,
     ProfileRecord,
     set_profile_status,

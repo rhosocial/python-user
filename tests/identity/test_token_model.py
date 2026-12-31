@@ -21,10 +21,10 @@ from rhosocial.activerecord.backend.impl.sqlite.backend import (
     SQLiteBackend,
 )
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
-from rhosocial.user.identity.models import AsyncUser, User
-from rhosocial.user.identity.profile import AsyncUserInfo, UserInfo
+from rhosocial.user.models.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.profile import AsyncUserInfo, UserInfo
 from rhosocial.user.identity.session import AsyncUserAccountSource, UserAccountSource
-from rhosocial.user.identity.token import (
+from rhosocial.user.models.identity.token import (
     AsyncLocalToken,
     AsyncLocalTokenIssuer,
     AsyncLocalTokenVerifier,
@@ -33,7 +33,7 @@ from rhosocial.user.identity.token import (
     LocalTokenIssuer,
     LocalTokenVerifier,
 )
-from rhosocial.user.schema import (
+from rhosocial.user.models.impl.postgres.schema import (
     create_all,
     create_all_async,
     drop_all,

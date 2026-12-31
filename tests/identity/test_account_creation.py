@@ -7,7 +7,7 @@ credential.  Created through separate helpers, a failure in the last step
 persists the first two — an account that exists, holds the login name and has
 nothing to sign in with.
 
-``rhosocial.user.identity.profile.create_account`` /
+``rhosocial.user.models.identity.profile.create_account`` /
 ``create_account_async`` create all three in one transaction.  These tests
 prove the commit path, the optional password, and the rollback: a failure after
 the anchor leaves no ``users`` and no ``user_infos`` row behind.
@@ -24,14 +24,14 @@ from rhosocial.activerecord.backend.impl.sqlite.backend import (
     SQLiteBackend,
 )
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
-from rhosocial.user.identity.models import AsyncUser, User
-from rhosocial.user.identity.password import (
+from rhosocial.user.models.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.password import (
     AsyncPasswordAuth,
     PasswordAuth,
     check_password,
     check_password_async,
 )
-from rhosocial.user.identity.profile import (
+from rhosocial.user.models.identity.profile import (
     AsyncProfileRecord,
     AsyncUserInfo,
     ProfileRecord,
@@ -41,7 +41,7 @@ from rhosocial.user.identity.profile import (
     user_info,
     user_info_async,
 )
-from rhosocial.user.schema import (
+from rhosocial.user.models.impl.postgres.schema import (
     create_all,
     create_all_async,
     drop_all,

@@ -21,8 +21,8 @@ from typing import List, Optional, Set, Tuple
 
 from .cache import TTLCache
 from .condition import eval_condition
-from ..identity.models import User, AsyncUser
-from .models import (
+from ..models.identity.models import User, AsyncUser
+from ..models.rbac.models import (
     Permission, AsyncPermission,
     UserRole, AsyncUserRole,
     RolePermission, AsyncRolePermission,
@@ -39,7 +39,7 @@ def _groups_bound(is_async: bool = False) -> bool:
     """
     if "groups" not in SOURCES:
         return False
-    from .groups import UserGroup, AsyncUserGroup
+    from ..models.rbac.groups import UserGroup, AsyncUserGroup
     model = AsyncUserGroup if is_async else UserGroup
     return model.__backend__ is not None
 
@@ -47,7 +47,7 @@ def _groups_bound(is_async: bool = False) -> bool:
 def _rebac_bound(is_async: bool = False) -> bool:
     if "relation_tuples" not in SOURCES:
         return False
-    from .rebac import RelationTuple, AsyncRelationTuple
+    from ..models.rbac.rebac import RelationTuple, AsyncRelationTuple
     model = AsyncRelationTuple if is_async else RelationTuple
     return model.__backend__ is not None
 
@@ -290,7 +290,7 @@ class PermissionChecker:
 
     def _group_inherited_role_ids(self, user: User) -> Set[int]:
         """Role IDs inherited via group membership + ancestor walk."""
-        from .groups import UserGroup, Group, GroupRole
+        from ..models.rbac.groups import UserGroup, Group, GroupRole
 
         user_groups = (
             UserGroup.query()
@@ -369,9 +369,9 @@ def _relation_tuple_model(is_async: bool = False):
     if not _rebac_bound(is_async):
         raise RuntimeError(
             "relation tuples are not available; import "
-            "`rhosocial.user.rbac.rebac` and bind its models to a backend"
+            "`rhosocial.user.models.rbac.rebac` and bind its models to a backend"
         )
-    from .rebac import RelationTuple, AsyncRelationTuple
+    from ..models.rbac.rebac import RelationTuple, AsyncRelationTuple
     return AsyncRelationTuple if is_async else RelationTuple
 
 
@@ -542,7 +542,7 @@ class AsyncPermissionChecker:
         return _decide_permissions(perms, instance, resource_attrs, user)
 
     async def _group_inherited_role_ids(self, user: AsyncUser) -> Set[int]:
-        from .groups import AsyncUserGroup, AsyncGroup, AsyncGroupRole
+        from ..models.rbac.groups import AsyncUserGroup, AsyncGroup, AsyncGroupRole
 
         user_groups = await (
             AsyncUserGroup.query()

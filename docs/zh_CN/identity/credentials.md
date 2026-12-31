@@ -3,8 +3,8 @@
 两个模块都是可选的：import 才注册表。
 
 ```python
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
 ```
 
 ## 密码凭据
@@ -22,7 +22,7 @@ scrypt$<N>$<r>$<p>$<salt_b64>$<hash_b64>
 | `hash_secret(password)` / `verify_secret(password, encoded)` | 纯函数，不碰数据库 |
 
 ```python
-from rhosocial.user.identity.password import set_password, check_password
+from rhosocial.user.models.identity.password import set_password, check_password
 
 set_password(alice, "correct horse battery staple")
 check_password(alice, "correct horse battery staple")   # True
@@ -51,7 +51,7 @@ check_password(alice, "wrong")                          # False
 | `unlink_external_identity(user, provider, subject)` | 删除匹配链接 |
 
 ```python
-from rhosocial.user.identity.federation import (
+from rhosocial.user.models.identity.federation import (
     link_external_identity, find_user_by_external_identity,
 )
 

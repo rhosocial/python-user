@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.rbac.models import (
     Role, Permission, UserRole, RolePermission,
 )
 from rhosocial.user.rbac.checker import PermissionChecker

@@ -1,9 +1,9 @@
-# src/rhosocial/user/rbac/groups.py
+# src/rhosocial/user/models/rbac/groups.py
 """Optional RBAC module: groups with inheritance (RBAC1).
 
 Adopt-by-import:
 
-    from rhosocial.user.rbac import groups
+    from rhosocial.user.models.rbac import groups
 
 Registering this module adds ``groups`` / ``user_groups`` / ``group_roles``.
 A group inherits the roles of all its ancestors (``parent_id`` chain), so a
@@ -38,7 +38,7 @@ from rhosocial.activerecord.field import (
     IntegerPKMixin, DefaultTimestampMixin, CompositePKMixin,
 )
 
-from .._sources import register_source
+from ..._sources import register_source
 
 _CACHE = CacheConfig(enabled=True, ttl=300, max_size=100)
 

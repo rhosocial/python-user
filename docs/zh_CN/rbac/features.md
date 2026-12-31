@@ -3,9 +3,9 @@
 三个模块都是可选的：import 才注册表。
 
 ```python
-from rhosocial.user.rbac import groups   # RBAC1 组继承
-from rhosocial.user.rbac import rebac    # 关系元组
-from rhosocial.user.rbac import audits   # permission_audits
+from rhosocial.user.models.rbac import groups   # RBAC1 组继承
+from rhosocial.user.models.rbac import rebac    # 关系元组
+from rhosocial.user.models.rbac import audits   # permission_audits
 ```
 
 ## 默认策略
@@ -36,7 +36,7 @@ from rhosocial.user.rbac import audits   # permission_audits
 组承载角色；子组中的用户继承所有祖先组挂载的角色。
 
 ```python
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
 
 parent = Group(name="Admins"); parent.save()
 child = Group(name="SuperAdmins", parent_id=parent.id); child.save()
@@ -96,8 +96,8 @@ Permission(name="edit_draft", resource="doc", action="edit",
 `permission_audits` 是只追加的决策日志。把 checker 的 `on_decision` 回调接进去：
 
 ```python
-from rhosocial.user.rbac import audits          # 注册 permission_audits
-from rhosocial.user.rbac.audits import PermissionAudit
+from rhosocial.user.models.rbac import audits          # 注册 permission_audits
+from rhosocial.user.models.rbac.audits import PermissionAudit
 from rhosocial.user.rbac import PermissionChecker
 
 

@@ -14,7 +14,7 @@ import types
 import pytest
 
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
-from rhosocial.user.identity.token import LocalToken
+from rhosocial.user.models.identity.token import LocalToken
 from rhosocial.user_app.cli import main
 
 
@@ -104,7 +104,7 @@ class TestIssue:
 
     def test_a_profile_less_account_gets_no_token(self, cli_db, capsys) -> None:
         """Verification would refuse it, so the mint is refused up front."""
-        from rhosocial.user.identity.models import User
+        from rhosocial.user.models.identity.models import User
 
         _run(capsys, "init", "--skip-existing")
         user = User()

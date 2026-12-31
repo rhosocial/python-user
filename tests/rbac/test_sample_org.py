@@ -1,10 +1,10 @@
 # tests/rbac/test_sample_org.py
 """The reference application's sample organisation is complete and idempotent."""
 
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 from rhosocial.user.rbac.checker import PermissionChecker
-from rhosocial.user.rbac.groups import Group
-from rhosocial.user.rbac.rebac import RelationTuple
+from rhosocial.user.models.rbac.groups import Group
+from rhosocial.user.models.rbac.rebac import RelationTuple
 from rhosocial.user_app.profile import find_by_username
 from rhosocial.user_app.sample import (
     SAMPLE_GROUPS,

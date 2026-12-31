@@ -18,54 +18,74 @@
 
 ```python
 from rhosocial.user.identity import User                    # 最小身份
-from rhosocial.user.identity import profile                 # 【可选】user_infos + helper
-from rhosocial.user.identity import password                # 【可选】密码凭证
-from rhosocial.user.identity import federation              # 【可选】外部身份
+from rhosocial.user.models.identity import profile          # 【可选】user_infos + helper
+from rhosocial.user.models.identity import password         # 【可选】密码凭证
+from rhosocial.user.models.identity import federation       # 【可选】外部身份
 from rhosocial.user.identity import session                 # 【可选】本地签名会话
-from rhosocial.user.identity import token                   # 【可选】本地不透明令牌
+from rhosocial.user.models.identity import token            # 【可选】本地不透明令牌
 from rhosocial.user.identity import web                     # 【可选】可挂载登录面（[web] extra）
 from rhosocial.user.rbac import PermissionChecker, Role      # 授权核心
-from rhosocial.user.rbac import groups, rebac, audits        # 【可选】扩展
-from rhosocial.user.schema import create_all                 # 注册制 DDL 引擎
-from rhosocial.user.links import user_with_profile           # 可选关系工厂
+from rhosocial.user.models.rbac import groups, rebac, audits  # 【可选】扩展
+from rhosocial.user.models.impl.postgres.schema import create_all  # 注册制 DDL 引擎
+from rhosocial.user.models.links import user_with_roles     # 可选关系工厂
 ```
+
+**命名约定（家族统一）**：ActiveRecord 定义与其数据逻辑一律在
+`src/rhosocial/user/models/`；后端/厂商相关的东西（DDL 命名查询与版本化迁移）
+一律在 `src/rhosocial/user/models/impl/<vendor>/`。当前只实现 PostgreSQL，
+第二个厂商是**兄弟包**（新建 `models/impl/<vendor>/` 发行包），不在 postgres
+目录里按后端分叉。纯契约（会话编解码、登录面、授权引擎、快照 DTO）留在原
+`identity/` `rbac/` `audit/` `integration/` 下，它们不 import `rhosocial.activerecord`。
 
 ## 目录结构
 
 ```
 src/rhosocial/user/
-├── identity/          # User 最小行 + 字段声明
-│   ├── models.py      #   User / AsyncUser + 字段声明
-│   ├── profile.py     #   【可选】user_infos + helper
-│   ├── password.py    #   【可选】密码凭证
-│   ├── federation.py  #   【可选】外部身份链接
+├── models/            # 全部 ActiveRecord 定义与其数据逻辑（开放命名空间，无 __init__.py）
+│   ├── identity/      # 身份域的表与其操作
+│   │   ├── models.py      #   User / AsyncUser + 字段声明
+│   │   ├── profile.py     #   【可选】user_infos + helper
+│   │   ├── password.py    #   【可选】密码凭证
+│   │   ├── federation.py  #   【可选】外部身份链接
+│   │   ├── token.py       #   【可选】local_tokens + 不透明令牌签发/校验
+│   │   └── deletion.py    #   【可选】删除/擦除流程（墓碑 + 跨域清理）
+│   ├── rbac/
+│   │   ├── models.py      #   Role/Permission/UserRole/RolePermission + 字段声明
+│   │   ├── groups.py      #   【可选】RBAC1 组继承
+│   │   ├── rebac.py       #   【可选】Zanzibar 关系元组
+│   │   └── audits.py      #   【可选】决策审计
+│   ├── audit/
+│   │   └── models.py      #   【可选】audit_log（订阅写在 audit/__init__.py）
+│   ├── integration/       # 【可选】目录墓碑、投影表与其迁移组
+│   │   ├── tombstones.py  #   directory_deletions
+│   │   ├── projection.py  #   app_* 投影表 + DirectoryProjector
+│   │   └── migrations.py  #   v010/v011：应用侧一组有序迁移
+│   ├── links.py           # 可选关系工厂（跨模块关联的官方姿势）
+│   └── impl/
+│       └── postgres/      # 唯一受支持后端；第二个厂商是兄弟包，不在此目录分叉
+│           ├── ddl.py     #   声明 → 该方言的类型化语句（ModelDDL / ForeignKeyCatalog）
+│           ├── schema.py  #   命名查询（create_table/create_index/drop_table…）+ 程序内调用者
+│           └── migration.py # 有序版本 v001–v004（NamedMigration 类 + @migration 函数）
+├── identity/          # 契约层：本地会话与可挂载登录面
 │   ├── session.py     #   【可选】HMAC 会话编解码 + 本地会话校验器
-│   ├── token.py       #   【可选】local_tokens + 不透明令牌签发/校验
 │   └── web/           #   【可选】可挂载登录面（FastAPI router + login.html + 6 语言目录）
 │       ├── surface.py #     LocalLoginSurface（注入式构造，无部署值默认值）
 │       ├── templates.py #   宿主 Jinja 环境的三种来源
 │       ├── catalogue.py #   库自带的登录文案（en/zh_CN/ar/fr/ru/es）
 │       └── locale.py  #     语言标签 → 六种目录的显式映射
-├── rbac/              # 授权核心
-│   ├── models.py      #   Role/Permission/UserRole/RolePermission + 字段声明
+├── rbac/              # 授权引擎层
 │   ├── checker.py     #   PermissionChecker / AsyncPermissionChecker
 │   ├── policy.py      #   export_policy / import_policy
 │   ├── defaults.py    #   默认角色/权限预设与幂等种子
-│   ├── groups.py      #   【可选】RBAC1 组继承
-│   ├── rebac.py       #   【可选】Zanzibar 关系元组
-│   └── audits.py      #   【可选】决策审计
-├── audit/             # 【可选】实体变更审计（audit_log + 事件订阅）
-├── integration/       # 【可选】目录快照契约、删除墓碑与投影（业务应用侧）
+│   ├── condition.py   #   ABAC 条件求值
+│   ├── cache.py       #   决策缓存
+│   └── fastapi.py     #   【可选】require_permission 依赖
+├── audit/             # 【可选】事件订阅：把事件写进 models/audit/models.py 的 audit_log
+├── integration/       # 【可选】快照契约（directory.py）与 HTTP 客户端（client.py）
 ├── cli/               # 全局接口层（组合根，两级命令）
 ├── events.py          # 叶子事件总线（audit/SIEM/webhook 同源分流）
-├── links.py           # 可选关系工厂（跨模块关联的官方姿势）
-├── _sources.py        # 模型注册表（schema 聚合的输入）
-├── _ddl.py            # 声明 → 所选后端的类型化 DDL 语句（ModelDDL / ForeignKeyCatalog）
-├── ddl/               # schema 的命名查询与命名迁移（给后端 CLI 执行）
-│   ├── queries.py     #   create_table / create_index / comment_on_column / drop_table
-│   └── migrations.py  #   NamedMigration：按域建表/删表 + 外键补齐
-├── schema.py          # 命名查询的程序内调用者（create_all / create_statements）
-└── migrations.py      # @migration 函数：版本、依赖、组事务
+├── settings.py        # 部署身份（环境变量 → Settings）
+└── _sources.py        # 模型注册表（schema 聚合的输入）
 ```
 
 ## 设计铁律
@@ -83,16 +103,18 @@ src/rhosocial/user/
    参与 UNIQUE/PK 的文本列必须有界（`VarCharType(n)`），不能用 `TextType`
 8. **文件头路径注释**: 每个 .py 首行为自身路径注释
 9. **分层与依赖方向**：
-   - `identity` 零内部依赖；`rbac` → `identity` 允许；任何模块永不 import `cli/`
-   - 基础实体**零关系描述符**；跨模块关系一律经 `links.py` 工厂组合
-   - 可选模块（profile / password / federation / groups / rebac / audits / audit）
-     只在被 import 时注册模型
+   - `models/identity` 零内部依赖；`models/rbac` → `models/identity` 允许；
+     任何模块永不 import `cli/`；纯契约层（`identity/session.py`、`identity/web/`、
+     `rbac/checker.py` 等）可以 import `models/`，反向不行（模型不 import 引擎）
+   - 基础实体**零关系描述符**；跨模块关系一律经 `models/links.py` 工厂组合
+   - 可选模块（profile / password / federation / token / deletion / groups / rebac /
+     audits / audit）只在被 import 时注册模型
 10. **模块注册制 schema**：模块被 import 时向 `_sources.SOURCES` 注册同步模型；
-    `schema.create_statements` 只把已注册模型经命名查询变成语句
+    `models/impl/postgres/schema.create_statements` 只把已注册模型经命名查询变成语句
 11. **模型只给声明，不给 SQL**：字段级事实用注记（`UseSqlType` / `UseConstraint` /
-    `UseIndex` / `UseComment`）写在模型旁；`_ddl.py` 把声明翻译成**所选后端方言**的
-    类型化语句，`ddl/queries.py` 是这些语句的命名查询入口，`ddl/migrations.py` 与
-    `migrations.py` 负责版本/依赖/组事务，`schema.py` 只是命名查询的程序内调用者
+    `UseIndex` / `UseComment`）写在模型旁；`models/impl/postgres/ddl.py` 把声明翻译成
+    **所选后端方言**的类型化语句，`models/impl/postgres/schema.py` 是这些语句的命名查询
+    入口兼程序内调用者，`models/impl/postgres/migration.py` 负责版本/依赖/组事务
 12. **示例可替换**：`user_infos` 是可选示例模块，应用可用自己的 1:1 模型替代；
     helper 支持 `model=` 参数，不写死
 
@@ -194,38 +216,39 @@ rar-user check [--explain] / matrix
 
 ```powershell
 python -m rhosocial.activerecord.backend.impl.postgres named-migration `
-  rhosocial.user.ddl.migrations --all `
+  rhosocial.user.models.impl.postgres.migration --all `
   --named-connection connections.production --record-store user-migrations.json
 ```
 
 ## schema 的唯一来源：命名查询 + 后端 CLI
 
-**建表定义只写一次**，就是 `rhosocial.user.ddl.queries` 里的命名查询。每个函数以
+**建表定义只写一次**，就是 `rhosocial.user.models.impl.postgres.schema` 里的命名查询。每个函数以
 `dialect` 为首参，返回**该后端自己的**类型化 DDL 语句（`CreateTableStatement` /
 `CreateIndexStatement` / `CommentOnStatement` / `DropTableStatement`），后端独有语法由各
-后端 DDL 负责；`_ddl.ModelDDL` 是它们共用的声明→语句翻译（读 `ModelDDLDeclaration`
-访问器，不碰 `model_fields` 细节、不写 SQL 字符串）。
+后端 DDL 负责；`models/impl/postgres/ddl.py` 的 `ModelDDL` 是它们共用的声明→语句翻译
+（读 `ModelDDLDeclaration` 访问器，不碰 `model_fields` 细节、不写 SQL 字符串）。
 
 | 命名查询 | 参数 | 产出 |
 |---|---|---|
-| `rhosocial.user.ddl.queries.create_schema` | `schema`、`if_not_exists` | `CREATE SCHEMA IF NOT EXISTS`（无 schema 命名空间的方言拒绝） |
-| `rhosocial.user.ddl.queries.create_table` | `table`、`if_not_exists`、`schema` | `CREATE TABLE`（方言支持时内联索引与列注释） |
-| `rhosocial.user.ddl.queries.create_index` | `table`、`index`、`schema` | `CREATE INDEX` |
-| `rhosocial.user.ddl.queries.comment_on_column` | `table`、`column`、`schema` | `COMMENT ON COLUMN` |
-| `rhosocial.user.ddl.queries.drop_table` | `table`、`if_exists`、`schema` | `DROP TABLE` |
+| `rhosocial.user.models.impl.postgres.schema.create_schema` | `schema`、`if_not_exists` | `CREATE SCHEMA IF NOT EXISTS`（无 schema 命名空间的方言拒绝） |
+| `rhosocial.user.models.impl.postgres.schema.create_table` | `table`、`if_not_exists`、`schema` | `CREATE TABLE`（方言支持时内联索引与列注释） |
+| `rhosocial.user.models.impl.postgres.schema.create_index` | `table`、`index`、`schema` | `CREATE INDEX` |
+| `rhosocial.user.models.impl.postgres.schema.comment_on_column` | `table`、`column`、`schema` | `COMMENT ON COLUMN` |
+| `rhosocial.user.models.impl.postgres.schema.drop_table` | `table`、`if_exists`、`schema` | `DROP TABLE` |
 
 `schema` 默认 `None`（保持原有输出，由模型/连接默认决定限定）；给定值时同时限定表名与
 **每一个被引用的表名**（外键的 `REFERENCES` 跟着走），避免 `search_path` 把表建到别处、
 或把外键绑到别的 schema。`SchemaMigration` 也有同名类属性，命名迁移可按 schema 执行。
 
-**schema 命名空间也只有一个入口**：`schema.create_schema(backend, name)` /
-`create_schema_async`（程序内）与 `create_all(..., schema=…)` / `create_all_async(..., schema=…)`
+**schema 命名空间也只有一个入口**：`models/impl/postgres/schema.create_namespace(backend, name)` /
+`create_namespace_async`（程序内；与同名命名查询区分：那个渲染语句，这个执行它）与
+`create_all(..., schema=…)` / `create_all_async(..., schema=…)`
 （连同表一起）都会先应用 `create_schema` 命名查询；`create_statements(..., schema=…)`
 返回的语句列表也以它开头。SQLite / Firebird 这类没有 schema 命名空间的方言在**构造语句时**
 就抛 `UnsupportedFeatureError`，不会渲染出引擎跑不了的 SQL。应用不再手写
 `CREATE SCHEMA IF NOT EXISTS`。
 
-**两条轨道不可互换**：`create_all` / `drop_all` / `create_schema` / `StatementPlan.apply`
+**两条轨道不可互换**：`create_all` / `drop_all` / `create_namespace` / `StatementPlan.apply`
 只接受同步后端，异步后端改用带 `_async` 的对应入口；反之亦然。同步入口拿到异步后端会在
 执行前抛 `BackendTrackError`（否则协程无人 await，只留下 `RuntimeWarning`，一行也不写）。
 
@@ -234,7 +257,7 @@ python -m rhosocial.activerecord.backend.impl.postgres named-migration `
 ```powershell
 # 框架表（identity / rbac / audit + 外键补齐），幂等记录在 --record-store
 python -m rhosocial.activerecord.backend.impl.sqlite named-migration `
-  rhosocial.user.ddl.migrations --all `
+  rhosocial.user.models.impl.postgres.migration --all `
   --db-file user.sqlite --record-store user-migrations.json
 
 # 应用表（联系人 / outbox / break-glass / epoch + 外键补齐；user_infos 属框架组）
@@ -244,12 +267,12 @@ python -m rhosocial.activerecord.backend.impl.sqlite named-migration `
 
 # PostgreSQL（唯一受支持的生产后端）：用命名连接，先框架后应用
 python -m rhosocial.activerecord.backend.impl.postgres named-migration `
-  rhosocial.user.ddl.migrations --all `
+  rhosocial.user.models.impl.postgres.migration --all `
   --named-connection connections.production --record-store user-migrations.json
 ```
 
 `--dry-run` 逐条打印渲染后的 SQL；`--direction down` 逆序删表；单条迁移用
-`rhosocial.user.ddl.migrations.RbacTables` 这样的**类 FQN**（不是版本号）。
+`rhosocial.user.models.impl.postgres.migration.RbacTables` 这样的**类 FQN**（不是版本号）。
 跨模块依赖（如应用表依赖框架 `users`）`--all` 不支持，靠**命令顺序**保证：框架组先行。
 
 **单条定义也可以用 CLI 执行**：共享的 `named-expression` 子命令接受任何实现
@@ -258,7 +281,7 @@ python -m rhosocial.activerecord.backend.impl.postgres named-migration `
 
 ```powershell
 python -m rhosocial.activerecord.backend.impl.sqlite named-expression `
-  rhosocial.user.ddl.queries.create_table --dry-run --param table=users
+  rhosocial.user.models.impl.postgres.schema.create_table --dry-run --param table=users
 ```
 
 片段（列定义、约束等不是独立语句的节点）仍然只作为命名查询的组成部分，不单独执行。
@@ -280,7 +303,7 @@ CLI 输出去向与返回码：
 - sync 迁移可用 `async_variant="module:function"` 声明异步实现；`--async` 与
   `run_migrations_async` 会选异步函数，但版本记录仍以 sync FQN 为准。
 
-程序内已持有配置好的 backend 时用 `rhosocial.user.migrations.run_migrations`/
+程序内已持有配置好的 backend 时用 `rhosocial.user.models.impl.postgres.migration.run_migrations`/
 `run_migrations_async`；这是应用侧的小段过程代码，可传 `record_store` 写版本记录。
 
 ## 目录集成：快照契约与投影
@@ -290,13 +313,13 @@ CLI 输出去向与返回码：
 - `directory.py`：冻结 DTO（`DirectorySnapshot` / `DirectoryUser` / `DirectoryGroup` /
   `DirectoryMembership` / `PermissionCatalogEntry` / `DirectoryDeletion`），JSON 往返，
   以及 `DirectorySource` 协议（只有异步方法，因为控制面是异步服务）。
-- `tombstones.py`：`directory_deletions` 表。删除是唯一无法由行自身描述的变更，
+- `models/integration/tombstones.py`：`directory_deletions` 表。删除是唯一无法由行自身描述的变更，
   所以单独记录；`since` 游标只过滤这张表。
-- `projection.py`：`app_*` 投影表与 `DirectoryProjector` / `AsyncDirectoryProjector`
+- `models/integration/projection.py`：`app_*` 投影表与 `DirectoryProjector` / `AsyncDirectoryProjector`
   （`sync(snapshot)` 幂等应用，`pull(client, since)` 拉取后应用，`directory_state`
   保存版本）。
 - `client.py`：`SnapshotHttpClient` / `AsyncSnapshotHttpClient`，从控制面读取快照。
-- `migrations.py`：`v010_directory_deletions`、`v011_app_directory_projection`。
+- `models/integration/migrations.py`：`v010_directory_deletions`、`v011_app_directory_projection`。
 
 部署命令（读同一套 `RHOSOCIAL_USER_*` 连接变量）：
 
@@ -310,7 +333,7 @@ rar-user directory sync --url https://console.example --token <service token> [-
 
 ## 引用完整性：外键 + 巡检
 
-模型用类属性声明外键，`_ddl` 把它渲染进 `CREATE TABLE`：
+模型用类属性声明外键，`models/impl/postgres/ddl.py` 把它渲染进 `CREATE TABLE`：
 
 ```python
 class UserRole(...):
@@ -433,7 +456,7 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
   只进日志，不渲染到页面。时间等规范值由表现层格式化。
 - `bootstrap.py`：从 `Settings.connection` 解析后端并绑定全部 Async 模型。
 - `serve.py`：`RHOSOCIAL_USER_*` 环境变量 → `Settings`。
-- `profile.py`：库的可选信息表 `rhosocial.user.identity.profile` 的复用入口
+- `profile.py`：库的可选信息表 `rhosocial.user.models.identity.profile` 的复用入口
   （`user_infos`：username/email/display_name/status；以 `user_id` 指向
   `identity.users`），并注册应用的策略标签/清除/导入钩子。
 - `preferences.py`：应用表 `app_user_preferences`，保存规范代码
@@ -443,7 +466,7 @@ uv pip install --python .venv3.15 -e . -e apps/user_app
   （微信/Google/Facebook/Microsoft/GitHub，仅登记，不作登录链接）。
 - `models.py`：派生 `AppUser(User)` / `AsyncAppUser`，混入 `info` /
   `preferences` 两个 1:1 关系，是应用挂接自有数据的参考写法。
-- `links.py`：`user_with_profile` 关系工厂；框架的 `rhosocial.user.links` 不再含 profile。
+- `links.py`：`user_with_profile` 关系工厂；框架的 `rhosocial.user.models.links` 不再含 profile。
 - `management.py`：协议无关的管理操作（用户资料、角色、组、权限）；框架只提供
   checker / models 等原语，门面属于应用组合根。
 - `migrations.py`：`create_user_app_tables`（v004）建立在核心迁移之后；
@@ -511,7 +534,7 @@ scrypt + 常量时间比较），`POST /auth/logout` 照旧是 CSRF 保护的 PO
 - 其他服务（cms / llm-center）从库导入
   `rhosocial.user.identity.session.AsyncLocalSessionVerifier`，自备账号状态源
   （`AsyncUserAccountSource(status_model=...)` 或自己的实现），不要只信 cookie 的声明。
-- **账号开通是一个事务**：`rhosocial.user.identity.profile.create_account` /
+- **账号开通是一个事务**：`rhosocial.user.models.identity.profile.create_account` /
   `create_account_async` 在**同一个事务**里写 `users` + `user_infos` +（可选）
   `password_auths`，中途任何失败都不留半条账号（旧的两步写法会留下只有锚点与信息、
   没有凭证的账号）。`rar-user user create --password` 走这一个入口；新账号 epoch 保持 0
@@ -566,7 +589,7 @@ app.include_router(surface.router)         # GET/POST /auth/login、POST /auth/l
 直属部署没有授权服务器，但 MCP / REST 面仍要认人：
 
 ```python
-from rhosocial.user.identity.token import AsyncLocalTokenVerifier
+from rhosocial.user.models.identity.token import AsyncLocalTokenVerifier
 verifier = AsyncLocalTokenVerifier(
     AsyncUserAccountSource(status_model=AsyncUserInfo),
     resource="https://crm.example/mcp",     # 本资源服务器的标识
@@ -583,7 +606,7 @@ verifier = AsyncLocalTokenVerifier(
 
 - 表 `local_tokens`（域 `identity`）：`user_id`（FK users，cascade）、`token_hash`
   （SHA-256，UNIQUE）、`scopes`（空格分隔）、`expires_at`、`revoked_at`。**每张表只有
-  一份定义**：模型在 `rhosocial.user.identity.token`，`rhosocial.user.ddl.migrations.IdentityTables`
+  一份定义**：模型在 `rhosocial.user.models.identity.token`，`rhosocial.user.models.impl.postgres.migration.IdentityTables`
   随既有迁移组建出，`rar-user init` 也包含它。
 - **行模型可注入**：四个入口（`LocalTokenIssuer` / `AsyncLocalTokenIssuer` /
   `LocalTokenVerifier` / `AsyncLocalTokenVerifier`）都有 `token_model=`，默认就是随库交付的

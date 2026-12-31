@@ -11,7 +11,7 @@ from rhosocial.activerecord.backend.errors import IntegrityError
 from rhosocial.user_app.profile import (
     user_info, find_by_username, find_by_email, update_identity, delete_user,
 )
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 
 from helpers import make_user
 

@@ -2,9 +2,9 @@
 """The application tables as named migrations, applied by the backend CLI.
 
 The framework owns the identity, RBAC and audit tables
-(:mod:`rhosocial.user.ddl.migrations`); this module adds the tables the
+(:mod:`rhosocial.user.models.impl.postgres.migration`); this module adds the tables the
 application attaches to the identity anchor.  Both are named migrations whose
-steps are the named queries of :mod:`rhosocial.user.ddl.queries`, so the schema
+steps are the named queries of :mod:`rhosocial.user.models.impl.postgres.schema`, so the schema
 has one definition and the backend CLI applies it.
 
 ``user_infos`` is the framework's optional profile module and is created with
@@ -14,7 +14,7 @@ Apply the framework group first, then this one (the application tables point at
 ``users``)::
 
     python -m rhosocial.activerecord.backend.impl.postgres named-migration \\
-        rhosocial.user.ddl.migrations --all \\
+        rhosocial.user.models.impl.postgres.migration --all \\
         --named-connection connections.production \\
         --record-store user-migrations.json
 
@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from typing import Any, Tuple
 
-from rhosocial.user.ddl.migrations import ForeignKeyRepair, SchemaMigration
+from rhosocial.user.models.impl.postgres.migration import ForeignKeyRepair, SchemaMigration
 
 from .. import preferences as _preferences  # noqa: F401  (registers app_user_preferences)
 from .. import profile as _profile  # noqa: F401  (registers user_infos)

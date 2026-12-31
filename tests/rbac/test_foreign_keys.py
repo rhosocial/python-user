@@ -12,10 +12,10 @@ from __future__ import annotations
 import pytest
 from rhosocial.activerecord.backend.errors import IntegrityError
 
-from rhosocial.user.identity.models import User
-from rhosocial.user.rbac.audits import PermissionAudit
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
-from rhosocial.user.rbac.models import Role, UserRole
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.rbac.audits import PermissionAudit
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.models import Role, UserRole
 
 
 def _fks(backend, table: str):
@@ -108,8 +108,8 @@ def test_the_audit_row_outlives_the_account(sync_db):
 
 
 def test_every_declared_foreign_key_is_in_the_database(sync_db):
-    from rhosocial.user._ddl import ForeignKeyCatalog
-    from rhosocial.user.schema import all_sources
+    from rhosocial.user.models.impl.postgres.ddl import ForeignKeyCatalog
+    from rhosocial.user.models.impl.postgres.schema import all_sources
 
     for model in all_sources():
         for spec in ForeignKeyCatalog.specs(model).values():

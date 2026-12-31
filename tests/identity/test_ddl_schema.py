@@ -21,11 +21,11 @@ pytest.importorskip("rhosocial.activerecord.backend.impl.postgres.backend")
 
 from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
 
-from rhosocial.user.identity import models as _models  # noqa: F401  (users)
-from rhosocial.user.identity import password as _password  # noqa: F401
-from rhosocial.user.identity import profile as _profile  # noqa: F401  (user_infos)
-from rhosocial.user._ddl import ModelDDL
-from rhosocial.user.ddl.queries import (
+from rhosocial.user.models.identity import models as _models  # noqa: F401  (users)
+from rhosocial.user.models.identity import password as _password  # noqa: F401
+from rhosocial.user.models.identity import profile as _profile  # noqa: F401  (user_infos)
+from rhosocial.user.models.impl.postgres.ddl import ModelDDL
+from rhosocial.user.models.impl.postgres.schema import (
     NamedStatements,
     create_index,
     create_table,

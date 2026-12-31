@@ -2,18 +2,18 @@
 """Basic identity/RBAC model field / hierarchy tests (no DB needed)."""
 
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
-from rhosocial.user.identity.models import User, AsyncUser
+from rhosocial.user.models.identity.models import User, AsyncUser
 from rhosocial.user_app.profile import UserInfo, AsyncUserInfo
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.rbac.models import (
     Role, AsyncRole, Permission, AsyncPermission,
     UserRole, AsyncUserRole, RolePermission, AsyncRolePermission,
 )
-from rhosocial.user.rbac.groups import (
+from rhosocial.user.models.rbac.groups import (
     Group, AsyncGroup, UserGroup, AsyncUserGroup,
     GroupRole, AsyncGroupRole,
 )
-from rhosocial.user.rbac.rebac import RelationTuple, AsyncRelationTuple
-from rhosocial.user.rbac.audits import PermissionAudit, AsyncPermissionAudit
+from rhosocial.user.models.rbac.rebac import RelationTuple, AsyncRelationTuple
+from rhosocial.user.models.rbac.audits import PermissionAudit, AsyncPermissionAudit
 
 
 def test_models_inherit_correct_base():

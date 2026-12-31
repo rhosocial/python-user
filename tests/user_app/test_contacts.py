@@ -72,7 +72,7 @@ async def test_unverified_phone_never_links_an_existing_account(db):
 
 @pytest.mark.asyncio
 async def test_social_registration_is_idempotent(db, seeded):
-    from rhosocial.user.identity.models import AsyncUser
+    from rhosocial.user.models.identity.models import AsyncUser
 
     user = await AsyncUser.find_one(seeded["user_id"])
 

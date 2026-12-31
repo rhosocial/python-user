@@ -3,7 +3,7 @@
 
 import sys
 
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 from rhosocial.user_app.profile import (
     UserInfo, user_info, create_account,
 )
@@ -81,7 +81,7 @@ def cmd_deactivate(args):
 
 def cmd_set_password(args):
     u = _load_user(args)
-    from rhosocial.user.identity.password import set_password
+    from rhosocial.user.models.identity.password import set_password
     set_password(u, args.password)
     print(f"Password rotated for user id={u.id}")
 
@@ -92,7 +92,7 @@ def cmd_link(args):
     if u is None:
         print(f"User id={args.id} not found", file=sys.stderr)
         sys.exit(1)
-    from rhosocial.user.identity.federation import link_external_identity
+    from rhosocial.user.models.identity.federation import link_external_identity
     try:
         row = link_external_identity(u, args.provider, args.subject,
                                      display_name=args.display_name)
@@ -108,7 +108,7 @@ def cmd_unlink(args):
     if u is None:
         print(f"User id={args.id} not found", file=sys.stderr)
         sys.exit(1)
-    from rhosocial.user.identity.federation import unlink_external_identity
+    from rhosocial.user.models.identity.federation import unlink_external_identity
     n = unlink_external_identity(u, args.provider, args.subject)
     print(f"Unlinked {n} link(s): provider={args.provider} "
           f"subject={args.subject}")
@@ -120,7 +120,7 @@ def cmd_identities(args):
     if u is None:
         print(f"User id={args.id} not found", file=sys.stderr)
         sys.exit(1)
-    from rhosocial.user.identity.federation import list_external_identities
+    from rhosocial.user.models.identity.federation import list_external_identities
     rows = list_external_identities(u)
     if not rows:
         print("(no external identities)")

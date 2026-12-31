@@ -20,10 +20,10 @@ from typing import Any
 
 from rhosocial.user import audit as _audit  # noqa: F401  (registers audit_log)
 from rhosocial.user.audit import AsyncAuditLog
-from rhosocial.user.identity import deletion as _deletion  # noqa: F401
-from rhosocial.user.identity import federation as _federation  # noqa: F401
-from rhosocial.user.identity import password as _password  # noqa: F401
-from rhosocial.user.identity import token as _token  # noqa: F401
+from rhosocial.user.models.identity import deletion as _deletion  # noqa: F401
+from rhosocial.user.models.identity import federation as _federation  # noqa: F401
+from rhosocial.user.models.identity import password as _password  # noqa: F401
+from rhosocial.user.models.identity import token as _token  # noqa: F401
 from rhosocial.user_app import profile as _profile  # noqa: F401
 from rhosocial.user_app.contacts import (
     AsyncUserContact,
@@ -34,24 +34,24 @@ from rhosocial.user_app.preferences import AsyncUserPreferences
 from rhosocial.user_app.break_glass import AsyncBreakGlassRequest
 from rhosocial.user_app.epoch import AsyncRbacEpoch
 from rhosocial.user_app.sync_outbox import AsyncSyncEvent
-from rhosocial.user.identity.deletion import AsyncDeletionRequest, AsyncIdentityTombstone
-from rhosocial.user.identity.federation import AsyncExternalIdentity
-from rhosocial.user.identity.models import AsyncUser
-from rhosocial.user.identity.password import AsyncPasswordAuth
-from rhosocial.user.identity.token import AsyncLocalToken
+from rhosocial.user.models.identity.deletion import AsyncDeletionRequest, AsyncIdentityTombstone
+from rhosocial.user.models.identity.federation import AsyncExternalIdentity
+from rhosocial.user.models.identity.models import AsyncUser
+from rhosocial.user.models.identity.password import AsyncPasswordAuth
+from rhosocial.user.models.identity.token import AsyncLocalToken
 from .profile import AsyncUserInfo
-from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
-from rhosocial.user.rbac import groups as _groups  # noqa: F401
-from rhosocial.user.rbac import rebac as _rebac  # noqa: F401
-from rhosocial.user.rbac.audits import AsyncPermissionAudit
-from rhosocial.user.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.rbac import audits as _rbac_audits  # noqa: F401
+from rhosocial.user.models.rbac import groups as _groups  # noqa: F401
+from rhosocial.user.models.rbac import rebac as _rebac  # noqa: F401
+from rhosocial.user.models.rbac.audits import AsyncPermissionAudit
+from rhosocial.user.models.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
+from rhosocial.user.models.rbac.models import (
     AsyncPermission,
     AsyncRole,
     AsyncRolePermission,
     AsyncUserRole,
 )
-from rhosocial.user.rbac.rebac import AsyncRelationTuple
+from rhosocial.user.models.rbac.rebac import AsyncRelationTuple
 
 #: Async twins of every registered source. The order matters only for the
 #: first entry: ``AsyncUser`` is the model ``configure()`` creates the backend

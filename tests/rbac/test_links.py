@@ -2,9 +2,9 @@
 """Opt-in relation-link factories (base entities stay relation-free)."""
 import pytest
 
-from rhosocial.user.identity.models import User, AsyncUser
-from rhosocial.user.rbac.groups import UserGroup
-from rhosocial.user.links import (
+from rhosocial.user.models.identity.models import User, AsyncUser
+from rhosocial.user.models.rbac.groups import UserGroup
+from rhosocial.user.models.links import (
     user_with_roles, user_with_groups,
 )
 from rhosocial.user_app.links import user_with_profile
@@ -31,7 +31,7 @@ class TestSyncLinks:
         assert found.user_roles()[0].role().name == "admin"
 
     def test_user_groups_link(self, sync_db):
-        from rhosocial.user.rbac.groups import Group
+        from rhosocial.user.models.rbac.groups import Group
         u = make_user("alice")
         g = Group(name="staff")
         g.save()

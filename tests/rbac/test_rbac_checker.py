@@ -4,8 +4,8 @@
 Mirrored by test_rbac_checker_async.py.
 """
 
-from rhosocial.user.rbac.models import UserRole
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.models import UserRole
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
 from rhosocial.user.rbac.checker import PermissionChecker
 
 from helpers import make_user, make_role, grant, assign

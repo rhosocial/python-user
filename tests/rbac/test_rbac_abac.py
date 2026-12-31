@@ -5,7 +5,7 @@ Mirrored by test_rbac_abac_async.py.
 """
 
 from rhosocial.user.rbac.checker import PermissionChecker, eval_condition
-from rhosocial.user.rbac.audits import PermissionAudit
+from rhosocial.user.models.rbac.audits import PermissionAudit
 
 from helpers import make_user, make_role, grant, assign
 

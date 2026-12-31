@@ -1,7 +1,7 @@
 # tests/rhosocial/activerecord_test/rbac/conftest.py
 """Pytest configuration: backend-agnostic identity/RBAC test setup.
 
-The schema is defined once in `rhosocial.user.schema` (public API, also
+The schema is defined once in `rhosocial.user.models.impl.postgres.schema` (public API, also
 usable by application migrations) and compiled through the backend's own
 dialect — no raw SQL strings. Sync and async use separate backend instances
 (they cannot share an in-memory DB), so each fixture is self-contained.
@@ -186,26 +186,26 @@ from rhosocial.activerecord.backend.migration import (  # noqa: E402
 
 from rhosocial.user import audit as _audit  # noqa: E402,F401
 from rhosocial.user.audit import AsyncAuditLog, AuditLog  # noqa: E402
-from rhosocial.user.identity import deletion as _deletion  # noqa: E402,F401
-from rhosocial.user.identity import federation as _fed  # noqa: E402,F401
-from rhosocial.user.identity import password as _pw  # noqa: E402,F401
-from rhosocial.user.identity import token as _tok  # noqa: E402,F401
-from rhosocial.user.identity.deletion import (  # noqa: E402
+from rhosocial.user.models.identity import deletion as _deletion  # noqa: E402,F401
+from rhosocial.user.models.identity import federation as _fed  # noqa: E402,F401
+from rhosocial.user.models.identity import password as _pw  # noqa: E402,F401
+from rhosocial.user.models.identity import token as _tok  # noqa: E402,F401
+from rhosocial.user.models.identity.deletion import (  # noqa: E402
     AsyncDeletionRequest,
     AsyncIdentityTombstone,
     DeletionRequest,
     IdentityTombstone,
 )
-from rhosocial.user.identity.federation import (  # noqa: E402
+from rhosocial.user.models.identity.federation import (  # noqa: E402
     AsyncExternalIdentity,
     ExternalIdentity,
 )
-from rhosocial.user.identity.models import AsyncUser, User  # noqa: E402
-from rhosocial.user.identity.password import (  # noqa: E402
+from rhosocial.user.models.identity.models import AsyncUser, User  # noqa: E402
+from rhosocial.user.models.identity.password import (  # noqa: E402
     AsyncPasswordAuth,
     PasswordAuth,
 )
-from rhosocial.user.identity.token import (  # noqa: E402
+from rhosocial.user.models.identity.token import (  # noqa: E402
     AsyncLocalToken,
     LocalToken,
 )
@@ -241,18 +241,18 @@ from rhosocial.user_app.migrations import (  # noqa: E402
     run_migrations,
     run_migrations_async,
 )
-from rhosocial.user.migrations import (  # noqa: E402
+from rhosocial.user.models.impl.postgres.migration import (  # noqa: E402
     run_migrations as run_core_migrations,
     run_migrations_async as run_core_migrations_async,
 )
-from rhosocial.user.rbac import audits as _audits  # noqa: E402,F401
-from rhosocial.user.rbac import groups as _groups  # noqa: E402,F401
-from rhosocial.user.rbac import rebac as _rebac  # noqa: E402,F401
-from rhosocial.user.rbac.audits import (  # noqa: E402
+from rhosocial.user.models.rbac import audits as _audits  # noqa: E402,F401
+from rhosocial.user.models.rbac import groups as _groups  # noqa: E402,F401
+from rhosocial.user.models.rbac import rebac as _rebac  # noqa: E402,F401
+from rhosocial.user.models.rbac.audits import (  # noqa: E402
     AsyncPermissionAudit,
     PermissionAudit,
 )
-from rhosocial.user.rbac.groups import (  # noqa: E402
+from rhosocial.user.models.rbac.groups import (  # noqa: E402
     AsyncGroup,
     AsyncGroupRole,
     AsyncUserGroup,
@@ -260,7 +260,7 @@ from rhosocial.user.rbac.groups import (  # noqa: E402
     GroupRole,
     UserGroup,
 )
-from rhosocial.user.rbac.models import (  # noqa: E402
+from rhosocial.user.models.rbac.models import (  # noqa: E402
     AsyncPermission,
     AsyncRole,
     AsyncRolePermission,
@@ -270,11 +270,11 @@ from rhosocial.user.rbac.models import (  # noqa: E402
     RolePermission,
     UserRole,
 )
-from rhosocial.user.rbac.rebac import (  # noqa: E402
+from rhosocial.user.models.rbac.rebac import (  # noqa: E402
     AsyncRelationTuple,
     RelationTuple,
 )
-from rhosocial.user.schema import drop_all, drop_all_async  # noqa: E402
+from rhosocial.user.models.impl.postgres.schema import drop_all, drop_all_async  # noqa: E402
 
 SYNC_MODELS: List[Type] = [
     User,

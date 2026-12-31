@@ -15,8 +15,8 @@ import types
 import pytest
 
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
-from rhosocial.user.identity.models import User
-from rhosocial.user.identity.password import PasswordAuth, check_password
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.identity.password import PasswordAuth, check_password
 from rhosocial.user.identity.session import (
     LocalSessionCodec,
     LocalSessionVerifier,
@@ -143,7 +143,7 @@ class TestCreateCommand:
         """The old two-step flow committed the account before hashing failed."""
         _run(capsys, "init", "--skip-existing")
 
-        from rhosocial.user.identity import password as password_module
+        from rhosocial.user.models.identity import password as password_module
 
         def refuse(_secret):
             raise RuntimeError("hash refused")

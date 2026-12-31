@@ -1,15 +1,15 @@
 # tests/rbac/test_management_cleanup.py
 """Deleting a role or group removes the rows that point at it."""
 
-from rhosocial.user.identity.models import User
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.identity.models import User
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.models import (
     Permission,
     Role,
     RolePermission,
     UserRole,
 )
-from rhosocial.user.rbac.rebac import RelationTuple
+from rhosocial.user.models.rbac.rebac import RelationTuple
 from rhosocial.user_app.management import delete_group, delete_role
 
 

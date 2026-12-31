@@ -8,7 +8,7 @@ is what lets the same router mount into the shipped application (profile rows in
 ``user_infos``) and into a service that keeps its own directory table.
 
 :class:`LocalPasswordCheck` is the shipped implementation for deployments that
-adopted :mod:`rhosocial.user.identity.password`.  It also verifies an unknown
+adopted :mod:`rhosocial.user.models.identity.password`.  It also verifies an unknown
 username against a fixed hash, so a failed lookup costs the same wall time as a
 wrong password and the username space is not enumerable by timing.
 """
@@ -59,12 +59,12 @@ class LocalPasswordCheck:
     UNKNOWN_USER_HASH = UNKNOWN_USER_HASH
 
     async def check(self, user: Any, password: str) -> bool:
-        from ..password import check_password_async
+        from ...models.identity.password import check_password_async
 
         return bool(await check_password_async(user, password))
 
     async def refuse(self, password: str) -> None:
-        from ..password import verify_secret
+        from ...models.identity.password import verify_secret
 
         verify_secret(password, UNKNOWN_USER_HASH)
 
@@ -73,7 +73,7 @@ class LocalProfileUsernameLookup:
     """The default username seam: ``user_infos.username`` -> ``users`` row.
 
     A deployment that imported the optional profile module
-    (:mod:`rhosocial.user.identity.profile`) needs to supply nothing: the login
+    (:mod:`rhosocial.user.models.identity.profile`) needs to supply nothing: the login
     name is the profile's ``username`` column, and the account is the ``users``
     row its ``user_id`` points at.  The module is imported lazily here so a
     process that never adopted it pays nothing and the surface stays importable
@@ -85,8 +85,8 @@ class LocalProfileUsernameLookup:
         name = (username or "").strip()
         if not name:
             return None
-        from ..models import AsyncUser
-        from ..profile import AsyncUserInfo
+        from ...models.identity.models import AsyncUser
+        from ...models.identity.profile import AsyncUserInfo
 
         rows = (
             await AsyncUserInfo.query()

@@ -7,7 +7,7 @@ import pytest
 from rhosocial.user import audit  # noqa: F401 — adopt-by-import subscription
 from rhosocial.user.audit import AuditLog, AsyncAuditLog
 from rhosocial.user.events import clear, emit, subscribe
-from rhosocial.user.identity.password import set_password, set_password_async
+from rhosocial.user.models.identity.password import set_password, set_password_async
 
 from helpers import make_user, make_user_async
 

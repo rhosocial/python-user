@@ -9,7 +9,7 @@ from rhosocial.user_app.profile import (
     user_info_async, find_by_username_async, find_by_email_async,
     update_identity_async, delete_user_async,
 )
-from rhosocial.user.identity.models import AsyncUser
+from rhosocial.user.models.identity.models import AsyncUser
 
 from helpers import make_user_async
 

@@ -3,8 +3,8 @@
 
 import pytest
 
-from rhosocial.user.rbac.models import AsyncUserRole
-from rhosocial.user.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
+from rhosocial.user.models.rbac.models import AsyncUserRole
+from rhosocial.user.models.rbac.groups import AsyncGroup, AsyncGroupRole, AsyncUserGroup
 from rhosocial.user.rbac.checker import AsyncPermissionChecker
 
 from helpers import make_user_async, make_role_async, grant_async

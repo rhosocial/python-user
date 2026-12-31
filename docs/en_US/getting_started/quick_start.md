@@ -8,9 +8,9 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 
-from rhosocial.user.schema import create_all
+from rhosocial.user.models.impl.postgres.schema import create_all
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import (
+from rhosocial.user.models.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 from rhosocial.user.rbac import (
@@ -74,12 +74,12 @@ rar-user check --user 1 --action read --resource doc --explain
 Import a module before `create_all` if you need its tables:
 
 ```python
-from rhosocial.user.identity import profile     # user_infos
-from rhosocial.user.identity import password     # password_auths
-from rhosocial.user.identity import federation   # external_identities
-from rhosocial.user.rbac import groups           # groups + inheritance
-from rhosocial.user.rbac import rebac            # relation_tuples
-from rhosocial.user.rbac import audits           # permission_audits
+from rhosocial.user.models.identity import profile     # user_infos
+from rhosocial.user.models.identity import password     # password_auths
+from rhosocial.user.models.identity import federation   # external_identities
+from rhosocial.user.models.rbac import groups           # groups + inheritance
+from rhosocial.user.models.rbac import rebac            # relation_tuples
+from rhosocial.user.models.rbac import audits           # permission_audits
 from rhosocial.user import audit                 # audit_log
 ```
 

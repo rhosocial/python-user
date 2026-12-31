@@ -133,7 +133,7 @@ Constraint details:
 it through the helpers' `model=` argument rather than editing it:
 
 ```python
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user.models.identity.profile import create_user, find_by_username
 
 alice = create_user("alice", "a@x.io", model=AppUserInfo)
 find_by_username("alice", model=AppUserInfo)
@@ -153,11 +153,11 @@ See [The example profile](../identity/profile.md).
 
 Base entities (`User`, `Role`, etc.) declare no cross-module navigation
 descriptors. When you need `user.info()` / `user.user_roles()`, use a factory
-from `rhosocial.user.links`:
+from `rhosocial.user.models.links`:
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user.links import user_with_profile
+from rhosocial.user.models.links import user_with_profile
 
 LinkedUser = user_with_profile(User)
 user = LinkedUser.find_one(1)
@@ -204,7 +204,7 @@ Table creation is "register → derive → execute"; do not invent a parallel
 process:
 
 ```python
-from rhosocial.user.schema import (
+from rhosocial.user.models.impl.postgres.schema import (
     create_all, create_statements, registered_domains,
 )
 
@@ -218,7 +218,7 @@ ordering and transactions come from the group runner:
 
 ```python
 from rhosocial.activerecord.backend.migration import migration
-from rhosocial.user.migrations import run_migrations
+from rhosocial.user.models.impl.postgres.migration import run_migrations
 
 @migration(
     "v004_app_tables",

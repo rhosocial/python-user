@@ -3,7 +3,7 @@
 
 import json
 
-from rhosocial.user.rbac.rebac import RelationTuple
+from rhosocial.user.models.rbac.rebac import RelationTuple
 from rhosocial.user.rbac.checker import PermissionChecker
 from rhosocial.user.rbac.policy import export_policy, import_policy
 

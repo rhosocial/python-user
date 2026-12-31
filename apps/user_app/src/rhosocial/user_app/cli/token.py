@@ -15,7 +15,7 @@ from ._common import resolve_backend
 
 
 def _user(user_id: int):
-    from rhosocial.user.identity.models import User
+    from rhosocial.user.models.identity.models import User
 
     user = User.find_one(user_id)
     if user is None:
@@ -56,7 +56,7 @@ def _refuse_unusable_account(user_id: int) -> None:
 
 
 def cmd_issue(args):
-    from rhosocial.user.identity.token import (
+    from rhosocial.user.models.identity.token import (
         LocalScopes,
         LocalTokenExpiry,
         LocalTokenIssuer,
@@ -80,7 +80,7 @@ def cmd_issue(args):
 
 
 def cmd_revoke(args):
-    from rhosocial.user.identity.token import LocalTokenIssuer
+    from rhosocial.user.models.identity.token import LocalTokenIssuer
 
     resolve_backend(args)
     if args.id is None and not args.token:
@@ -94,7 +94,7 @@ def cmd_revoke(args):
 
 
 def cmd_list(args):
-    from rhosocial.user.identity.token import LocalToken
+    from rhosocial.user.models.identity.token import LocalToken
 
     resolve_backend(args)
     rows = LocalToken.query()

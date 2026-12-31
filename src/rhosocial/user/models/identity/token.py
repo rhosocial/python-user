@@ -1,4 +1,4 @@
-# src/rhosocial/user/identity/token.py
+# src/rhosocial/user/models/identity/token.py
 """Opaque local API tokens — the credential MCP/REST surfaces verify.
 
 A standalone deployment has no authorization server, but its MCP and REST
@@ -27,7 +27,7 @@ What the row keeps, and why:
     and deactivating the account refuses the token immediately as well.
 
 The table is an ordinary registered DDL source (:data:`SOURCES`, domain
-``identity``), so ``rhosocial.user.ddl.migrations.IdentityTables`` — the same
+``identity``), so ``rhosocial.user.models.impl.postgres.migration.IdentityTables`` — the same
 group an application already applies — creates it.  There is no second
 definition and no runtime ``CREATE TABLE``.
 
@@ -73,8 +73,8 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
-from .session import (
+from ..._sources import register_source
+from ...identity.session import (
     ACTIVE_STATUS,
     AsyncSessionAccountSource,
     SessionAccountSource,

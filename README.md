@@ -12,7 +12,7 @@ only supported backend.
 
 - **Minimal identity** — `users` carries `id` + timestamps + `session_epoch`
   only; attributes live in application-owned tables keyed by `user_id`.
-- **Optional profile (`rhosocial.user.identity.profile`)** — `user_infos`
+- **Optional profile (`rhosocial.user.models.identity.profile`)** — `user_infos`
   (username / email / display name / status with `UNIQUE(username)` and
   `UNIQUE(email)`), registered on import; the reference application re-exports
   it from `rhosocial.user_app.profile`.
@@ -65,7 +65,7 @@ only supported backend.
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import create_user, find_by_username
+from rhosocial.user.models.identity.profile import create_user, find_by_username
 from rhosocial.user.rbac import (
     Role, Permission, UserRole, RolePermission, PermissionChecker,
 )
@@ -74,7 +74,7 @@ from rhosocial.activerecord.backend.impl.postgres.backend import PostgresBackend
 from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
-from rhosocial.user.migrations import run_migrations
+from rhosocial.user.models.impl.postgres.migration import run_migrations
 
 cfg = PostgresConnectionConfig(
     host="localhost", port=5432, database="app",
@@ -123,9 +123,9 @@ rar-user sample seed                      # optional demo organisation (users, g
 
 # Versioned schema process through the ActiveRecord CLI
 rhosocial-activerecord migrate \
-  rhosocial.user.migrations:create_identity_tables \
-  rhosocial.user.migrations:create_rbac_tables \
-  rhosocial.user.migrations:create_audit_tables \
+  rhosocial.user.models.impl.postgres.migration:create_identity_tables \
+  rhosocial.user.models.impl.postgres.migration:create_rbac_tables \
+  rhosocial.user.models.impl.postgres.migration:create_audit_tables \
   rhosocial.user_app.migrations:create_user_app_tables \
   --connection myapp.connections.prod_db \
   --record-store user-migrations.json
@@ -181,35 +181,35 @@ Migration CLI output and exit codes:
 Nothing below registers a table until you import it:
 
 ```python
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
-from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
-from rhosocial.user.rbac import rebac           # relation_tuples
-from rhosocial.user.rbac import audits          # permission_audits
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
+from rhosocial.user.models.rbac import groups          # groups / user_groups / group_roles
+from rhosocial.user.models.rbac import rebac           # relation_tuples
+from rhosocial.user.models.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log + event writer
 ```
 
 The reference application adds its own tables on top:
 
 ```python
-from rhosocial.user.identity import profile          # user_infos + helpers
+from rhosocial.user.models.identity import profile          # user_infos + helpers
 ```
 
 `run_migrations()` (and the CLI entry below) targets the framework's full
 schema, so it imports these optional modules itself. Application tables have
 their own migration group in `rhosocial.user_app.migrations`, which also runs
 the framework group first. For a custom subset, build the statements yourself
-or keep using `rhosocial.user.schema.create_all(backend, sources=[...])`.
+or keep using `rhosocial.user.models.impl.postgres.schema.create_all(backend, sources=[...])`.
 
 ## Replacing the example profile table
 
 `user_infos` is the library's optional profile module
-(`rhosocial.user.identity.profile`); the reference application re-exports it
+(`rhosocial.user.models.identity.profile`); the reference application re-exports it
 from `rhosocial.user_app.profile`.
 Define your own model with a `user_id` primary key and pass it to the helpers:
 
 ```python
-from rhosocial.user.identity.profile import find_by_username
+from rhosocial.user.models.identity.profile import find_by_username
 
 class AppUserInfo(DefaultTimestampMixin, ActiveRecord):
     @classmethod
@@ -239,12 +239,12 @@ concurrent inserts from taking the same username or email.
   capability module is imported directly; there is no facade module.
 - **identity** is the user row; the example profile and credentials are
   optional modules.
-- Cross-module relations are opt-in factories (`rhosocial.user.links`);
+- Cross-module relations are opt-in factories (`rhosocial.user.models.links`);
   base entities ship relation-free.
 - Schema creation is source-based: importing a capability module registers
   its model. `base.derivation` turns that declaration into statements;
   `create_all()` executes the registered set, and
-  `rhosocial.user.migrations` layers versions, dependencies and a group
+  `rhosocial.user.models.impl.postgres.migration` layers versions, dependencies and a group
   transaction on top.
 - Models declare **facts, not SQL**: every model module carries its field
   annotations next to the fields; there is no separate per-domain schema
@@ -254,7 +254,7 @@ concurrent inserts from taking the same username or email.
 
 | Module | Guide | Owns |
 |---|---|---|
-| `identity` | [`src/rhosocial/user/identity/README.md`](src/rhosocial/user/identity/README.md) | `User`, example profile, credentials, federated links |
+| `identity` | [`src/rhosocial/user/models/identity/README.md`](src/rhosocial/user/models/identity/README.md) | `User`, example profile, credentials, federated links |
 | `rbac` | [`src/rhosocial/user/rbac/README.md`](src/rhosocial/user/rbac/README.md) | roles, permissions, decision engine, groups, tuples |
 
 ## Test matrix

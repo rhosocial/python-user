@@ -1,19 +1,22 @@
 # src/rhosocial/user/integration/__init__.py
-"""Directory integration: the snapshot contract, tombstones and a projection.
+"""Directory integration: the snapshot contract and the HTTP client.
 
-Three pieces, usable independently:
+Two pieces, usable independently:
 
 - :mod:`~rhosocial.user.integration.directory` -- frozen dataclasses and the
   ``DirectorySource`` protocol. Pure data, no storage, no backend.
-- :mod:`~rhosocial.user.integration.tombstones` -- ``directory_deletions``, the
-  append-only record of removed users, groups and memberships.
-- :mod:`~rhosocial.user.integration.projection` -- ``app_*`` tables plus
-  ``DirectoryProjector`` / ``AsyncDirectoryProjector``: apply a snapshot, keep
-  the version.
+- :mod:`~rhosocial.user.integration.client` -- ``SnapshotHttpClient`` /
+  ``AsyncSnapshotHttpClient``, reading a snapshot from the control plane.
 
-Importing the package registers the integration tables with
-``rhosocial.user.schema``, so ``create_all`` covers them. Versioned
-deployments use :mod:`rhosocial.user.integration.migrations` instead.
+The tables this domain owns moved to the ActiveRecord side with the family
+convention: ``directory_deletions`` is
+:mod:`rhosocial.user.models.integration.tombstones`, the ``app_*`` projection
+tables and the projectors are
+:mod:`rhosocial.user.models.integration.projection`, and the ordered versions
+are :mod:`rhosocial.user.models.integration.migrations` — importing that module
+registers the tables with ``rhosocial.user.models.impl.postgres.schema``, so
+``create_all`` covers them.  This package stays free of ORM imports, so a
+consumer that only reads a snapshot never imports a model.
 """
 
 from .client import (
@@ -34,19 +37,6 @@ from .directory import (
     DirectoryUser,
     PermissionCatalogEntry,
 )
-from .projection import (
-    AppGroup,
-    AppGroupMember,
-    AppUser,
-    AsyncAppGroup,
-    AsyncAppGroupMember,
-    AsyncAppUser,
-    AsyncDirectoryProjector,
-    AsyncDirectoryState,
-    DirectoryProjector,
-    DirectoryState,
-)
-from .tombstones import AsyncDirectoryDeletionRow, DirectoryDeletionRow
 
 __all__ = [
     "ENTITY_GROUP",
@@ -59,18 +49,6 @@ __all__ = [
     "DirectorySource",
     "DirectoryUser",
     "PermissionCatalogEntry",
-    "AppGroup",
-    "AppGroupMember",
-    "AppUser",
-    "AsyncAppGroup",
-    "AsyncAppGroupMember",
-    "AsyncAppUser",
-    "AsyncDirectoryProjector",
-    "AsyncDirectoryState",
-    "DirectoryProjector",
-    "DirectoryState",
-    "AsyncDirectoryDeletionRow",
-    "DirectoryDeletionRow",
     "SnapshotError",
     "SnapshotHttpClient",
     "SnapshotResponse",

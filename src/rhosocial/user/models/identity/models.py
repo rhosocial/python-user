@@ -1,4 +1,4 @@
-# src/rhosocial/user/identity/models.py
+# src/rhosocial/user/models/identity/models.py
 """User — the minimal identity row.
 
 One row per user: an id, timestamps and the session epoch. Attributes such as
@@ -25,7 +25,7 @@ from rhosocial.activerecord.backend.expression import ColumnDefaultConstraint
 from rhosocial.activerecord.backend.expression.types import IntegerType
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
+from ..._sources import register_source
 
 #: Every new account starts at zero; the first credential or deactivation
 #: moves it to one or more.

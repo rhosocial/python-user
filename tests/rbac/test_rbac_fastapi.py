@@ -13,7 +13,7 @@ httpx = pytest.importorskip("httpx")
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from rhosocial.user.rbac.models import (  # noqa: E402
+from rhosocial.user.models.rbac.models import (  # noqa: E402
     UserRole,
 )
 from rhosocial.user.rbac.checker import PermissionChecker  # noqa: E402

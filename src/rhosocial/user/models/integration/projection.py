@@ -1,4 +1,4 @@
-# src/rhosocial/user/integration/projection.py
+# src/rhosocial/user/models/integration/projection.py
 """An application's own copy of the directory, built from snapshots.
 
 The control plane owns the organisation; an application that needs to answer
@@ -42,8 +42,8 @@ from rhosocial.activerecord.field import (
     DefaultTimestampMixin,
 )
 
-from .._sources import register_source
-from .directory import (
+from ..._sources import register_source
+from ...integration.directory import (
     ENTITY_GROUP,
     ENTITY_MEMBERSHIP,
     ENTITY_USER,

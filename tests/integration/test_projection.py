@@ -16,7 +16,7 @@ from rhosocial.user.integration.directory import (
     DirectoryUser,
     PermissionCatalogEntry,
 )
-from rhosocial.user.integration.projection import (
+from rhosocial.user.models.integration.projection import (
     AppGroup,
     AppGroupMember,
     AppUser,

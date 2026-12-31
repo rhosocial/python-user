@@ -19,8 +19,8 @@ from rhosocial.activerecord.backend.impl.sqlite.backend import (
 )
 from rhosocial.activerecord.backend.impl.sqlite.config import SQLiteConnectionConfig
 from rhosocial.activerecord.backend.named_expression import resolve_named_expression
-from rhosocial.user.identity.models import AsyncUser, User
-from rhosocial.user.identity.profile import (
+from rhosocial.user.models.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.profile import (
     AsyncUserInfo,
     DEFAULT_STATUS,
     TABLE_NAME,
@@ -49,7 +49,12 @@ from rhosocial.user.identity.session import (
 )
 from rhosocial.user.identity.web import LocalLoginSurface
 from rhosocial.user.identity.web.seams import LocalProfileUsernameLookup
-from rhosocial.user.schema import create_all, create_all_async, drop_all, drop_all_async
+from rhosocial.user.models.impl.postgres.schema import (
+    create_all,
+    create_all_async,
+    drop_all,
+    drop_all_async,
+)
 
 
 def _sqlite_config() -> SQLiteConnectionConfig:
@@ -98,7 +103,7 @@ async def profile_async_db():
 
 class TestDeclaration:
     def test_it_is_an_optional_identity_source(self):
-        from rhosocial.user.schema import sources_by_domain
+        from rhosocial.user.models.impl.postgres.schema import sources_by_domain
 
         assert TABLE_NAME == "user_infos"
         assert "user_infos" in sources_by_domain()["identity"]
@@ -111,7 +116,7 @@ class TestDeclaration:
         assert ImportedAsync is AsyncUserInfo
 
     def test_the_identity_migration_group_creates_it(self):
-        from rhosocial.user.ddl.migrations import IdentityTables
+        from rhosocial.user.models.impl.postgres.migration import IdentityTables
 
         assert "user_infos" in IdentityTables().tables()
 
@@ -125,7 +130,7 @@ class TestDeclaration:
         assert UserInfo.model_fields["status"].default == DEFAULT_STATUS
 
     def test_the_named_query_renders_the_declared_shape(self):
-        from rhosocial.user.ddl.queries import NamedStatements, create_index
+        from rhosocial.user.models.impl.postgres.schema import NamedStatements, create_index
 
         backend = SQLiteBackend(_sqlite_config())
         sql = resolve_named_expression(
@@ -144,7 +149,7 @@ class TestDeclaration:
     @pytest.mark.parametrize("model", (UserInfo, AsyncUserInfo))
     def test_the_declared_default_reaches_the_ddl(self, model):
         """A raw insert or a backfill lands where an ORM write does."""
-        from rhosocial.user._ddl import ModelDDL
+        from rhosocial.user.models.impl.postgres.ddl import ModelDDL
 
         backend = SQLiteBackend(_sqlite_config())
         sql = ModelDDL(model).create_table(backend.dialect).to_sql()[0]
@@ -164,7 +169,7 @@ class TestSyncHelpers:
         assert info.display_name == "Alice Liddell"
         assert info.status == DISABLED_STATUS
 
-        from rhosocial.user.identity.profile import delete_user
+        from rhosocial.user.models.identity.profile import delete_user
 
         assert delete_user(user) == 1
         assert User.find_one(user.id) is None

@@ -1,4 +1,4 @@
-# src/rhosocial/user/_ddl.py
+# src/rhosocial/user/models/impl/postgres/ddl.py
 """Translate this library's declarations into the selected backend's DDL.
 
 This module is the library's own, application-level translation. A model
@@ -17,7 +17,7 @@ asked of the dialect.  There is no cross-backend policy in this module and
 nothing here executes SQL.
 
 The statements are published as the named queries of
-:mod:`rhosocial.user.ddl.queries`, which is the surface a backend CLI or a
+:mod:`rhosocial.user.models.impl.postgres.schema`, which is the surface a backend CLI or a
 test applies.  :class:`ModelDDL` is the builder those queries call.
 """
 

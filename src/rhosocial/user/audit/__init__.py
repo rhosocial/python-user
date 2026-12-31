@@ -8,8 +8,8 @@ persisted. Until a backend is bound to AuditLog the writer is a no-op, so
 capability modules can emit unconditionally.
 """
 
-from . import models as _models  # noqa: F401  (registers audit_log)
-from .models import AuditLog, AsyncAuditLog
+from ..models.audit import models as _models  # noqa: F401  (registers audit_log)
+from ..models.audit.models import AuditLog, AsyncAuditLog
 
 from .. import events
 

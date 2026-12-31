@@ -17,7 +17,7 @@ from typing import Optional
 
 import httpx
 
-from rhosocial.user.identity.federation import (
+from rhosocial.user.models.identity.federation import (
     AsyncExternalIdentity,
     ExternalIdentity,
     PROVIDER_KEYCLOAK,

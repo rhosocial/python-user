@@ -24,7 +24,7 @@ CLI 会为它管理的模型自动完成这一步；库的使用者需要为进�
 
 ## `user_infos` 表不存在
 
-`user_infos` 只有 import `rhosocial.user.identity.profile` 时才存在（参考应用从
+`user_infos` 只有 import `rhosocial.user.models.identity.profile` 时才存在（参考应用从
 `rhosocial.user_app.profile` 复用同一模块）。如果只 import 了
 `rhosocial.user.identity`，就只有 `users`。
 请在使用到的模块 import 之后再调用 `create_all()`。
@@ -34,7 +34,7 @@ CLI 会为它管理的模型自动完成这一步；库的使用者需要为进�
 可选模块按需注册，`create_all()` 之前 import 它们：
 
 ```python
-from rhosocial.user.rbac import groups, rebac, audits
+from rhosocial.user.models.rbac import groups, rebac, audits
 from rhosocial.user import audit
 ```
 
@@ -45,7 +45,7 @@ from rhosocial.user import audit
 
 ## `RuntimeError: relation tuples are not available`
 
-使用了 ReBAC 但没有 import `rhosocial.user.rbac.rebac`，或模型没有绑定 backend。
+使用了 ReBAC 但没有 import `rhosocial.user.models.rbac.rebac`，或模型没有绑定 backend。
 import 模块并设置 `RelationTuple.__backend__`。
 
 ## CLI 报 `FQN ... required`

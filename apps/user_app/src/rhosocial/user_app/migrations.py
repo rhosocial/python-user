@@ -1,7 +1,7 @@
 # apps/user_app/src/rhosocial/user_app/migrations.py
 """Schema migrations for the default application.
 
-The framework owns the identity and RBAC tables (``rhosocial.user.migrations``).
+The framework owns the identity and RBAC tables (``rhosocial.user.models.impl.postgres.migration``).
 This module adds the tables the application attaches to the identity anchor:
 
 - ``app_user_preferences`` -- canonical locale/timezone/currency codes;
@@ -10,7 +10,7 @@ This module adds the tables the application attaches to the identity anchor:
 - future application-owned tables follow the same pattern.
 
 ``user_infos`` is not one of them: the profile is the framework's optional
-``rhosocial.user.identity.profile`` module and travels with the identity group.
+``rhosocial.user.models.identity.profile`` module and travels with the identity group.
 
 Deploy only the application tables (the framework ones must exist first)::
 
@@ -31,15 +31,15 @@ from rhosocial.activerecord.backend.migration import (
     run_migration_group,
     run_migration_group_async,
 )
-from rhosocial.user._ddl import ForeignKeyCatalog
-from rhosocial.user.migrations import (
+from rhosocial.user.models.impl.postgres.ddl import ForeignKeyCatalog
+from rhosocial.user.models.impl.postgres.migration import (
     SYNC_MIGRATIONS as CORE_SYNC_MIGRATIONS,
     add_foreign_keys,
     create_identity_tables,
     existing_foreign_keys,
     existing_foreign_keys_async,
 )
-from rhosocial.user.schema import create_statements, drop_statements
+from rhosocial.user.models.impl.postgres.schema import create_statements, drop_statements
 
 from . import preferences as _preferences  # noqa: F401  (registers app_user_preferences)
 from . import profile as _profile  # noqa: F401  (registers user_infos)

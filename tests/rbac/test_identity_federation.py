@@ -3,7 +3,7 @@
 
 import pytest
 
-from rhosocial.user.identity.federation import (
+from rhosocial.user.models.identity.federation import (
     link_external_identity, find_user_by_external_identity,
     list_external_identities, unlink_external_identity,
     link_external_identity_async, find_user_by_external_identity_async,

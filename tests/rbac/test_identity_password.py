@@ -3,7 +3,7 @@
 
 import pytest
 
-from rhosocial.user.identity.password import (
+from rhosocial.user.models.identity.password import (
     hash_secret, verify_secret, set_password, check_password,
     set_password_async, check_password_async, PasswordAuth,
     AsyncPasswordAuth,

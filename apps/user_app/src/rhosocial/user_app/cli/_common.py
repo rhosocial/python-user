@@ -12,24 +12,24 @@ Resolution precedence:
 import importlib
 import sys
 
-from rhosocial.user.identity.models import User
+from rhosocial.user.models.identity.models import User
 from rhosocial.user_app.contacts import UserContact, UserSensitive, UserSocialAccount
 from rhosocial.user_app.break_glass import BreakGlassRequest
 from rhosocial.user_app.epoch import RbacEpoch
 from rhosocial.user_app.sync_outbox import SyncEvent
 from rhosocial.user_app.profile import UserInfo
 from rhosocial.user_app.preferences import UserPreferences
-from rhosocial.user.identity import password as _password  # noqa: F401
-from rhosocial.user.identity import federation as _federation  # noqa: F401
-from rhosocial.user.identity import token as _token  # noqa: F401
-from rhosocial.user.identity.password import PasswordAuth
-from rhosocial.user.identity.token import LocalToken
-from rhosocial.user.identity.federation import ExternalIdentity
-from rhosocial.user.rbac.models import (
+from rhosocial.user.models.identity import password as _password  # noqa: F401
+from rhosocial.user.models.identity import federation as _federation  # noqa: F401
+from rhosocial.user.models.identity import token as _token  # noqa: F401
+from rhosocial.user.models.identity.password import PasswordAuth
+from rhosocial.user.models.identity.token import LocalToken
+from rhosocial.user.models.identity.federation import ExternalIdentity
+from rhosocial.user.models.rbac.models import (
     Role, Permission, UserRole, RolePermission,
 )
-from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
-from rhosocial.user.rbac.rebac import RelationTuple
+from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
+from rhosocial.user.models.rbac.rebac import RelationTuple
 from rhosocial.user.audit import AuditLog
 from rhosocial.user import audit as _audit  # noqa: F401  (subscribes writer)
 

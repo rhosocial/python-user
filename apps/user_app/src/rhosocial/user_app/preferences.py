@@ -30,7 +30,7 @@ from rhosocial.activerecord.field import DefaultTimestampMixin
 from rhosocial.activerecord.model import ActiveRecord, AsyncActiveRecord
 
 from rhosocial.user._sources import register_source
-from rhosocial.user.identity.deletion import register_purge_hooks
+from rhosocial.user.models.identity.deletion import register_purge_hooks
 
 from .i18n import DEFAULT_LOCALE, normalize_locale
 

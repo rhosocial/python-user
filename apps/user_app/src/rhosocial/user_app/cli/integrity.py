@@ -35,11 +35,11 @@ def _ids(model: Any) -> set:
 
 
 def _checks() -> Sequence[tuple[str, Any, str, Any]]:
-    from rhosocial.user.identity.federation import ExternalIdentity
-    from rhosocial.user.identity.models import User
-    from rhosocial.user.identity.password import PasswordAuth
-    from rhosocial.user.rbac.groups import Group, GroupRole, UserGroup
-    from rhosocial.user.rbac.models import Permission, Role, RolePermission, UserRole
+    from rhosocial.user.models.identity.federation import ExternalIdentity
+    from rhosocial.user.models.identity.models import User
+    from rhosocial.user.models.identity.password import PasswordAuth
+    from rhosocial.user.models.rbac.groups import Group, GroupRole, UserGroup
+    from rhosocial.user.models.rbac.models import Permission, Role, RolePermission, UserRole
     from rhosocial.user_app.break_glass import BreakGlassRequest
     from rhosocial.user_app.contacts import (
         UserContact,
@@ -78,8 +78,8 @@ def _relation_tuple_orphans() -> list:
     ``object_id`` is a string because the table is polymorphic, so no foreign
     key can protect it: this is the check that has to exist.
     """
-    from rhosocial.user.rbac.groups import Group
-    from rhosocial.user.rbac.rebac import RelationTuple
+    from rhosocial.user.models.rbac.groups import Group
+    from rhosocial.user.models.rbac.rebac import RelationTuple
 
     groups = {str(row.id) for row in Group.query().all()}
     rows = (

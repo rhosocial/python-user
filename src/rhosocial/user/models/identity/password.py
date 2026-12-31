@@ -1,4 +1,4 @@
-# src/rhosocial/user/identity/password.py
+# src/rhosocial/user/models/identity/password.py
 """Password credentials — optional simple-auth module.
 
 Adopt-by-import: importing this module registers the ``password_auths``
@@ -41,9 +41,9 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.field import IntegerPKMixin, DefaultTimestampMixin
 
-from .._sources import register_source
-from ..events import emit, emit_async
-from .session import AsyncSessionEpoch, SessionEpoch
+from ..._sources import register_source
+from ...events import emit, emit_async
+from ...identity.session import AsyncSessionEpoch, SessionEpoch
 
 _SCRYPT_N, _SCRYPT_R, _SCRYPT_P, _DKLEN = 16384, 8, 1, 32
 

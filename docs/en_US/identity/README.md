@@ -19,7 +19,7 @@ with it:
 
 ```python
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import (
+from rhosocial.user.models.identity.profile import (
     UserInfo, create_user, find_by_username, user_info,
 )
 
@@ -38,8 +38,8 @@ table with your own model.
 ## Optional modules
 
 ```python
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
 ```
 
 - `password_auths` stores versioned scrypt hashes; rotation appends a new

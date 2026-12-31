@@ -10,8 +10,8 @@ import pytest
 
 from rhosocial.user import events
 from rhosocial.user.audit import AsyncAuditLog, AuditLog
-from rhosocial.user.identity import deletion
-from rhosocial.user.identity.deletion import (
+from rhosocial.user.models.identity import deletion
+from rhosocial.user.models.identity.deletion import (
     SCOPE_EXTERNAL_IDENTITIES,
     STATE_COMPLETED,
     STATE_IN_PROGRESS,
@@ -30,14 +30,14 @@ from rhosocial.user.identity.deletion import (
     request_deletion,
     request_deletion_async,
 )
-from rhosocial.user.identity.federation import (
+from rhosocial.user.models.identity.federation import (
     AsyncExternalIdentity,
     ExternalIdentity,
     link_external_identity,
     link_external_identity_async,
 )
-from rhosocial.user.identity.models import AsyncUser, User
-from rhosocial.user.identity.password import set_password
+from rhosocial.user.models.identity.models import AsyncUser, User
+from rhosocial.user.models.identity.password import set_password
 from rhosocial.user_app.profile import user_info
 
 from helpers import make_user, make_user_async

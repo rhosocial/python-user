@@ -5,28 +5,38 @@ and importing a module both exposes its API and registers its tables.
 
 ```text
 src/rhosocial/user/
-├── identity/          users (core)
-│   ├── models.py      User model + field declarations
-│   ├── profile.py     optional: user_infos (username / email / status)
-│   ├── password.py    optional: password_auths
-│   └── federation.py  optional: external_identities
-├── rbac/              roles / permissions / user_roles / role_permissions
-│   ├── models.py      core models + field declarations
-│   ├── checker.py     PermissionChecker / AsyncPermissionChecker
-│   ├── policy.py      export_policy / import_policy
-│   ├── groups.py      optional: groups / user_groups / group_roles
-│   ├── rebac.py       optional: relation_tuples
-│   └── audits.py      optional: permission_audits
-├── audit/             optional: audit_log + event-bus writer
+├── models/            every ActiveRecord definition and its data logic
+│   ├── identity/      users (core)
+│   │   ├── models.py      User model + field declarations
+│   │   ├── profile.py     optional: user_infos (username / email / status)
+│   │   ├── password.py    optional: password_auths
+│   │   ├── federation.py  optional: external_identities
+│   │   ├── token.py       optional: local_tokens
+│   │   └── deletion.py    optional: deletion requests / tombstones
+│   ├── rbac/          roles / permissions / user_roles / role_permissions
+│   │   ├── models.py      core models + field declarations
+│   │   ├── groups.py      optional: groups / user_groups / group_roles
+│   │   ├── rebac.py       optional: relation_tuples
+│   │   └── audits.py      optional: permission_audits
+│   ├── audit/         optional: audit_log
+│   ├── integration/   optional: directory_deletions + app_* projection tables
+│   ├── links.py       opt-in relation factories
+│   └── impl/
+│       └── postgres/  the one supported vendor (a second vendor is a sibling package)
+│           ├── ddl.py         declarations → that dialect's typed statements
+│           ├── schema.py      DDL named queries + create_all / drop_all
+│           └── migration.py   ordered versions v001–v004
+├── identity/          contracts: local session codec, mountable login surface
+├── rbac/              the decision engine: checker / policy / defaults
+├── audit/             event-bus subscription writing into models/audit
+├── integration/       snapshot contract (directory.py) + HTTP client
 ├── events.py          leaf event bus
-├── links.py           opt-in relation factories
-├── _sources.py        model registry for schema creation
-└── schema.py          public aggregation entry point
+└── _sources.py        model registry for schema creation
 ```
 
 ```text
 apps/user_app/src/rhosocial/user_app/  the reference application
-├── profile.py         re-exports rhosocial.user.identity.profile
+├── profile.py         re-exports rhosocial.user.models.identity.profile
 ├── links.py           user_with_profile
 ├── migrations.py      application table migration
 └── cli/               rar-user (application composition root)
@@ -98,7 +108,7 @@ schema module and no per-model DDL builder. The registry decides *which*
 models `create_all()` hands to `base.derivation`, which builds the statements:
 
 ```python
-from rhosocial.user.schema import create_all, registered_domains
+from rhosocial.user.models.impl.postgres.schema import create_all, registered_domains
 
 create_all(backend)                       # builds exactly what is registered
 registered_domains()                      # {domain: [table, ...]}
@@ -107,12 +117,12 @@ registered_domains()                      # {domain: [table, ...]}
 Optional tables exist only when their module was imported:
 
 ```python
-from rhosocial.user.identity import profile     # user_infos
-from rhosocial.user.identity import password    # password_auths
-from rhosocial.user.identity import federation  # external_identities
-from rhosocial.user.rbac import groups          # groups / user_groups / group_roles
-from rhosocial.user.rbac import rebac           # relation_tuples
-from rhosocial.user.rbac import audits          # permission_audits
+from rhosocial.user.models.identity import profile     # user_infos
+from rhosocial.user.models.identity import password    # password_auths
+from rhosocial.user.models.identity import federation  # external_identities
+from rhosocial.user.models.rbac import groups          # groups / user_groups / group_roles
+from rhosocial.user.models.rbac import rebac           # relation_tuples
+from rhosocial.user.models.rbac import audits          # permission_audits
 from rhosocial.user import audit                # audit_log
 ```
 
@@ -120,7 +130,7 @@ from rhosocial.user import audit                # audit_log
 registered set. Pass `sources` to choose a different model set; DDL facts come
 from the model declarations and `rhosocial.activerecord.base.derivation` turns
 them into statements. For versioned deployment use
-`rhosocial.user.migrations` and the ActiveRecord CLI; for a lower-level view,
+`rhosocial.user.models.impl.postgres.migration` and the ActiveRecord CLI; for a lower-level view,
 `schema.create_statements(backend, sources=...)` returns the statements
 without executing them.
 
@@ -135,7 +145,7 @@ from rhosocial.activerecord.backend.impl.postgres.config import (
     PostgresConnectionConfig,
 )
 from rhosocial.user.identity import User
-from rhosocial.user.identity.profile import UserInfo
+from rhosocial.user.models.identity.profile import UserInfo
 from rhosocial.user.rbac import Role, Permission, UserRole, RolePermission
 
 cfg = PostgresConnectionConfig(

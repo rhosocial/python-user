@@ -21,7 +21,7 @@ Usage:
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional
 
-from ..identity.models import User
+from ..models.identity.models import User
 from .checker import PermissionChecker
 
 try:

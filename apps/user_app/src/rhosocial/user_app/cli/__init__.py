@@ -64,19 +64,19 @@ def cmd_break_glass_approve(args):
 
 
 def cmd_init(args):
-    from rhosocial.user.schema import create_all
+    from rhosocial.user.models.impl.postgres.schema import create_all
     from rhosocial.user import audit as _audit  # noqa: F401  (registers audit_log)
-    from rhosocial.user.identity import deletion as _deletion  # noqa: F401
-    from rhosocial.user.identity import federation as _federation  # noqa: F401
-    from rhosocial.user.identity import password as _password  # noqa: F401
-    from rhosocial.user.identity import token as _token  # noqa: F401
+    from rhosocial.user.models.identity import deletion as _deletion  # noqa: F401
+    from rhosocial.user.models.identity import federation as _federation  # noqa: F401
+    from rhosocial.user.models.identity import password as _password  # noqa: F401
+    from rhosocial.user.models.identity import token as _token  # noqa: F401
     from rhosocial.user_app import contacts as _contacts  # noqa: F401
     from rhosocial.user_app import sync_outbox as _sync_outbox  # noqa: F401
     from rhosocial.user_app import preferences as _preferences  # noqa: F401
     from rhosocial.user_app import profile as _profile  # noqa: F401
-    from rhosocial.user.rbac import audits as _rbac_audits  # noqa: F401
-    from rhosocial.user.rbac import groups as _groups  # noqa: F401
-    from rhosocial.user.rbac import rebac as _rebac  # noqa: F401
+    from rhosocial.user.models.rbac import audits as _rbac_audits  # noqa: F401
+    from rhosocial.user.models.rbac import groups as _groups  # noqa: F401
+    from rhosocial.user.models.rbac import rebac as _rebac  # noqa: F401
 
     backend = resolve_backend(args)
     if not args.skip_existing:
@@ -110,7 +110,7 @@ def cmd_init(args):
 
 
 def cmd_schema_show(args):
-    from rhosocial.user.schema import registered_domains
+    from rhosocial.user.models.impl.postgres.schema import registered_domains
 
     domains = registered_domains()
     if not domains:

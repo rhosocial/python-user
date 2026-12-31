@@ -12,9 +12,9 @@ class _SQLiteProvider(RBACProviderBase):
         return ["memory"]
 
     def setup_rbac_models(self):
-        from rhosocial.user.identity.models import User
+        from rhosocial.user.models.identity.models import User
         from rhosocial.user_app.profile import UserInfo
-        from rhosocial.user.rbac.models import (
+        from rhosocial.user.models.rbac.models import (
             Role, Permission, UserRole, RolePermission,
         )
         from rhosocial.activerecord.backend.impl.sqlite.backend import (
@@ -23,7 +23,7 @@ class _SQLiteProvider(RBACProviderBase):
         from rhosocial.activerecord.backend.impl.sqlite.config import (
             SQLiteConnectionConfig,
         )
-        from rhosocial.user.schema import create_all
+        from rhosocial.user.models.impl.postgres.schema import create_all
 
         config = SQLiteConnectionConfig(database=":memory:")
         User.configure(config, SQLiteBackend)
@@ -35,9 +35,9 @@ class _SQLiteProvider(RBACProviderBase):
         return [User] + models
 
     def cleanup_after_test(self):
-        from rhosocial.user.identity.models import User
+        from rhosocial.user.models.identity.models import User
         from rhosocial.user_app.profile import UserInfo
-        from rhosocial.user.rbac.models import (
+        from rhosocial.user.models.rbac.models import (
             Role, Permission, UserRole, RolePermission,
         )
         for m in (User, UserInfo, Role, Permission, UserRole,
