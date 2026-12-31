@@ -12,6 +12,10 @@
   <link rel="stylesheet" href="{{ url_for('webui', path='tokens.css') }}">
   <link rel="stylesheet" href="{{ url_for('webui', path='base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  {# htmx injects a <style> block for its indicators unless told not to; the
+     page's CSP is `style-src 'self'`, so it is told not to. This app declares
+     no indicator, so nothing is lost. #}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', path='app.js') }}" defer></script>
 </head>
